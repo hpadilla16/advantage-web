@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { classifyReject } from "./errors";
+
+describe("classifyReject", () => {
+  it.each([
+    ["CLOSED ON PICKUP DATE OR TIME", "closed"],
+    ["CLOSED ON RETURN DATE OR TIME ", "closed"],
+    ["BOOKING MUST BE MADE 24 HOURS IN ADVANCE", "lead_time"],
+    ["ONE WAY NOT ALLOWED", "one_way_not_allowed"],
+    ["NO RATES FOUND", "no_rates"],
+    ["NO RATES AVAILABLE", "no_rates"],
+    ["RATES BLOCKED (HOURLY)", "no_rates"],
+    ["CLASS BLOCKED FOR THIS TIME PERIOD", "class_unavailable"],
+    ["RATE CODE INVALID", "invalid_code"],
+    ["CID IS NOT VALID", "invalid_code"],
+    ["CREDIT CARD REQUIRED", "card_required"],
+    ["DUPLICATE BOOKING FOUND ", "duplicate"],
+    ["THE RESERVATION IS ALREADY CANCELLED", "already_cancelled"],
+    ["THE RESERVATION HAS BEEN OPENED INTO AN AGREEMENT AND CANNOT BE CANCELLED", "opened_into_agreement"],
+    ["051 - DECLINED", "card_declined"],
+    ["00E - CARD EXPIRED", "card_declined"],
+    ["TOO FAR INTO THE FUTURE", "too_far"],
+    ["PICKUP TIME HAS PASSED", "pickup_passed"],
+    ["SOMETHING NEW FROM TSD", "unknown"],
+  ])("%s → %s", (reason, kind) => {
+    expect(classifyReject(reason)).toBe(kind);
+  });
+});

@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { TsdClient } from "@/lib/tsd/client";
+import { createDirectory } from "@/lib/tsd/directory";
+import { MOCK_CHAIN_CODE, MOCK_MASTER } from "@/lib/tsd/mock/data";
+import { createMockTsd, MOCK_PREFIXES } from "@/lib/tsd/mock/server";
+import { cancelReservation, lastNameMatches, lookupReservation, normalizeName } from "./manage";
+
+function deps(prefixes: Record<string, string> = MOCK_PREFIXES) {
+  const mock = createMockTsd();
+  const base = { transport: mock, senderId: "T", tradingPartner: "WEB01", chainCode: MOCK_CHAIN_CODE };
+  const bootstrap = new TsdClient({ ...base, directory: createDirectory({ master: MOCK_MASTER }) });
+  const directory = createDirectory({ master: MOCK_MASTER, loadChain: () => bootstrap.chainCredentials(), prefixes });
+  return { client: new TsdClient({ ...base, directory }), directory, mock };
+}
+
+describe("last-name check", () => {
+  it("ignores case, accents, spaces and punctuation", () => {
+    expect(lastNameMatches("  rivera ", "RIVERA")).toBe(true);
+    expect(lastNameMatches("Nunez", "Núñez")).toBe(true);
+    expect(lastNameMatches("O'Brien-Smith", "obrien smith")).toBe(true);
+    expect(lastNameMatches("Παπαδόπουλος", "ΠΑΠΑΔΟΠΟΥΛΟΣ")).toBe(true);
+  });
+
+  it("rejects mismatches and empty input", () => {
+    expect(lastNameMatches("Rivers", "Rivera")).toBe(false);
+    expect(lastNameMatches("", "Rivera")).toBe(false);
+    expect(lastNameMatches("---", "")).toBe(false);
+    expect(normalizeName("  ")).toBe("");
+  });
+});
+
+describe("lookupReservation", () => {
+  it("finds a booking by confirmation number + last name, without the last name in the result", async () => {
+    const r = await lookupReservation(deps(), { confirmation: "wmc0000001", lastName: "rivera" });
+    expect(r.status).toBe("found");
+    if (r.status !== "found") return;
+    expect(r.locationId).toBe("MCO");
+    expect(r.reservation.confirmation).toBe("WMC0000001");
+    expect(JSON.stringify(r)).not.toMatch(/Rivera/i);
+  });
+
+  it("answers a wrong name exactly like a missing booking", async () => {
+    const d = deps();
+    const wrongName = await lookupReservation(d, { confirmation: "WMC0000001", lastName: "Smith" });
+    const missing = await lookupReservation(d, { confirmation: "WMC9999999", lastName: "Rivera" });
+    const malformed = await lookupReservation(d, { confirmation: "<script>", lastName: "Rivera" });
+    expect(wrongName).toEqual({ status: "not-found" });
+    expect(missing).toEqual({ status: "not-found" });
+    expect(malformed).toEqual({ status: "not-found" });
+  });
+
+  it("asks for the pickup location when the prefix is unknown", async () => {
+    const d = deps({});
+    expect(await lookupReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "need-location" });
+    expect((await lookupReservation(d, { confirmation: "WMC0000001", lastName: "Rivera", locationId: "MCO" })).status).toBe("found");
+  });
+});
+
+describe("cancelReservation", () => {
+  it("cancels only after the name check, and reports repeat cancels", async () => {
+    const d = deps();
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Smith" })).toEqual({ status: "not-found" });
+    expect(d.mock.requests.some((r) => r.messageId === "REQCAN")).toBe(false);
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "already-cancelled" });
+  });
+
+  it("reports a rental already in progress", async () => {
+    expect(await cancelReservation(deps(), { confirmation: "WMC0000002", lastName: "Rivera" })).toEqual({ status: "in-progress" });
+  });
+});

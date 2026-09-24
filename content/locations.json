@@ -1,0 +1,68 @@
+[
+  {
+    "id": "MCO",
+    "sample": true,
+    "operator": "Advantage Rent A Car Orlando",
+    "confirmationPrefix": "WMC",
+    "directions": "After baggage claim, follow the signs to Ground Transportation and take the Advantage shuttle.",
+    "shuttleEveryMinutes": 15,
+    "afterHoursReturns": { "allowed": true, "how": "Park in the return lane and leave the key in the drop box.", "fee": 2500 },
+    "deposit": { "credit": 50000, "debitAccepted": "yes", "debit": 100000 },
+    "localRenter": {
+      "description": "Florida residents or anyone renting with a Florida driver's license.",
+      "creditOnly": true,
+      "deposit": 100000,
+      "milesPerDay": 150
+    },
+    "minAge": 21,
+    "youngDriverFeePerDay": 2500,
+    "additionalDriverFeePerDay": 1300,
+    "languages": ["English", "Spanish"],
+    "counterCharges": [
+      { "name": "Customer facility charge", "basis": "per-day", "amount": 450, "always": true, "appliesWhen": "Airport pickups" }
+    ],
+    "protection": [
+      {
+        "name": "Collision damage waiver",
+        "type": "damage-waiver",
+        "amount": 2499,
+        "per": "day",
+        "deductible": 0,
+        "covers": "Damage to or theft of the rental car.",
+        "tsdCode": "CDW"
+      },
+      {
+        "name": "Supplemental liability",
+        "type": "liability",
+        "amount": 1499,
+        "per": "day",
+        "covers": "Injury and damage to other people and their property.",
+        "tsdCode": "SLI"
+      }
+    ]
+  },
+  {
+    "id": "CUN",
+    "sample": true,
+    "operator": "Advantage affiliate, Cancún",
+    "confirmationPrefix": "WCU",
+    "directions": "Exit the terminal and look for the Advantage representative at the rental car meeting point.",
+    "deposit": { "credit": 50000, "debitAccepted": "no" },
+    "minAge": 21,
+    "languages": ["Spanish", "English"],
+    "counterCharges": [
+      { "name": "Mexico third-party liability (required by law)", "basis": "per-day", "amount": 1200, "always": true, "tsdCode": "TPL" }
+    ],
+    "protection": [
+      {
+        "name": "Mexico third-party liability",
+        "type": "mandatory-by-law",
+        "amount": 1200,
+        "per": "day",
+        "requiredByLaw": true,
+        "covers": "Injury and damage to others, required by Mexican law. Does not cover this car.",
+        "tsdCode": "TPL"
+      }
+    ]
+  }
+]

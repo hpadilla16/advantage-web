@@ -1,0 +1,84 @@
+/** What went wrong, in terms the UI can act on. Mapped from TSD's reject reasons
+ * (spec "Errors" tab) so pages never show raw vendor text. */
+export type TsdErrorKind =
+  | "closed" // location closed at the pickup or return time
+  | "lead_time" // booking too close to pickup
+  | "too_far" // too far in the future
+  | "pickup_passed"
+  | "invalid_dates"
+  | "min_max_days"
+  | "one_way_not_allowed"
+  | "no_rates"
+  | "class_unavailable"
+  | "invalid_code" // discount, rate or company code
+  | "location_unavailable"
+  | "card_required"
+  | "flight_required"
+  | "duplicate"
+  | "already_cancelled"
+  | "opened_into_agreement"
+  | "card_declined"
+  | "unknown";
+
+const RULES: [RegExp, TsdErrorKind][] = [
+  [/^CLOSED ON (PICKUP|RETURN) DATE OR TIME/, "closed"],
+  [/^BOOKING MUST BE MADE \d+ HOURS IN ADVANCE/, "lead_time"],
+  [/^TOO FAR INTO THE FUTURE/, "too_far"],
+  [/^PICKUP TIME HAS PASSED/, "pickup_passed"],
+  [/^INVALID DATES/, "invalid_dates"],
+  [/^MIN\/MAX DAYS VIOLATION/, "min_max_days"],
+  [/^ONE WAY NOT ALLOWED/, "one_way_not_allowed"],
+  [/^(NO RATES|NO RATE CODES|NO GOV RATES|NO RULES QUALIFY|RATES BLOCKED)/, "no_rates"],
+  [/^(CLASS BLOCKED|CLASS NOT VALID)/, "class_unavailable"],
+  [/^(RATE CODE INVALID|CID IS NOT VALID|CID NOT ACTIVE|COMPANY NOT ACTIVE)/, "invalid_code"],
+  [/^(BRANCH (CURRENTLY|TEMPORARILY) UNAVAILABLE|CAR COMPANY NOT AT LOCATION)/, "location_unavailable"],
+  [/^CREDIT CARD REQUIRED/, "card_required"],
+  [/^FLIGHT INFORMATION REQUIRED/, "flight_required"],
+  [/^DUPLICATE BOOKING FOUND/, "duplicate"],
+  [/^THE RESERVATION IS ALREADY CANCELLED/, "already_cancelled"],
+  [/OPENED INTO AN AGREEMENT/, "opened_into_agreement"],
+  [/^(0\w\w|\d{3}) - |DECLINE|EXPIRED CARD|INVALID CARD|TOKEN ERROR|CC EXPIRES/, "card_declined"],
+];
+
+export function classifyReject(description: string): TsdErrorKind {
+  const d = description.trim().toUpperCase();
+  for (const [re, kind] of RULES) if (re.test(d)) return kind;
+  return "unknown";
+}
+
+/** TSD answered with RSPERR. `description` is vendor text: log it, don't show it. */
+export class TsdError extends Error {
+  readonly kind: TsdErrorKind;
+  constructor(
+    readonly messageId: string,
+    readonly description: string,
+  ) {
+    super(`TSD ${messageId} rejected: ${description}`);
+    this.name = "TsdError";
+    this.kind = classifyReject(description);
+  }
+}
+
+/** We could not get a usable answer: network, timeout, HTTP status or malformed XML. */
+export class TsdTransportError extends Error {
+  constructor(message: string, options?: { cause?: unknown; status?: number }) {
+    super(message, options);
+    this.name = "TsdTransportError";
+    this.status = options?.status;
+  }
+  readonly status?: number;
+}
+
+export class TsdProtocolError extends TsdTransportError {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = "TsdProtocolError";
+  }
+}
+
+export class TsdConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TsdConfigError";
+  }
+}

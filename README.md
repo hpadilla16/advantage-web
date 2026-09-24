@@ -29,8 +29,33 @@ npm run dev
 Open http://localhost:3000. Before pushing, run the same checks as CI:
 
 ```bash
-npm run lint && npm run typecheck && npm run build
+npm run lint && npm run typecheck && npm test && npm run build
 ```
+
+## TSD integration (`lib/tsd`)
+
+Server-only client for TSD REZ Central (XML over HTTPS):
+
+| File | What it does |
+| --- | --- |
+| `client.ts` | One method per message: locations, rates, estimated bill, classes, optional services, policies, cards, create / modify / look up / cancel a reservation |
+| `envelope.ts`, `xml.ts` | Builds the `<TRNXML>` request (every value escaped) and parses responses |
+| `map.ts` | Turns responses into our types (`lib/domain/types.ts`). Reservations are mapped from an allow-list, so card, date-of-birth, license and address data never leave the server |
+| `directory.ts` | Picks the TSD account: each affiliate location has its own, loaded through the chain code; confirmation prefixes map a booking to its location |
+| `mock/` | A fake REZ Central with sample MCO / MIA / CUN data, used when `TSD_MODE=mock` (the default) and by the tests |
+
+Around it:
+
+- `lib/pricing/estimate.ts` builds the pay-at-pickup estimate: TSD's rate, taxes and fees, plus counter
+  charges from the location's content that TSD doesn't carry, without counting anything twice.
+- `lib/booking/manage.ts` handles look up and cancel. The last name must match, and a wrong name gets the
+  same answer as a missing booking.
+- `content/locations.json` holds per-location information TSD doesn't have (deposits, directions, counter
+  charges, protection prices). It is validated by `lib/content/locations.ts` and mirrors the info request sent to Advantage.
+
+API: `GET /api/locations`, `GET /api/rates?location=MCO&pickupDate=2026-10-17&pickupTime=10:00&dropoffDate=2026-10-20&dropoffTime=10:00`.
+
+Tests: `npm test` (vitest). CI runs lint, typecheck, tests and build.
 
 ## Secrets
 

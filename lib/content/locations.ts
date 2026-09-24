@@ -1,0 +1,108 @@
+import { z } from "zod";
+import raw from "@/content/locations.json";
+import type { CounterCharge } from "@/lib/pricing/estimate";
+
+/**
+ * Per-location information TSD doesn't hold, one entry per location. The fields mirror the
+ * "Locations", "Counter charges" and "Protection & extras" tabs of the info request sent to
+ * Advantage, so their answers can be imported as-is. Money is cents in the location's currency.
+ */
+const cents = z.number().int().min(0);
+
+const counterCharge = z
+  .object({
+    name: z.string().min(1),
+    basis: z.enum(["per-day", "per-rental", "percent-of-rate"]),
+    amount: cents.optional(),
+    percent: z.number().min(0).max(100).optional(),
+    always: z.boolean(),
+    appliesWhen: z.string().optional(),
+    tsdCode: z.string().optional(),
+  })
+  .refine((c) => (c.basis === "percent-of-rate" ? c.percent !== undefined : c.amount !== undefined), {
+    message: "per-day/per-rental need amount; percent-of-rate needs percent",
+  });
+
+const protection = z.object({
+  name: z.string().min(1),
+  type: z.enum([
+    "damage-waiver",
+    "damage-waiver-liability",
+    "liability",
+    "required-liability",
+    "personal-accident",
+    "mandatory-by-law",
+    "additional-driver",
+    "child-seat",
+    "toll-pass",
+    "prepaid-fuel",
+    "gps",
+    "other",
+  ]),
+  amount: cents,
+  per: z.enum(["day", "rental"]),
+  requiredByLaw: z.boolean().default(false),
+  /** What the customer pays if the car is damaged with this product. */
+  deductible: cents.optional(),
+  deposit: cents.optional(),
+  covers: z.string().min(1),
+  tsdCode: z.string().optional(),
+});
+
+export const locationContentSchema = z.object({
+  id: z.string().min(2),
+  /** True while the entry holds placeholder values, not Advantage's answers. */
+  sample: z.boolean().default(false),
+  operator: z.string().optional(),
+  confirmationPrefix: z.string().optional(),
+  directions: z.string().optional(),
+  shuttleEveryMinutes: z.number().int().positive().optional(),
+  afterHoursReturns: z.object({ allowed: z.boolean(), how: z.string().optional(), fee: cents.optional() }).optional(),
+  deposit: z.object({
+    credit: cents,
+    debitAccepted: z.enum(["yes", "no", "some"]),
+    debit: cents.optional(),
+  }),
+  localRenter: z
+    .object({ description: z.string(), creditOnly: z.boolean(), deposit: cents.optional(), milesPerDay: z.number().int().optional() })
+    .optional(),
+  minAge: z.number().int().min(16).max(30),
+  youngDriverFeePerDay: cents.optional(),
+  additionalDriverFeePerDay: cents.optional(),
+  lateCancellationFee: z.union([cents, z.literal("none")]).optional(),
+  languages: z.array(z.string()).default([]),
+  owner: z.object({ name: z.string(), email: z.email() }).optional(),
+  counterCharges: z.array(counterCharge).default([]),
+  protection: z.array(protection).default([]),
+});
+
+export type LocationContent = z.infer<typeof locationContentSchema>;
+
+let cache: Map<string, LocationContent> | undefined;
+
+/** Parses once; a malformed file fails loudly at first use rather than rendering wrong prices. */
+function all(): Map<string, LocationContent> {
+  if (cache) return cache;
+  const list = z.array(locationContentSchema).parse(raw);
+  const ids = new Set<string>();
+  for (const l of list) {
+    if (ids.has(l.id)) throw new Error(`Duplicate location content for ${l.id}`);
+    ids.add(l.id);
+  }
+  return (cache = new Map(list.map((l) => [l.id.toUpperCase(), l])));
+}
+
+export function locationContent(id: string): LocationContent | undefined {
+  return all().get(id.toUpperCase());
+}
+
+export function counterChargesFor(id: string): CounterCharge[] {
+  return (locationContent(id)?.counterCharges ?? []).map(({ name, basis, amount, percent, always, tsdCode }) => ({
+    name,
+    basis,
+    amount,
+    percent,
+    always,
+    tsdCode,
+  }));
+}
