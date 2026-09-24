@@ -137,7 +137,7 @@ export interface MockTsd extends TsdTransport {
   readonly requests: { messageId: string; customerNumber: string; payload: Payload }[];
 }
 
-export function createMockTsd(): MockTsd {
+export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
   const reservations = new Map<string, StoredReservation>();
   const seq: Record<string, number> = {};
   const requests: MockTsd["requests"] = [];
@@ -177,7 +177,9 @@ export function createMockTsd(): MockTsd {
     const owning = (conf: string) => MOCK_LOCATIONS.find((l) => conf.startsWith(l.prefix));
 
     // Chain-wide calls use the master account; everything else the location's own account.
-    const authLoc = messageId === "REQREZ" || messageId === "REQCAN" ? owning(s(p.ConfirmNum)) : loc;
+    // An existing reservation is only reachable through the account that created it.
+    const existingConf = s(p.ConfirmNum);
+    const authLoc = existingConf ? (owning(existingConf) ?? loc) : loc;
     if (!customerOk(customer.number, customer.pass, authLoc)) return reject("INVALID CUSTOMER NUMBER OR PASSCODE");
 
     switch (messageId) {
@@ -451,7 +453,8 @@ export function createMockTsd(): MockTsd {
       const messageId = s(root.Message?.MessageID);
       const customer = { number: s(root.Customer?.CustomerNumber), pass: s(root.Customer?.Passcode) };
       const payload = (root.Payload ?? {}) as Payload;
-      requests.push({ messageId, customerNumber: customer.number, payload });
+      // Only tests record requests; a deployed mock must not grow without bound.
+      if (opts.record) requests.push({ messageId, customerNumber: customer.number, payload });
       return handle(messageId, customer, payload);
     },
   };

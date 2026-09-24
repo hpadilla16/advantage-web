@@ -17,7 +17,8 @@ const counterCharge = z
     percent: z.number().min(0).max(100).optional(),
     always: z.boolean(),
     appliesWhen: z.string().optional(),
-    tsdCode: z.string().optional(),
+    /** Required: the TSD extra code for the same charge, or null if it isn't set up in TSD. */
+    tsdCode: z.string().min(1).nullable(),
   })
   .refine((c) => (c.basis === "percent-of-rate" ? c.percent !== undefined : c.amount !== undefined), {
     message: "per-day/per-rental need amount; percent-of-rate needs percent",
@@ -80,6 +81,11 @@ export type LocationContent = z.infer<typeof locationContentSchema>;
 
 let cache: Map<string, LocationContent> | undefined;
 
+export interface ContentOptions {
+  /** Include entries still marked `sample` (placeholder values). Only in mock mode. */
+  includeSample: boolean;
+}
+
 /** Parses once; a malformed file fails loudly at first use rather than rendering wrong prices. */
 function all(): Map<string, LocationContent> {
   if (cache) return cache;
@@ -92,17 +98,22 @@ function all(): Map<string, LocationContent> {
   return (cache = new Map(list.map((l) => [l.id.toUpperCase(), l])));
 }
 
-export function locationContent(id: string): LocationContent | undefined {
-  return all().get(id.toUpperCase());
+export function locationContent(id: string, opts: ContentOptions): LocationContent | undefined {
+  const entry = all().get(id.toUpperCase());
+  return entry && (opts.includeSample || !entry.sample) ? entry : undefined;
 }
 
-export function counterChargesFor(id: string): CounterCharge[] {
-  return (locationContent(id)?.counterCharges ?? []).map(({ name, basis, amount, percent, always, tsdCode }) => ({
-    name,
-    basis,
-    amount,
-    percent,
-    always,
-    tsdCode,
-  }));
+export function counterChargesFor(id: string, opts: ContentOptions): CounterCharge[] {
+  return (locationContent(id, opts)?.counterCharges ?? []).map(
+    ({ name, basis, amount, percent, always, appliesWhen, tsdCode }) => ({ name, basis, amount, percent, always, appliesWhen, tsdCode }),
+  );
+}
+
+/** Confirmation prefix → location id. Prefixes aren't secret, so they live with the content. */
+export function confirmationPrefixes(opts: ContentOptions): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const l of all().values()) {
+    if (l.confirmationPrefix && (opts.includeSample || !l.sample)) out[l.confirmationPrefix.toUpperCase()] = l.id;
+  }
+  return out;
 }

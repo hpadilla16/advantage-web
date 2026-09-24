@@ -51,7 +51,9 @@ Around it:
 - `lib/booking/manage.ts` handles look up and cancel. The last name must match, and a wrong name gets the
   same answer as a missing booking.
 - `content/locations.json` holds per-location information TSD doesn't have (deposits, directions, counter
-  charges, protection prices). It is validated by `lib/content/locations.ts` and mirrors the info request sent to Advantage.
+  charges, protection prices, confirmation prefix). It is validated by `lib/content/locations.ts` and mirrors
+  the info request sent to Advantage. Each counter charge must name its TSD code, or `null` if TSD doesn't carry it.
+  Entries marked `"sample": true` hold placeholder values and are ignored in live mode.
 
 API: `GET /api/locations`, `GET /api/rates?location=MCO&pickupDate=2026-10-17&pickupTime=10:00&dropoffDate=2026-10-20&dropoffTime=10:00`.
 

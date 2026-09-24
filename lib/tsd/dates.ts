@@ -1,14 +1,6 @@
-/**
- * Rental times are wall-clock times at the location, with no time zone. We keep them that
- * way end to end ({ date: "2026-10-17", time: "10:00" }) instead of using Date, which
- * would silently shift them by the server's or browser's zone.
- */
-export interface LocalDateTime {
-  /** YYYY-MM-DD */
-  date: string;
-  /** HH:mm, 24-hour */
-  time: string;
-}
+import type { Interval, LocalDateTime } from "@/lib/domain/time";
+
+export type { Interval, LocalDateTime };
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -41,9 +33,6 @@ export function fromTsdDateTime(s: string): LocalDateTime | undefined {
   return isLocalDateTime(v) ? v : undefined;
 }
 
-/** Minutes since midnight. */
-export type Interval = { open: number; close: number };
-
 /** "0800-1730" or "0000-0100,0500-2359" → intervals in minutes. Invalid parts are dropped. */
 export function parseHours(s: string | undefined): Interval[] {
   if (!s) return [];
@@ -58,9 +47,13 @@ export function parseHours(s: string | undefined): Interval[] {
   return out;
 }
 
-/** The envelope's <Dategmtime>: local ET time, as in the spec samples ("6/14/2013 11:08:46 AM"). */
+/**
+ * The envelope's <Dategmtime>: local ET time, as in the spec samples ("6/14/2013 11:08:46 AM").
+ * Assembled from parts so the output is plain ASCII: newer ICU data puts a narrow no-break
+ * space (U+202F) before AM/PM in formatted strings.
+ */
 export function tsdTimestamp(now: Date): string {
-  return new Intl.DateTimeFormat("en-US", {
+  const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
     year: "numeric",
     month: "numeric",
@@ -69,7 +62,7 @@ export function tsdTimestamp(now: Date): string {
     minute: "2-digit",
     second: "2-digit",
     hour12: true,
-  })
-    .format(now)
-    .replace(",", "");
+  }).formatToParts(now);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("month")}/${get("day")}/${get("year")} ${get("hour")}:${get("minute")}:${get("second")} ${get("dayPeriod").toUpperCase()}`;
 }

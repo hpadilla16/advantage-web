@@ -37,5 +37,8 @@ describe("TSD date-times", () => {
   it("stamps the envelope in Eastern time", () => {
     // 15:08:46 UTC on 2013-06-14 is 11:08:46 AM EDT, matching the spec sample.
     expect(tsdTimestamp(new Date(Date.UTC(2013, 5, 14, 15, 8, 46)))).toBe("6/14/2013 11:08:46 AM");
+    expect(tsdTimestamp(new Date(Date.UTC(2026, 0, 5, 4, 0, 0)))).toBe("1/4/2026 11:00:00 PM");
+    // Plain ASCII only, whatever the ICU version does with spacing.
+    expect(tsdTimestamp(new Date())).toMatch(/^[ -~]+$/);
   });
 });

@@ -6,7 +6,7 @@ import { MOCK_CHAIN_CODE, MOCK_MASTER } from "./mock/data";
 import { createMockTsd, MOCK_PREFIXES } from "./mock/server";
 
 function setup() {
-  const mock = createMockTsd();
+  const mock = createMockTsd({ record: true });
   const logs: TsdLogEvent[] = [];
   const base = { transport: mock, senderId: "TEST1", tradingPartner: "WEB01", chainCode: MOCK_CHAIN_CODE, log: (e: TsdLogEvent) => logs.push(e) };
   const bootstrap = new TsdClient({ ...base, directory: createDirectory({ master: MOCK_MASTER }) });
@@ -96,24 +96,42 @@ describe("TsdClient against the mock REZ Central", () => {
     const conf = await client.createReservation({ ...booking, rateId });
     expect(conf).toMatch(/^WMC\d{7}$/);
 
-    let r = await client.getReservation(conf, "MCO");
-    expect(r).toMatchObject({ status: "active", classCode: "ECAR", renter: { firstName: "Ana", lastInitial: "N" }, renterLast: "Núñez" });
-    expect(r.pickup).toEqual(trip.pickup);
+    const found = await client.getReservation(conf, "MCO");
+    expect(found.renterLast).toBe("Núñez");
+    expect(found.reservation).toMatchObject({ status: "active", classCode: "ECAR", renter: { firstName: "Ana", lastInitial: "N" } });
+    expect(found.reservation.pickup).toEqual(trip.pickup);
+    // The last name is kept apart from the reservation so it can't be sent along by accident.
+    expect(JSON.stringify(found.reservation)).not.toContain("Núñez");
 
-    await client.modifyReservation(conf, { ...booking, rateId, classCode: "CFAR", extraCodes: ["ADF"] });
-    r = await client.getReservation(conf, "MCO");
-    expect(r.classCode).toBe("CFAR");
-    expect(r.extras.map((e) => e.code)).toEqual(["ADF"]);
+    await client.modifyReservation(conf, "MCO", { ...booking, rateId, classCode: "CFAR", extraCodes: ["ADF"] });
+    const changed = (await client.getReservation(conf, "MCO")).reservation;
+    expect(changed.classCode).toBe("CFAR");
+    expect(changed.extras.map((e) => e.code)).toEqual(["ADF"]);
 
     await client.cancelReservation(conf, "MCO");
-    expect((await client.getReservation(conf, "MCO")).status).toBe("cancelled");
+    expect((await client.getReservation(conf, "MCO")).reservation.status).toBe("cancelled");
     await expect(client.cancelReservation(conf, "MCO")).rejects.toMatchObject({ kind: "already_cancelled" });
+  });
+
+  it("changes a booking to another affiliate's pickup using the account that created it", async () => {
+    const { client, mock } = setup();
+    const miaRate = (await client.searchRates({ ...trip, locationId: "MIA", classCodes: ["ECAR"] })).offers[0].rateId;
+    await client.modifyReservation("WMC0000001", "MCO", { ...booking, locationId: "MIA", rateId: miaRate, extraCodes: [] });
+    const addrez = mock.requests.filter((r) => r.messageId === "ADDREZ");
+    expect(addrez.at(-1)!.customerNumber).toBe("41001"); // MCO's account, not MIA's (41002)
+    expect((await client.getReservation("WMC0000001", "MCO")).reservation.locationId).toBe("MIA");
+  });
+
+  it("refuses a location the chain doesn't list instead of using the master account", async () => {
+    const { client, mock } = setup();
+    await expect(client.searchRates({ ...trip, locationId: "ZZZ" })).rejects.toMatchObject({ kind: "location_unavailable" });
+    expect(mock.requests.some((r) => r.messageId === "REQRAT")).toBe(false);
   });
 
   it("never lets card, DOB, license, insurance or address data out of the mapper", async () => {
     const { client } = setup();
-    const r = await client.getReservation("WMC0000001", "MCO");
-    const json = JSON.stringify(r);
+    const { reservation } = await client.getReservation("WMC0000001", "MCO");
+    const json = JSON.stringify(reservation);
     for (const secret of ["4111111111111111", "1228", "01/01/1980", "R123-456-78-900", "POL-998877", "1 Main St", "407-555-0100", "ana.rivera@example.com"]) {
       expect(json).not.toContain(secret);
     }
@@ -147,7 +165,7 @@ describe("TsdClient against the mock REZ Central", () => {
   });
 
   it("surfaces a wrong account as a TsdError", async () => {
-    const mock = createMockTsd();
+    const mock = createMockTsd({ record: true });
     const client = new TsdClient({
       transport: mock,
       senderId: "X",

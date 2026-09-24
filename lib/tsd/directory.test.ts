@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { createDirectory } from "./directory";
 
 const master = { customerNumber: "M", passcode: "m" };
+const mco = { locationId: "MCO", customer: { customerNumber: "1", passcode: "p" } };
+const mia = { locationId: "MIA", customer: { customerNumber: "2", passcode: "q" } };
 
 describe("credential directory", () => {
   it("uses the master account when there is no chain", async () => {
@@ -11,7 +13,7 @@ describe("credential directory", () => {
 
   it("loads the chain once, caches it, and refreshes after the TTL", async () => {
     let t = 0;
-    const loadChain = vi.fn(async () => [{ locationId: "mco", customer: { customerNumber: "1", passcode: "p" } }]);
+    const loadChain = vi.fn(async () => [{ ...mco, locationId: "mco" }]);
     const d = createDirectory({ master, loadChain, ttlMs: 1000, now: () => t });
     const [a, b] = await Promise.all([d.forLocation("MCO"), d.forLocation("MCO")]);
     expect(a.customerNumber).toBe("1");
@@ -22,11 +24,37 @@ describe("credential directory", () => {
     expect(loadChain).toHaveBeenCalledTimes(2);
   });
 
-  it("retries the chain load after a failure", async () => {
-    const loadChain = vi
-      .fn()
-      .mockRejectedValueOnce(new Error("down"))
-      .mockResolvedValueOnce([{ locationId: "MCO", customer: { customerNumber: "1", passcode: "p" } }]);
+  it("never falls back to the master account for an unknown location", async () => {
+    const d = createDirectory({ master, loadChain: async () => [mco] });
+    await expect(d.forLocation("ZZZ")).rejects.toMatchObject({ kind: "location_unavailable" });
+  });
+
+  it("refreshes once when a location is missing (a new affiliate), rate-limited", async () => {
+    let t = 0;
+    const loadChain = vi.fn().mockResolvedValueOnce([mco]).mockResolvedValue([mco, mia]);
+    const d = createDirectory({ master, loadChain, missRefreshMs: 100, now: () => t });
+    await d.forLocation("MCO");
+    // Within the gap: no extra load, still unknown.
+    await expect(d.forLocation("MIA")).rejects.toMatchObject({ kind: "location_unavailable" });
+    expect(loadChain).toHaveBeenCalledTimes(1);
+    t = 200;
+    expect((await d.forLocation("MIA")).customerNumber).toBe("2");
+    expect(loadChain).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps serving the last good list when a refresh fails", async () => {
+    let t = 0;
+    const onStale = vi.fn();
+    const loadChain = vi.fn().mockResolvedValueOnce([mco]).mockRejectedValue(new Error("down"));
+    const d = createDirectory({ master, loadChain, ttlMs: 1000, now: () => t, onStale });
+    await d.forLocation("MCO");
+    t = 5000;
+    expect((await d.forLocation("MCO")).customerNumber).toBe("1");
+    expect(onStale).toHaveBeenCalled();
+  });
+
+  it("fails when the very first load fails, then recovers", async () => {
+    const loadChain = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce([mco]);
     const d = createDirectory({ master, loadChain });
     await expect(d.forLocation("MCO")).rejects.toThrow("down");
     expect((await d.forLocation("MCO")).customerNumber).toBe("1");

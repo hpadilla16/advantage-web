@@ -1,3 +1,4 @@
+import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { SafeReservation } from "@/lib/domain/types";
 import type { TsdClient } from "@/lib/tsd/client";
@@ -43,17 +44,17 @@ export async function lookupReservation(
   if (!CONFIRMATION.test(confirmation) || !normalizeName(input.lastName)) return { status: "not-found" };
   const locationId = deps.directory.locationForConfirmation(confirmation) ?? input.locationId;
   if (!locationId) return { status: "need-location" };
-  let found: SafeReservation & { renterLast?: string };
+  let found: { reservation: SafeReservation; renterLast?: string };
   try {
     found = await deps.client.getReservation(confirmation, locationId, context);
   } catch (err) {
-    if (err instanceof TsdError) return { status: "not-found" };
+    // Only a genuine "no such reservation" is the customer's answer. Account or unknown
+    // errors are ours: rethrow so they surface as "unavailable", not "not found".
+    if (err instanceof TsdError && err.kind === "not_found") return { status: "not-found" };
     throw err;
   }
   if (!lastNameMatches(input.lastName, found.renterLast)) return { status: "not-found" };
-  const { renterLast: _omit, ...reservation } = found;
-  void _omit;
-  return { status: "found", reservation, locationId };
+  return { status: "found", reservation: found.reservation, locationId };
 }
 
 export type CancelResult =

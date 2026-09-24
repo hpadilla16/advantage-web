@@ -18,6 +18,8 @@ export type TsdErrorKind =
   | "already_cancelled"
   | "opened_into_agreement"
   | "card_declined"
+  | "not_found" // reservation doesn't exist
+  | "auth" // our account/passcode was refused: an operations problem, never the customer's
   | "unknown";
 
 const RULES: [RegExp, TsdErrorKind][] = [
@@ -38,6 +40,9 @@ const RULES: [RegExp, TsdErrorKind][] = [
   [/^THE RESERVATION IS ALREADY CANCELLED/, "already_cancelled"],
   [/OPENED INTO AN AGREEMENT/, "opened_into_agreement"],
   [/^(0\w\w|\d{3}) - |DECLINE|EXPIRED CARD|INVALID CARD|TOKEN ERROR|CC EXPIRES/, "card_declined"],
+  // Not in the spec's list; wording to confirm against live TSD.
+  [/(RESERVATION|CONFIRMATION).*NOT FOUND|NO RESERVATION|INVALID CONFIRMATION/, "not_found"],
+  [/CUSTOMER NUMBER|PASSCODE|NOT AUTHORI[SZ]ED|INVALID SENDER|ACCESS DENIED/, "auth"],
 ];
 
 export function classifyReject(description: string): TsdErrorKind {

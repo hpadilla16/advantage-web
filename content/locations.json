@@ -19,7 +19,8 @@
     "additionalDriverFeePerDay": 1300,
     "languages": ["English", "Spanish"],
     "counterCharges": [
-      { "name": "Customer facility charge", "basis": "per-day", "amount": 450, "always": true, "appliesWhen": "Airport pickups" }
+      { "name": "Customer facility charge", "basis": "per-day", "amount": 450, "always": true, "appliesWhen": "Airport pickups", "tsdCode": "CFC" },
+      { "name": "Toll service fee", "basis": "per-rental", "amount": 1500, "always": false, "appliesWhen": "Only if you drive through a toll without a toll pass", "tsdCode": null }
     ],
     "protection": [
       {

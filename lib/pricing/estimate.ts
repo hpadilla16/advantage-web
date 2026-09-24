@@ -8,10 +8,15 @@ export interface CounterCharge {
   amount?: Cents;
   /** Percent (e.g. 10 = 10%), for percent-of-rate. */
   percent?: number;
-  /** When false the charge only applies in some cases and is not added to the estimate. */
+  /** When false the charge only applies in some cases: it is listed as "may apply", not added. */
   always: boolean;
-  /** The TSD extra code, when the charge is also set up in TSD. */
-  tsdCode?: string;
+  appliesWhen?: string;
+  /**
+   * Where TSD already carries this charge: its extra code (e.g. "CFC"), or the exact
+   * description of the TSD tax line (e.g. "CONCESSION FEE"). null when TSD doesn't carry it.
+   * Always stated explicitly: charge names differ too much between systems to guess.
+   */
+  tsdCode: string | null;
 }
 
 /** Something the customer chose to see in the estimate (protection, extras), priced by the location. */
@@ -47,6 +52,10 @@ export interface Estimate {
   rentalDays: number;
   lines: EstimateLine[];
   total: Cents;
+  /** Counter charges that only apply in some cases, shown as "may apply" (not in the total). */
+  conditional: { name: string; amount: Cents; appliesWhen?: string }[];
+  /** True when the location's counter charges are added before tax (tax on them isn't known). */
+  locationFeesExcludeTax: boolean;
   /** False when TSD's own lines didn't add up to its TotalCharges (an "Other charges" line covers the gap). */
   reconciled: boolean;
   /** Everything is paid at pickup in P1. */
@@ -57,8 +66,8 @@ const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 /**
  * Combines TSD's estimated bill with the location's counter charges, so the customer sees
- * everything the counter will collect. A counter charge already present in TSD (same code or
- * name) is not added twice.
+ * everything the counter will collect. A counter charge whose TSD code already appears in
+ * TSD's bill is not added twice.
  */
 export function buildEstimate(input: {
   pricing: TsdPricing;
@@ -85,21 +94,25 @@ export function buildEstimate(input: {
     lines.push({ kind: "adjustment", label: "Other charges", amount: p.totalCharges - tsdSum, source: "tsd" });
   }
 
-  // Some fees are set up in TSD as taxes (e.g. "CONCESSION FEE"), others as auto-applied extras.
-  const inTsd = new Set([
-    ...p.extras.flatMap((e) => [norm(e.code), norm(e.description)]),
-    ...p.taxes.map((t) => norm(t.description)),
-  ]);
+  // Some fees are set up in TSD as extras (with a code), others as taxes (description only).
+  const inTsd = new Set([...p.extras.map((e) => norm(e.code)), ...p.taxes.map((t) => norm(t.description))]);
+  const conditional: Estimate["conditional"] = [];
+  let locationFees = 0;
   for (const c of input.counterCharges ?? []) {
-    if (!c.always) continue;
-    if (inTsd.has(norm(c.name)) || (c.tsdCode && inTsd.has(norm(c.tsdCode)))) continue;
+    if (c.tsdCode && inTsd.has(norm(c.tsdCode))) continue;
     const amount =
       c.basis === "per-day"
         ? (c.amount ?? 0) * p.rentalDays
         : c.basis === "per-rental"
           ? (c.amount ?? 0)
           : Math.round((p.rateCharge * (c.percent ?? 0)) / 100);
-    if (amount) lines.push({ kind: "location-fee", label: c.name, amount, source: "location" });
+    if (!amount) continue;
+    if (!c.always) {
+      conditional.push({ name: c.name, amount, appliesWhen: c.appliesWhen });
+      continue;
+    }
+    locationFees++;
+    lines.push({ kind: "location-fee", label: c.name, amount, source: "location" });
   }
 
   for (const o of input.optional ?? []) {
@@ -112,6 +125,8 @@ export function buildEstimate(input: {
     rentalDays: p.rentalDays,
     lines,
     total: lines.reduce((s, l) => s + l.amount, 0),
+    conditional,
+    locationFeesExcludeTax: locationFees > 0,
     reconciled,
     payAt: "pickup",
   };

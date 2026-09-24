@@ -3,11 +3,16 @@ import { readTsdConfig } from "./config";
 import { TsdConfigError } from "./errors";
 
 describe("readTsdConfig", () => {
-  it("defaults to mock mode", () => {
+  it("defaults to mock mode outside production", () => {
     const c = readTsdConfig({});
     expect(c.TSD_MODE).toBe("mock");
     expect(c.TSD_TRADING_PARTNER).toBe("WEB01");
-    expect(c.TSD_CONFIRMATION_PREFIXES).toEqual({});
+    expect(readTsdConfig({ VERCEL_ENV: "preview" }).TSD_MODE).toBe("mock");
+  });
+
+  it("requires an explicit mode in production", () => {
+    expect(() => readTsdConfig({ VERCEL_ENV: "production" })).toThrow(/TSD_MODE must be set/);
+    expect(readTsdConfig({ VERCEL_ENV: "production", TSD_MODE: "mock" }).TSD_MODE).toBe("mock");
   });
 
   it("refuses live mode without credentials", () => {
@@ -15,15 +20,15 @@ describe("readTsdConfig", () => {
     expect(() => readTsdConfig({ TSD_MODE: "live", TSD_SENDER_ID: "ADV01" })).toThrow(/TSD_CUSTOMER_NUMBER, TSD_PASSCODE/);
   });
 
-  it("parses the confirmation prefix map", () => {
-    const c = readTsdConfig({ TSD_CONFIRMATION_PREFIXES: '{"WFL":"FLL","WMC":"MCO"}' });
-    expect(c.TSD_CONFIRMATION_PREFIXES).toEqual({ WFL: "FLL", WMC: "MCO" });
-    expect(() => readTsdConfig({ TSD_CONFIRMATION_PREFIXES: "not json" })).toThrow(/TSD_CONFIRMATION_PREFIXES/);
+  it("only allows an https endpoint", () => {
+    expect(() => readTsdConfig({ TSD_ENDPOINT: "http://weblink.tsdasp.net/requests/service.svc/" })).toThrow(/TSD_ENDPOINT/);
   });
 
   it("never echoes secret values in errors", () => {
+    const env = { TSD_MODE: "live", TSD_PASSCODE: "s3cret", TSD_TIMEOUT_MS: "5" };
+    expect(() => readTsdConfig(env)).toThrow(TsdConfigError);
     try {
-      readTsdConfig({ TSD_MODE: "live", TSD_PASSCODE: "s3cret", TSD_TIMEOUT_MS: "5" });
+      readTsdConfig(env);
     } catch (e) {
       expect(String(e)).not.toContain("s3cret");
     }

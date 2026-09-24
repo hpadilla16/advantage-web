@@ -33,7 +33,8 @@ export async function GET(req: NextRequest) {
   if (!parsed.success) return badRequest(parsed.error);
   const q = parsed.data;
   try {
-    const { offers, pickupHours, returnHours } = await getTsd().client.searchRates(
+    const tsd = getTsd();
+    const { offers, pickupHours, returnHours } = await tsd.client.searchRates(
       {
         locationId: q.location,
         returnLocationId: q.returnLocation,
@@ -44,7 +45,8 @@ export async function GET(req: NextRequest) {
       },
       requestContext(req),
     );
-    const counterCharges = counterChargesFor(q.location);
+    // Placeholder (sample) content is only used against the mock, never with live prices.
+    const counterCharges = counterChargesFor(q.location, { includeSample: tsd.mode === "mock" });
     return NextResponse.json(
       {
         pickupHours,

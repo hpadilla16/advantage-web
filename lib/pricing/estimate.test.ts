@@ -70,17 +70,15 @@ describe("buildEstimate", () => {
     expect(e.total).toBe(18011);
   });
 
-  it("adds counter charges that TSD doesn't carry, without double counting", () => {
+  it("adds counter charges that TSD doesn't carry, matched explicitly, without double counting", () => {
     const e = buildEstimate({
       pricing: MIA,
       currency: "USD",
       counterCharges: [
-        { name: "Customer facility charge", basis: "per-day", amount: 460, always: true }, // already in TSD
-        { name: "Concession Fee", basis: "percent-of-rate", percent: 10, always: true }, // already a TSD tax
-        { name: "Mexico liability insurance", basis: "per-day", amount: 1200, always: true, tsdCode: "TPL" },
-        { name: "Energy", basis: "per-rental", amount: 99, always: true, tsdCode: "ENERGYSCH" }, // by code
-        { name: "Airport access fee", basis: "percent-of-rate", percent: 10, always: true },
-        { name: "Toll admin fee", basis: "per-rental", amount: 1500, always: false }, // conditional: not added
+        { name: "Customer facility charge", basis: "per-day", amount: 460, always: true, tsdCode: "CFC" }, // TSD extra
+        { name: "Concession Fee", basis: "percent-of-rate", percent: 10, always: true, tsdCode: "Concession fee" }, // TSD tax
+        { name: "Mexico liability insurance", basis: "per-day", amount: 1200, always: true, tsdCode: "TPL" }, // code not in this bill
+        { name: "Airport access fee", basis: "percent-of-rate", percent: 10, always: true, tsdCode: null },
       ],
     });
     const location = e.lines.filter((l) => l.source === "location");
@@ -89,6 +87,29 @@ describe("buildEstimate", () => {
       ["Airport access fee", 957],
     ]);
     expect(e.total).toBe(17911 + 10800 + 957);
+    expect(e.locationFeesExcludeTax).toBe(true);
+    expect(buildEstimate({ pricing: MIA, currency: "USD" }).locationFeesExcludeTax).toBe(false);
+  });
+
+  it("never matches by name alone: a similar-looking charge without a TSD code is added", () => {
+    const e = buildEstimate({
+      pricing: MIA,
+      currency: "USD",
+      counterCharges: [{ name: "CUSTOMER FACILITY CHARGE", basis: "per-rental", amount: 100, always: true, tsdCode: null }],
+    });
+    expect(e.lines.filter((l) => l.source === "location")).toHaveLength(1);
+  });
+
+  it("lists conditional charges as 'may apply' instead of dropping them", () => {
+    const e = buildEstimate({
+      pricing: MIA,
+      currency: "USD",
+      counterCharges: [
+        { name: "Toll service fee", basis: "per-rental", amount: 1500, always: false, appliesWhen: "Tolls without a pass", tsdCode: null },
+      ],
+    });
+    expect(e.total).toBe(17911);
+    expect(e.conditional).toEqual([{ name: "Toll service fee", amount: 1500, appliesWhen: "Tolls without a pass" }]);
   });
 
   it("adds what the customer chose to see, per day or per rental", () => {

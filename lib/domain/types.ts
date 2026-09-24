@@ -1,4 +1,4 @@
-import type { Interval, LocalDateTime } from "@/lib/tsd/dates";
+import type { Interval, LocalDateTime } from "./time";
 
 /** All money is integer cents in the location's currency. */
 export type Cents = number;

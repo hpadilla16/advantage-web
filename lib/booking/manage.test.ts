@@ -6,7 +6,7 @@ import { createMockTsd, MOCK_PREFIXES } from "@/lib/tsd/mock/server";
 import { cancelReservation, lastNameMatches, lookupReservation, normalizeName } from "./manage";
 
 function deps(prefixes: Record<string, string> = MOCK_PREFIXES) {
-  const mock = createMockTsd();
+  const mock = createMockTsd({ record: true });
   const base = { transport: mock, senderId: "T", tradingPartner: "WEB01", chainCode: MOCK_CHAIN_CODE };
   const bootstrap = new TsdClient({ ...base, directory: createDirectory({ master: MOCK_MASTER }) });
   const directory = createDirectory({ master: MOCK_MASTER, loadChain: () => bootstrap.chainCredentials(), prefixes });
@@ -47,6 +47,16 @@ describe("lookupReservation", () => {
     expect(wrongName).toEqual({ status: "not-found" });
     expect(missing).toEqual({ status: "not-found" });
     expect(malformed).toEqual({ status: "not-found" });
+  });
+
+  it("surfaces an account problem as an error, never as 'not found'", async () => {
+    const mock = createMockTsd();
+    const base = { transport: mock, senderId: "T", tradingPartner: "WEB01", chainCode: MOCK_CHAIN_CODE };
+    const badMaster = { customerNumber: "WRONG", passcode: "WRONG" };
+    const bootstrap = new TsdClient({ ...base, directory: createDirectory({ master: badMaster }) });
+    const directory = createDirectory({ master: badMaster, loadChain: () => bootstrap.chainCredentials(), prefixes: MOCK_PREFIXES });
+    const d = { client: new TsdClient({ ...base, directory }), directory };
+    await expect(lookupReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).rejects.toMatchObject({ kind: "auth" });
   });
 
   it("asks for the pickup location when the prefix is unknown", async () => {

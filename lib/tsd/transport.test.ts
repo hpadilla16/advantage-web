@@ -52,6 +52,19 @@ describe("retries", () => {
     expect(t.calls).toBe(2);
   });
 
+  it("does not retry a 4xx or an oversized reply", async () => {
+    for (const make of [
+      () => new Response("bad request", { status: 400 }),
+      () => new Response("x".repeat(20), { status: 200 }),
+    ]) {
+      const fetchImpl = vi.fn(async () => make());
+      const t = httpTransport({ endpoint: "https://x", timeoutMs: 1000, fetchImpl, maxBytes: 10 });
+      const c = new TsdClient({ transport: t, senderId: "S", tradingPartner: "WEB01", directory: createDirectory({ master }) });
+      await expect(c.listLocations()).rejects.toBeInstanceOf(TsdTransportError);
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("never retries a booking (could double-book)", async () => {
     const t = flaky(1);
     const c = new TsdClient({ transport: t, senderId: "S", tradingPartner: "WEB01", directory: createDirectory({ master }) });

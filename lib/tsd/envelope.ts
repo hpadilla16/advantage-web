@@ -1,3 +1,4 @@
+import "server-only";
 import { tsdTimestamp } from "./dates";
 import { escapeXml, toXml, type XmlNode } from "./xml";
 

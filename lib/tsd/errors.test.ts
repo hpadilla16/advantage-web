@@ -21,6 +21,8 @@ describe("classifyReject", () => {
     ["00E - CARD EXPIRED", "card_declined"],
     ["TOO FAR INTO THE FUTURE", "too_far"],
     ["PICKUP TIME HAS PASSED", "pickup_passed"],
+    ["RESERVATION NOT FOUND", "not_found"],
+    ["INVALID CUSTOMER NUMBER OR PASSCODE", "auth"],
     ["SOMETHING NEW FROM TSD", "unknown"],
   ])("%s → %s", (reason, kind) => {
     expect(classifyReject(reason)).toBe(kind);

@@ -1,4 +1,6 @@
+import "server-only";
 import type { TsdCustomer } from "./envelope";
+import { TsdError } from "./errors";
 
 /**
  * Resolves which TSD account to use. Advantage is a chain: every affiliate location has its
@@ -7,7 +9,7 @@ import type { TsdCustomer } from "./envelope";
 export interface CredentialDirectory {
   /** The account used for chain-wide calls (REQLOC with ChainCode). */
   master(): TsdCustomer;
-  /** The account that owns a location. */
+  /** The account that owns a location. Throws (kind "location_unavailable") for a location the chain doesn't list. */
   forLocation(locationId: string): Promise<TsdCustomer>;
   /** The location that issued a confirmation number, from its prefix. */
   locationForConfirmation(confirmation: string): string | undefined;
@@ -25,11 +27,15 @@ export interface DirectoryOptions {
   /** Confirmation prefix → location id, from Advantage's prefix list. */
   prefixes?: Record<string, string>;
   ttlMs?: number;
+  /** Minimum gap between refreshes triggered by an unknown location. */
+  missRefreshMs?: number;
   now?: () => number;
+  onStale?: (err: unknown) => void;
 }
 
 export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
   const ttl = opts.ttlMs ?? 60 * 60 * 1000;
+  const missGap = opts.missRefreshMs ?? 60 * 1000;
   const now = opts.now ?? Date.now;
   let cache: { at: number; map: Map<string, TsdCustomer> } | undefined;
   let loading: Promise<Map<string, TsdCustomer>> | undefined;
@@ -38,14 +44,20 @@ export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
     .map(([p, loc]) => [p.toUpperCase(), loc] as const)
     .sort((a, b) => b[0].length - a[0].length);
 
-  async function chain(): Promise<Map<string, TsdCustomer>> {
-    if (cache && now() - cache.at < ttl) return cache.map;
+  function refresh(): Promise<Map<string, TsdCustomer>> {
     loading ??= (async () => {
       try {
         const list = await opts.loadChain!();
         const map = new Map(list.map((c) => [c.locationId.toUpperCase(), c.customer]));
         cache = { at: now(), map };
         return map;
+      } catch (err) {
+        // Keep serving the last good list: those credentials are still valid.
+        if (cache) {
+          opts.onStale?.(err);
+          return cache.map;
+        }
+        throw err;
       } finally {
         loading = undefined;
       }
@@ -53,13 +65,23 @@ export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
     return loading;
   }
 
+  async function chain(): Promise<Map<string, TsdCustomer>> {
+    return cache && now() - cache.at < ttl ? cache.map : refresh();
+  }
+
   return {
     master: () => opts.master,
     async forLocation(locationId) {
+      // Single-account setup: the master account is the only account.
       if (!opts.loadChain) return opts.master;
-      const map = await chain();
-      // Fall back to the master account for a location the chain listing doesn't carry.
-      return map.get(locationId.toUpperCase()) ?? opts.master;
+      const id = locationId.toUpperCase();
+      let found = (await chain()).get(id);
+      // A new affiliate may have joined since the last load: refresh once (rate-limited).
+      if (!found && cache && now() - cache.at >= missGap) found = (await refresh()).get(id);
+      // Never fall back to the master account: a booking made under the wrong account
+      // lands in the wrong affiliate's system.
+      if (!found) throw new TsdError("DIRECTORY", "CAR COMPANY NOT AT LOCATION");
+      return found;
     },
     locationForConfirmation(confirmation) {
       const c = confirmation.trim().toUpperCase();

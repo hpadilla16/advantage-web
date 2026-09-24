@@ -264,13 +264,13 @@ export function mapPolicy(n: Node): Policy | undefined {
  * so CardNumber, CardExp, RenterDOB, license, insurance, address, phone and PaymentDetail
  * data never leave this function.
  */
-export function mapReservation(confirmation: string, p: Node): SafeReservation & { renterLast?: string } {
+export function mapReservation(confirmation: string, p: Node): { reservation: SafeReservation; renterLast?: string } {
   const vendor = asRecord(p.RentalVendorDetails);
   const pickup = str(p.PickupDateTime);
   const dropoff = str(p.ReturnDateTime);
   const last = str(p.RenterLast);
   const channel = [str(p.IATA), str(p.TourOperator)].filter((v) => v && v.toUpperCase() !== "NO");
-  return {
+  const reservation: SafeReservation = {
     confirmation,
     status: (str(p.ReservationStatus) ?? "").toUpperCase().startsWith("CANCEL") ? "cancelled" : "active",
     noShow: bool(p.NoShow) ?? false,
@@ -295,7 +295,6 @@ export function mapReservation(confirmation: string, p: Node): SafeReservation &
     currency: str(p.CurrencyCode) ?? str(vendor.CurrencyCode),
     pricing: mapPricing(p.TotalPricing),
     bookedThroughThirdParty: channel.length > 0,
-    // Only used server-side for the last-name check; stripped before any response.
-    renterLast: last,
   };
+  return { reservation, renterLast: last };
 }

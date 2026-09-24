@@ -1,4 +1,6 @@
 import "server-only";
+import { confirmationPrefixes } from "@/lib/content/locations";
+import type { Location } from "@/lib/domain/types";
 import { TsdClient, type TsdLogEvent } from "./client";
 import { readTsdConfig } from "./config";
 import { createDirectory, type CredentialDirectory } from "./directory";
@@ -10,12 +12,16 @@ export interface Tsd {
   client: TsdClient;
   directory: CredentialDirectory;
   mode: "mock" | "live";
+  /** The location list, cached in memory. Holds mapped locations only, never credentials. */
+  locations(): Promise<Location[]>;
 }
 
 function logEvent(e: TsdLogEvent) {
   // One structured line per call: message type, location, timing, outcome. No bodies, no PII.
   console.info(JSON.stringify({ at: "tsd", ...e }));
 }
+
+const LOCATIONS_TTL_MS = 5 * 60 * 1000;
 
 /** Wires the client, transport and credential directory from the environment. */
 export function createTsd(env: Record<string, string | undefined> = process.env): Tsd {
@@ -39,14 +45,31 @@ export function createTsd(env: Record<string, string | undefined> = process.env)
   const directory = createDirectory({
     master,
     loadChain: chainCode ? () => bootstrap.chainCredentials() : undefined,
-    prefixes: live ? c.TSD_CONFIRMATION_PREFIXES : MOCK_PREFIXES,
+    prefixes: { ...confirmationPrefixes({ includeSample: !live }), ...(live ? {} : MOCK_PREFIXES) },
+    onStale: (err) =>
+      console.warn(JSON.stringify({ at: "tsd", warning: "chain_refresh_failed_serving_stale", detail: String(err) })),
   });
-  return { client: new TsdClient({ ...base, directory }), directory, mode: live ? "live" : "mock" };
+  const client = new TsdClient({ ...base, directory });
+
+  let cached: { at: number; list: Promise<Location[]> } | undefined;
+  function locations(): Promise<Location[]> {
+    if (!cached || Date.now() - cached.at > LOCATIONS_TTL_MS) {
+      const list = client.listLocations();
+      cached = { at: Date.now(), list };
+      // Don't keep a failure cached.
+      list.catch(() => {
+        if (cached?.list === list) cached = undefined;
+      });
+    }
+    return cached.list;
+  }
+
+  return { client, directory, mode: live ? "live" : "mock", locations };
 }
 
 let instance: Tsd | undefined;
 
-/** Process-wide instance, so the chain credential cache is shared between requests. */
+/** Process-wide instance, so the credential and location caches are shared between requests. */
 export function getTsd(): Tsd {
   return (instance ??= createTsd());
 }

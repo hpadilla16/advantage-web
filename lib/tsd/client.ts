@@ -1,3 +1,4 @@
+import "server-only";
 import type {
   Location,
   OptionalService,
@@ -55,7 +56,6 @@ export interface ReservationInput {
   classCode: string;
   renter: { firstName: string; lastName: string; email: string; phone: string };
   flight?: { airline?: string; number?: string };
-  /** For a modify, this must be the complete list: TSD removes any extra left out. */
   extraCodes?: string[];
   discountCode?: string;
   companyNumber?: string;
@@ -65,6 +65,9 @@ export interface ReservationInput {
   /** Tags the booking for Advantage's reporting. */
   source?: string;
 }
+
+/** A modify must list every extra to keep: TSD removes any extra left out. */
+export type ModifyInput = ReservationInput & { extraCodes: string[] };
 
 export interface RateSearchResult {
   offers: VehicleOffer[];
@@ -104,7 +107,12 @@ export class TsdClient {
         });
         res = parseResponse(await this.opts.transport.send(xml, { messageId, locationId: meta.locationId }));
       } catch (err) {
-        const retry = err instanceof TsdTransportError && !(err instanceof TsdProtocolError) && attempt < attempts;
+        // Retry network failures and 5xx only; a 4xx or a malformed reply won't improve.
+        const retry =
+          err instanceof TsdTransportError &&
+          !(err instanceof TsdProtocolError) &&
+          (err.status === undefined || err.status >= 500) &&
+          attempt < attempts;
         this.log({ messageId, locationId: meta.locationId, ms: Date.now() - started, attempt, outcome: "transport_error" });
         if (retry) continue;
         throw err;
@@ -292,23 +300,34 @@ export class TsdClient {
     return this.confirmationFrom(res);
   }
 
-  /** Changes an existing reservation. `r.extraCodes` must list every extra to keep. */
-  async modifyReservation(confirmation: string, r: ReservationInput, context?: RequestContext): Promise<string> {
+  /**
+   * Changes an existing reservation. It is sent with the account of `ownerLocationId`, the
+   * location that created it (from the lookup), even when the new pickup is elsewhere.
+   */
+  async modifyReservation(
+    confirmation: string,
+    ownerLocationId: string,
+    r: ModifyInput,
+    context?: RequestContext,
+  ): Promise<string> {
     const res = await this.call(
       "ADDREZ",
-      await this.customerFor(r.locationId),
+      await this.customerFor(ownerLocationId),
       this.reservationPayload(r, confirmation),
-      { locationId: r.locationId, context },
+      { locationId: ownerLocationId, context },
     );
     return str(res.payload.ConfirmNum) ?? confirmation;
   }
 
-  /** Raw lookup. Includes the renter's last name for the caller's check; never return it to a browser. */
+  /**
+   * Looks up a reservation. The renter's last name comes back separately, only for the
+   * caller's identity check; it is not part of the reservation and must not be sent to a browser.
+   */
   async getReservation(
     confirmation: string,
     locationId: string,
     context?: RequestContext,
-  ): Promise<SafeReservation & { renterLast?: string }> {
+  ): Promise<{ reservation: SafeReservation; renterLast?: string }> {
     const res = await this.call("REQREZ", await this.customerFor(locationId), { ConfirmNum: confirmation }, { locationId, context });
     return mapReservation(confirmation, res.payload);
   }

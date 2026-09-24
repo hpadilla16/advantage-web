@@ -1,4 +1,4 @@
-import { TsdTransportError } from "./errors";
+import { TsdProtocolError, TsdTransportError } from "./errors";
 
 export interface TransportMeta {
   messageId: string;
@@ -14,13 +14,20 @@ export interface HttpTransportOptions {
   endpoint: string;
   timeoutMs: number;
   fetchImpl?: typeof fetch;
+  /** Largest response we'll accept. A full chain REQLOC is far below this. */
+  maxBytes?: number;
 }
 
 /**
  * POSTs the XML to REZ Central. No retries here: ADDREZ and REQCAN are not idempotent,
  * so retrying is the client's decision per message type.
  */
-export function httpTransport({ endpoint, timeoutMs, fetchImpl = fetch }: HttpTransportOptions): TsdTransport {
+export function httpTransport({
+  endpoint,
+  timeoutMs,
+  fetchImpl = fetch,
+  maxBytes = 5_000_000,
+}: HttpTransportOptions): TsdTransport {
   return {
     async send(requestXml, meta) {
       let res: Response;
@@ -42,7 +49,11 @@ export function httpTransport({ endpoint, timeoutMs, fetchImpl = fetch }: HttpTr
       if (!res.ok) {
         throw new TsdTransportError(`TSD ${meta.messageId} returned HTTP ${res.status}`, { status: res.status });
       }
-      return res.text();
+      const tooLarge = () => new TsdProtocolError(`TSD ${meta.messageId} response exceeds ${maxBytes} bytes`);
+      if (Number(res.headers.get("content-length")) > maxBytes) throw tooLarge();
+      const text = await res.text();
+      if (text.length > maxBytes) throw tooLarge();
+      return text;
     },
   };
 }
