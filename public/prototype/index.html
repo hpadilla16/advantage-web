@@ -1,0 +1,1093 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Advantage Reimagined v6</title>
+<meta name="description" content="Advantage Rent A Car reimagined — v6 clickable prototype on the TSD reservation platform.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --teal:#03D8BE; --teal-press:#02BFA8; --teal-text:#0A7A6B; --teal-tint:#E4F8F4; --teal-glow:rgba(3,216,190,.22);
+  --orange:#FFBA68; --orange-ink:#5E3B08;
+  --navy:#242838; --navy-2:#2E3652; --graphite:#161923; --void:#0B0D13;
+  --ink:#1C2130; --muted:#5A6275; --faint:#8A92A5; --line:#E2E6ED; --surface:#FFFFFF; --surface-2:#F4F6F9; --surface-3:#EBEEF3;
+  --ok:#1E8A5A; --ok-tint:#E6F4EC; --warn:#9A6212; --warn-tint:#FBF1DF; --bad:#B42318;
+  --glass-thin:rgba(255,255,255,.05); --glass-regular:rgba(255,255,255,.09); --glass-thick:rgba(255,255,255,.14); --glass-light:rgba(255,255,255,.95);
+  --r-sm:6px; --r-md:10px; --r-lg:14px; --r-pill:999px;
+  --shadow-1:0 1px 2px rgba(10,12,20,.05),0 6px 20px rgba(10,12,20,.06);
+  --shadow-2:0 22px 56px rgba(10,12,20,.22);
+  --display:"Archivo","Inter",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ease:cubic-bezier(.2,.7,.2,1); --maxw:1200px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
+  --teal-text:#3FE6CF; --teal-tint:#0E3431; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96);
+}}
+:root[data-theme="dark"]{
+  --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
+  --teal-text:#3FE6CF; --teal-tint:#0E3431; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--body);color:var(--ink);background:var(--surface-2);line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--display);margin:0;line-height:1.1;letter-spacing:-.015em;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button{font-family:inherit}
+.wrap{max-width:var(--maxw);margin:0 auto;padding-inline:24px}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:#000;padding:8px 12px;border-radius:6px;z-index:999}
+.skip:focus{left:8px}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.tnum{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-text)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:var(--r-pill);border:1.5px solid transparent;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;transition:background .15s var(--ease),transform .15s var(--ease),border-color .15s}
+.btn-primary{background:var(--teal);color:#06231F}
+.btn-primary:hover{background:var(--teal-press)}
+.btn-primary:active{transform:translateY(1px)}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn-ghost:hover{background:var(--surface-3)}
+.btn-dark{background:var(--navy);color:#fff}
+.btn-link{background:none;border:none;color:var(--teal-text);font-weight:600;cursor:pointer;padding:0;min-height:auto;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.btn-sm{min-height:38px;font-size:14px;padding:0 16px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* header */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;background:rgba(11,13,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav .bar{display:flex;align-items:center;gap:18px;height:64px}
+.logo{display:inline-flex;align-items:center;background:#fff;border-radius:8px;padding:6px 11px;cursor:pointer;border:none}
+.logo img{height:24px;width:auto;display:block}
+.nav-links{display:flex;gap:4px;margin-left:8px}
+.nav-links button{background:none;border:none;color:rgba(255,255,255,.78);font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;cursor:pointer}
+.nav-links button:hover,.nav-links button[aria-current="page"]{color:#fff;background:var(--glass-regular)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.seg{display:inline-flex;background:var(--glass-regular);border-radius:var(--r-pill);padding:3px}
+.seg button{background:none;border:none;color:rgba(255,255,255,.7);font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:var(--r-pill);cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:#0B0D13}
+.icon-btn{width:38px;height:38px;border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover{background:var(--glass-regular)}
+.icon-btn svg,.ic svg{width:18px;height:18px}
+.menu-btn{display:none}
+
+/* hero */
+.hero{position:relative;background:linear-gradient(165deg,#1B2030 0%,#0B0D13 72%);color:#fff;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-20%;background:radial-gradient(42% 42% at 78% 18%,var(--teal-glow),transparent 62%);animation:drift 22s ease-in-out infinite;pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 75%);mask-image:linear-gradient(180deg,#000 0%,transparent 75%);pointer-events:none}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-4%,3%)}}
+.hero .wrap{position:relative;z-index:1;padding-block:56px 40px}
+.hero h1{font-size:clamp(38px,6vw,72px);font-weight:900;text-transform:uppercase;letter-spacing:-.03em;line-height:.95;margin:14px 0 14px;max-width:14ch}
+.hero h1 .accent{color:var(--teal)}
+.hero .lead{color:rgba(255,255,255,.74);font-size:17px;max-width:52ch}
+.hero .eyebrow{color:var(--teal)}
+
+/* search widget */
+.widget{position:relative;z-index:5;margin-top:26px;background:var(--glass-light);color:var(--ink);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:14px;backdrop-filter:blur(18px)}
+.wgrid{display:grid;grid-template-columns:1.5fr 1.7fr .75fr .95fr auto;gap:8px}
+.fld{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r-md);padding:8px 12px;display:flex;flex-direction:column;justify-content:center;min-height:58px}
+.fld:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-glow)}
+.fld label,.fld .lbl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fld input,.fld select,.fld .val{border:none;background:transparent;color:var(--ink);font:600 16px/1.3 var(--body);padding:2px 0;width:100%;outline:none}
+.fld select{cursor:pointer;appearance:none}
+.fld .val{cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbtn{min-height:58px;border-radius:var(--r-md);padding:0 26px}
+.wfoot{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding:10px 4px 2px;font-size:14px}
+.check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px}
+.check input{width:18px;height:18px;accent-color:var(--teal)}
+.wfoot .spacer{flex:1}
+.reassure{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:13.5px;color:rgba(255,255,255,.78)}
+.reassure span::before{content:"✓ ";color:var(--teal);font-weight:800}
+
+/* typeahead */
+.ta-pop{position:absolute;left:0;top:calc(100% + 8px);width:min(760px,92vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-2);display:grid;grid-template-columns:1fr 1fr;overflow:hidden;z-index:30}
+.ta-list{max-height:380px;overflow:auto;padding:6px}
+.ta-group{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:10px 10px 4px}
+.ta-item{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;cursor:pointer}
+.ta-item[aria-selected="true"],.ta-item:hover{background:var(--surface-3)}
+.ta-item .code{font:800 12px var(--body);background:var(--navy);color:#fff;border-radius:5px;padding:3px 6px;min-width:38px;text-align:center}
+.ta-item .nm{font-weight:600;font-size:14.5px}
+.ta-item .sub{font-size:12.5px;color:var(--muted)}
+.ta-prev{border-left:1px solid var(--line);padding:16px 18px;background:var(--surface-2);font-size:13.5px}
+.ta-prev h4{font-size:17px;margin-bottom:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:var(--r-pill);background:var(--surface-3);color:var(--ink)}
+.badge.ok{background:var(--ok-tint);color:var(--ok)}
+.badge.warn{background:var(--warn-tint);color:var(--warn)}
+.badge.teal{background:var(--teal-tint);color:var(--teal-text)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin-top:8px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600}
+
+/* date range */
+.dp-pop{position:absolute;left:0;top:calc(100% + 8px);width:min(640px,94vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:16px;z-index:30}
+.dp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.dp-months{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.dp-m h5{font:700 14px var(--body);text-align:center;margin:0 0 8px}
+.dp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.dp-g .dow{font-size:11px;color:var(--faint);font-weight:700;padding:4px 0}
+.dp-g button{height:38px;border:none;background:none;border-radius:8px;font:600 14px var(--body);color:var(--ink);cursor:pointer}
+.dp-g button:hover:not([disabled]){background:var(--surface-3)}
+.dp-g button[disabled]{color:var(--faint);opacity:.45;cursor:default}
+.dp-g button.inr{background:var(--teal-tint);border-radius:0}
+.dp-g button.sel{background:var(--teal);color:#06231F}
+.dp-times{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.dp-times label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.dp-times select{width:100%;min-height:42px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:600 15px var(--body);padding:0 8px}
+.dp-note{font-size:12.5px;color:var(--muted);margin-top:8px}
+
+/* sections */
+.sec{padding-block:56px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+.sec-head h2{font-size:clamp(24px,3vw,34px);font-weight:800}
+.sec-head p{color:var(--muted);margin-top:6px;max-width:60ch}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow-1)}
+.tile h3{font-size:18px;margin:10px 0 6px}
+.tile p{color:var(--muted);font-size:14.5px}
+.ic{width:40px;height:40px;border-radius:10px;background:var(--teal-tint);color:var(--teal-text);display:grid;place-items:center}
+.loc-card{display:block;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--shadow-1);transition:transform .15s var(--ease)}
+.loc-card:hover{transform:translateY(-2px)}
+.loc-card .code{font:800 12px var(--body);background:var(--navy);color:#fff;border-radius:5px;padding:3px 7px}
+.loc-card h3{font-size:16px;margin:10px 0 4px}
+.loc-card p{font-size:13px;color:var(--muted)}
+.fleet-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-1)}
+.fleet-card .b{padding:14px 16px}
+.fleet-card .cls{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fleet-card h3{font-size:16px;margin:4px 0 8px}
+.affil{background:var(--navy);color:#fff}
+.affil .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-block:34px}
+.affil h2{font-size:22px}
+.affil p{color:rgba(255,255,255,.72);margin-top:4px}
+
+/* photo frame */
+.frame{position:relative;background:linear-gradient(155deg,#232734,#2D3550 52%,#12141C);display:grid;place-items:center;overflow:hidden;aspect-ratio:16/10}
+.frame::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 95% at 50% 0%,rgba(3,216,190,.16),transparent 58%)}
+.frame svg{position:relative;width:52%;max-width:170px;color:rgba(255,255,255,.62)}
+.frame .cap{position:absolute;bottom:9px;font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.4);font-weight:600}
+.frame .tag{position:absolute;top:10px;left:10px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);background:var(--orange);color:var(--orange-ink)}
+
+/* funnel */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+.steps li{list-style:none;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--muted);padding:7px 14px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--line)}
+.steps li .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--surface-3)}
+.steps li[aria-current="step"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.steps li[aria-current="step"] .n{background:var(--teal);color:#06231F}
+.steps li.done .n{background:var(--ok);color:#fff}
+.steps{padding:0}
+.sumbar{position:sticky;top:64px;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.sumbar .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+.sumbar .trip{font-weight:600;font-size:14.5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sumbar .trip .sep{color:var(--faint)}
+.sumbar .spacer{flex:1}
+.res-layout{display:grid;grid-template-columns:250px 1fr;gap:22px;align-items:start}
+.rail{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;position:sticky;top:136px}
+.rail h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+.rail h4:first-child{margin-top:0}
+.fopt{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:14px;cursor:pointer}
+.fopt input{width:17px;height:17px;accent-color:var(--teal)}
+.fopt .c{margin-left:auto;font-size:12.5px;color:var(--muted)}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar h2{font-size:20px;font-weight:800;margin-right:auto}
+.toolbar select{min-height:40px;border:1.5px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink);font:600 14px var(--body);padding:0 12px}
+.seg2{display:inline-flex;background:var(--surface-3);border-radius:var(--r-pill);padding:3px}
+.seg2 button{border:none;background:none;font:700 13px var(--body);color:var(--muted);padding:6px 13px;border-radius:var(--r-pill);cursor:pointer}
+.seg2 button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow-1)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:var(--r-pill);padding:7px 13px;font:600 13.5px var(--body);cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--navy);background:var(--navy);color:#fff}
+.chip small{color:inherit;opacity:.7;font-weight:500;margin-left:4px}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--warn-tint);color:var(--ink);border-radius:var(--r-md);padding:10px 14px;font-size:13.5px;margin-bottom:12px}
+.banner.info{background:var(--teal-tint)}
+
+.vcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-1);margin-bottom:12px;overflow:hidden}
+.vcard[aria-expanded="true"]{border-color:var(--navy)}
+.vrow{display:grid;grid-template-columns:260px 1fr 230px}
+.vrow .frame{aspect-ratio:auto;min-height:170px}
+.vinfo{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.vinfo .cls{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.vinfo h3{font-size:19px;font-weight:800}
+.vinfo h3 small{font:500 13px var(--body);color:var(--muted);margin-left:4px}
+.specs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.specs span{display:inline-flex;align-items:center;gap:5px}
+.specs svg{width:15px;height:15px;color:var(--teal-text)}
+.labels{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.vprice{border-left:1px solid var(--line);padding:16px 18px;display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:10px;text-align:right}
+.vprice .big{font:800 28px var(--display);letter-spacing:-.02em}
+.vprice .big small{font:500 13px var(--body);color:var(--muted);margin-left:3px}
+.vprice .alt{font-size:13px;color:var(--muted)}
+.vprice .incl{font-size:12.5px;color:var(--teal-text);font-weight:700}
+.vprice .actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end;width:100%}
+.cmp{font-size:13px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.cmp input{accent-color:var(--teal)}
+.breakdown{background:var(--surface-2);border-radius:var(--r-md);padding:10px 12px;font-size:13px;width:100%;text-align:left}
+.bl{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.bl .tip{border-bottom:1px dotted var(--faint);cursor:help}
+.bl.tot{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;font-weight:800;color:var(--teal-text)}
+.bl.inc{color:var(--ok);font-weight:600}
+.fee-note{font-size:11.5px;color:var(--faint);margin-top:6px}
+.expand{border-top:1px solid var(--line);padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:18px;background:var(--surface-2)}
+.expand h4{font-size:14px;margin-bottom:10px}
+.rate{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);background:var(--surface);border-radius:var(--r-md);padding:12px 14px;cursor:pointer;margin-bottom:10px}
+.rate:has(input:checked){border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-glow)}
+.rate input{margin-top:3px;width:18px;height:18px;accent-color:var(--teal)}
+.rate .t{font-weight:700}
+.rate .d{font-size:13px;color:var(--muted);margin-top:2px}
+.rate .p{margin-left:auto;text-align:right;font-weight:800;white-space:nowrap}
+.rate .p small{display:block;font-weight:600;font-size:12px;color:var(--ok)}
+.exp-foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px}
+.lock{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--teal-text)}
+.lock svg{width:16px;height:16px}
+
+.skel{background:linear-gradient(90deg,var(--surface-3),var(--surface),var(--surface-3));background-size:200% 100%;animation:shimmer 1.1s linear infinite;border-radius:var(--r-lg);height:170px;margin-bottom:12px;border:1px solid var(--line)}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+.two{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:start;padding-bottom:60px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow-1);margin-bottom:16px}
+.panel h2{font-size:21px;font-weight:800;margin-bottom:6px}
+.panel h3{font-size:16px;margin-bottom:8px}
+.consequence{font-size:14px;color:var(--muted);margin-bottom:14px}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tier{position:relative;border:1.5px solid var(--line);border-radius:var(--r-md);padding:14px;cursor:pointer;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.tier:has(input:checked){border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-glow)}
+.tier input{position:absolute;top:14px;right:14px;width:18px;height:18px;accent-color:var(--teal)}
+.tier .t{font-weight:800;font-size:15px;padding-right:26px}
+.tier .d{font-size:13px;color:var(--muted)}
+.tier .p{font:800 18px var(--display);margin-top:auto}
+.tier .p small{font:500 12px var(--body);color:var(--muted)}
+.tier dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;font-size:12.5px;margin:4px 0 0}
+.tier dt{color:var(--muted)} .tier dd{margin:0;font-weight:700;text-align:right}
+.proof{margin-top:14px;border-radius:var(--r-md);background:var(--warn-tint);padding:12px 14px;font-size:13.5px}
+.proof ul{margin:6px 0 0;padding-left:18px}
+.addon{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.addon:first-of-type{border-top:none}
+.addon .t{font-weight:700}
+.addon .d{font-size:13px;color:var(--muted)}
+.addon .p{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap}
+.addon input{width:20px;height:20px;accent-color:var(--teal);margin-top:2px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form .full{grid-column:1/-1}
+.ff label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.ff input,.ff select{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:500 16px var(--body);padding:0 12px}
+.ff input:focus,.ff select:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px var(--teal-glow)}
+.ff .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.pay-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wallets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wallets span{border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:700;font-size:13.5px;background:var(--surface)}
+.terms-sum{font-size:13.5px}
+.terms-sum li{margin:4px 0}
+details{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
+.aside{position:sticky;top:136px}
+.sum-car{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.sum-car .frame{width:96px;min-height:60px;aspect-ratio:auto;border-radius:8px}
+.sum-car .frame svg{width:70%}
+.sum-car .frame .cap{display:none}
+.ledger{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.ledger .bl{font-size:14px}
+.ledger .big{font:800 24px var(--display);color:var(--teal-text)}
+.mbar{display:none}
+
+/* confirmation / manage / location */
+.hero-min{background:linear-gradient(165deg,#1B2030,#0B0D13);color:#fff}
+.hero-min .wrap{padding-block:34px}
+.hero-min h1{font-size:clamp(26px,4vw,40px);font-weight:900;text-transform:uppercase;letter-spacing:-.02em}
+.hero-min p{color:rgba(255,255,255,.72);margin-top:6px}
+.refbox{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+.refbox div{background:var(--glass-regular);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:10px 14px}
+.refbox small{display:block;color:rgba(255,255,255,.6);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.refbox b{font-size:18px;font-family:var(--display)}
+.hours{width:100%;border-collapse:collapse;font-size:14px}
+.hours td{padding:6px 0;border-bottom:1px solid var(--line)}
+.hours td:last-child{text-align:right;font-weight:600}
+
+/* help drawer */
+.help-fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:70;display:inline-flex;align-items:center;gap:8px;background:var(--navy);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:var(--r-pill);padding:0 18px;min-height:48px;font-weight:700;cursor:pointer;box-shadow:var(--shadow-2)}
+.help-fab svg{width:18px;height:18px}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:var(--surface);color:var(--ink);z-index:90;box-shadow:var(--shadow-2);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s var(--ease)}
+.drawer.open{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(8,10,16,.5);z-index:85}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}
+.drawer header h2{font-size:20px}
+.drawer .body{padding:14px 20px;overflow:auto;flex:1}
+.drawer .search{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:var(--r-md);padding:0 12px;font:500 16px var(--body);background:var(--surface);color:var(--ink)}
+.faq{border-bottom:1px solid var(--line)}
+.faq button{width:100%;text-align:left;background:none;border:none;color:var(--ink);font:600 15px var(--body);padding:13px 0;cursor:pointer;display:flex;justify-content:space-between;gap:10px}
+.faq .a{font-size:14px;color:var(--muted);padding:0 0 14px}
+.drawer footer{border-top:1px solid var(--line);padding:16px 20px;background:var(--surface-2)}
+.call{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.call b{font-size:18px;font-family:var(--display)}
+
+/* compare */
+.ctray{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:65;background:var(--navy);color:#fff;border-radius:var(--r-pill);padding:8px 8px 8px 18px;display:flex;align-items:center;gap:14px;box-shadow:var(--shadow-2);font-size:14px}
+.modal{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:16px}
+.modal .card{background:var(--surface);color:var(--ink);border-radius:var(--r-lg);max-width:900px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:var(--shadow-2)}
+.ctable{width:100%;border-collapse:collapse;font-size:14px}
+.ctable th,.ctable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ctable th{color:var(--muted);font-weight:600;width:170px}
+
+/* footer */
+.foot{background:var(--void);color:rgba(255,255,255,.7);font-size:14px}
+.foot .wrap{padding-block:34px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:24px}
+.foot h5{color:#fff;font:700 13px var(--body);margin:0 0 10px;letter-spacing:.04em}
+.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.foot button{background:none;border:none;color:inherit;cursor:pointer;padding:0;font:inherit;text-align:left}
+.foot button:hover{color:#fff}
+.foot .note{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.1);padding-top:16px;font-size:12.5px;color:rgba(255,255,255,.55)}
+
+/* demo + TSD overlay */
+.demo{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:64;display:flex;gap:6px;align-items:center;background:rgba(11,13,19,.9);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:var(--r-pill);padding:5px 6px 5px 12px;font-size:11.5px;font-weight:600}
+.demo button{background:var(--glass-thick);color:#fff;border:none;border-radius:var(--r-pill);padding:5px 10px;font:700 11px var(--body);cursor:pointer}
+.demo button[aria-pressed="true"]{background:var(--teal);color:#06231F}
+body.show-src [data-src]{outline:2px dashed var(--teal) !important;outline-offset:2px;position:relative}
+body.show-src [data-src]::after{content:attr(data-src);position:absolute;top:-10px;right:-6px;background:var(--teal);color:#06231F;font:800 9.5px var(--body);letter-spacing:.06em;text-transform:uppercase;padding:2px 5px;border-radius:4px;z-index:5;white-space:nowrap}
+body.show-src [data-src="policy"]{outline-color:var(--orange) !important}
+body.show-src [data-src="policy"]::after{background:var(--orange);color:var(--orange-ink)}
+body.show-src [data-src="illustrative"]{outline-color:#9aa3b6 !important}
+body.show-src [data-src="illustrative"]::after{background:#9aa3b6;color:#111}
+
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important;scroll-behavior:auto !important}}
+
+/* responsive */
+@media (max-width:1060px){
+  .wgrid{grid-template-columns:1fr 1fr}
+  .wgrid .wbtn-cell{grid-column:1/-1}
+  .res-layout{grid-template-columns:1fr}
+  .rail{position:static}
+  .vrow{grid-template-columns:220px 1fr}
+  .vprice{grid-column:1/-1;border-left:none;border-top:1px solid var(--line);flex-direction:row;align-items:center;text-align:left}
+  .vprice .actions{flex-direction:row;justify-content:flex-end;align-items:center;width:auto}
+  .two{grid-template-columns:1fr}
+  .aside{position:static}
+  .grid4{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){
+  .wrap{padding-inline:16px}
+  .nav-links{display:none}
+  .menu-btn{display:grid}
+  .nav-right .seg,.nav-right .book{display:none}
+  .mobile-menu .seg{display:inline-flex}
+  .wgrid{grid-template-columns:1fr}
+  .ta-pop,.dp-pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;border-radius:18px 18px 0 0;max-height:86vh;overflow:auto}
+  .ta-pop{grid-template-columns:1fr}
+  .ta-prev{display:none}
+  .dp-months{grid-template-columns:1fr}
+  .dp-months .dp-m:nth-child(2){display:none}
+  .grid3,.grid4{grid-template-columns:1fr}
+  .vrow{grid-template-columns:1fr}
+  .vrow .frame{min-height:0;aspect-ratio:16/9}
+  .expand{grid-template-columns:1fr}
+  .tiers{grid-template-columns:1fr}
+  .form,.pay-opts{grid-template-columns:1fr}
+  .sumbar{top:64px}
+  .foot .wrap{grid-template-columns:1fr 1fr}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:66;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));align-items:center;gap:12px;box-shadow:0 -8px 24px rgba(10,12,20,.12)}
+  .mbar .t{flex:1;font-size:12.5px;color:var(--muted)}
+  .mbar .t b{display:block;font:800 18px var(--display);color:var(--teal-text)}
+  body.has-mbar .help-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body.has-mbar .demo{display:none}
+  .help-fab span{display:none}
+  .help-fab{padding:0;width:48px;justify-content:center}
+}
+.mobile-menu{background:var(--void);border-top:1px solid rgba(255,255,255,.08);padding:10px 16px 14px}
+.mobile-menu button.l{display:block;width:100%;text-align:left;background:none;border:none;color:#fff;font:600 16px var(--body);padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+.mobile-menu .row{display:flex;gap:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="misc.skip">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap bar">
+    <button class="logo" id="logoBtn" aria-label="Advantage home"><img src="/prototype/logo.jpg" alt="Advantage Car Rental"></button>
+    <nav class="nav-links" aria-label="Main">
+      <button data-go="home" data-i18n="nav.rent">Rent a car</button>
+      <button data-go="location" data-i18n="nav.locations">Locations</button>
+      <button data-go="manage" data-i18n="nav.manage">Manage booking</button>
+      <button data-help data-i18n="nav.help">Help</button>
+    </nav>
+    <div class="nav-right">
+      <div class="seg" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="es" aria-pressed="false">ES</button></div>
+      <div class="seg" role="group" aria-label="Currency"><button data-cur="USD" aria-pressed="true">USD</button><button data-cur="MXN" aria-pressed="false">MXN</button></div>
+      <button class="icon-btn" id="themeBtn" aria-pressed="false" data-i18n-aria="misc.theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8 8 0 1110.5 4 6.2 6.2 0 0020 13.5z"/></svg></button>
+      <button class="btn btn-primary btn-sm book" data-go="home" data-focus-search data-i18n="nav.book">Book now</button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-expanded="false" data-i18n-aria="misc.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu" hidden>
+    <button class="l" data-go="home" data-i18n="nav.rent">Rent a car</button>
+    <button class="l" data-go="location" data-i18n="nav.locations">Locations</button>
+    <button class="l" data-go="manage" data-i18n="nav.manage">Manage booking</button>
+    <button class="l" data-help data-i18n="nav.help">Help</button>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="es" aria-pressed="false">ES</button></div>
+      <div class="seg" role="group" aria-label="Currency"><button data-cur="USD" aria-pressed="true">USD</button><button data-cur="MXN" aria-pressed="false">MXN</button></div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HOME -->
+  <section id="view-home" class="view">
+    <div class="hero">
+      <div class="wrap">
+        <div class="eyebrow" data-i18n="hero.eyebrow">Airport car rental, done right</div>
+        <h1><span data-i18n="hero.h1a">The price you see is the price you</span> <span class="accent" data-i18n="hero.h1b">pay.</span></h1>
+        <p class="lead" data-i18n="hero.lead">Every total includes taxes and airport fees. Deposits and insurance rules are shown before you book, not at the counter.</p>
+        <div class="widget" id="homeWidget"></div>
+        <div class="reassure"><span data-i18n="reas.1">Free cancellation on pay-later rates</span><span data-i18n="reas.2">Taxes &amp; fees in every total</span><span data-i18n="reas.3">Deposit shown before you book</span></div>
+      </div>
+    </div>
+    <div class="sec"><div class="wrap">
+      <div class="grid3">
+        <div class="tile"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div><h3 data-i18n="why.1t">Price-Lock</h3><p data-i18n="why.1d">The all-in total on your confirmation is the total at the counter. It carries a Price-Lock ID.</p></div>
+        <div class="tile"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2 5.3"/><path d="M20 4v6h-6"/></svg></div><h3 data-i18n="why.2t">Pay later, cancel free</h3><p data-i18n="why.2d">Choose pay-later and cancel any time before pickup. Prefer to save? Pay now and see the refund rule up front.</p></div>
+        <div class="tile"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.6v3M12 18.4v3M4.3 7l2.6 1.5M17.1 15.5l2.6 1.5M4.3 17l2.6-1.5M17.1 8.5l2.6-1.5"/></svg></div><h3 data-i18n="why.3t">Manage it yourself</h3><p data-i18n="why.3d">Look up any booking with your confirmation number to change dates, switch cars or cancel.</p></div>
+      </div>
+    </div></div>
+    <div class="sec" style="padding-top:0"><div class="wrap">
+      <div class="sec-head"><div><div class="eyebrow" data-i18n="home.popularEy">Where we are</div><h2 data-i18n="home.popular">Popular locations</h2><p data-i18n="home.popularSub">Hours, pickup instructions and deposits for every location come straight from the reservation system.</p></div></div>
+      <div class="grid3" id="popLocs"></div>
+    </div></div>
+    <div class="sec" style="padding-top:0"><div class="wrap">
+      <div class="sec-head"><div><div class="eyebrow" data-i18n="home.fleetEy">Orlando · MCO</div><h2 data-i18n="home.fleet">Find your class</h2><p id="fleetSub"></p></div><button class="btn btn-ghost btn-sm" id="seeAll" data-i18n="home.seeAll">See all cars</button></div>
+      <div class="grid4" id="fleetTeaser"></div>
+    </div></div>
+    <div class="affil"><div class="wrap"><div><h2 data-i18n="affil.t">Own a rental location? Grow with Advantage.</h2><p data-i18n="affil.d">Join the network with a modern booking platform behind your counter.</p></div><button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" data-i18n="affil.cta">Become an affiliate</button></div></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="view-results" class="view" hidden>
+    <div class="sumbar"><div class="wrap" id="resSum"></div></div>
+    <div class="wrap">
+      <ol class="steps" id="stepsRes"></ol>
+      <div class="res-layout">
+        <aside class="rail" id="rail" aria-label="Filters"></aside>
+        <div>
+          <div class="toolbar">
+            <h2 id="resCount"></h2>
+            <div class="seg2" role="group" id="dispSeg"><button data-disp="total" aria-pressed="true" data-i18n="res.total">Total</button><button data-disp="day" aria-pressed="false" data-i18n="res.perDay">Per day</button></div>
+            <label class="sr" for="sortSel" data-i18n="res.sort">Sort</label>
+            <select id="sortSel"></select>
+          </div>
+          <div class="chips" id="chips"></div>
+          <div id="resNotice"></div>
+          <div id="resList" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXTRAS -->
+  <section id="view-extras" class="view" hidden>
+    <div class="sumbar"><div class="wrap" id="extSum"></div></div>
+    <div class="wrap">
+      <ol class="steps" id="stepsExt"></ol>
+      <div class="two">
+        <div id="extMain"></div>
+        <aside class="aside" id="extAside"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEW -->
+  <section id="view-review" class="view" hidden>
+    <div class="sumbar"><div class="wrap" id="revSum"></div></div>
+    <div class="wrap">
+      <ol class="steps" id="stepsRev"></ol>
+      <div class="two">
+        <div id="revMain"></div>
+        <aside class="aside" id="revAside"></aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIRM -->
+  <section id="view-confirm" class="view" hidden>
+    <div class="hero-min"><div class="wrap" id="confHero"></div></div>
+    <div class="wrap" style="padding-block:24px 60px"><div class="two"><div id="confMain"></div><aside class="aside" id="confAside"></aside></div></div>
+  </section>
+
+  <!-- MANAGE -->
+  <section id="view-manage" class="view" hidden>
+    <div class="hero-min"><div class="wrap"><div class="eyebrow" style="color:var(--teal)" data-i18n="man.ey">Your booking</div><h1 data-i18n="man.title">Manage booking</h1><p data-i18n="man.sub">Look up any Advantage reservation, whichever location or affiliate operates it.</p></div></div>
+    <div class="wrap" style="padding-block:24px 60px" id="manMain"></div>
+  </section>
+
+  <!-- LOCATION -->
+  <section id="view-location" class="view" hidden>
+    <div class="hero-min"><div class="wrap" id="locHero"></div></div>
+    <div class="wrap" style="padding-block:24px 60px" id="locMain"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div><button class="logo" style="margin-bottom:12px" data-go="home" aria-label="Advantage home"><img src="/prototype/logo.jpg" alt="Advantage Car Rental"></button><p style="max-width:34ch" data-i18n="foot.tag">Airport car rental with the price you see and the price you pay being the same thing.</p></div>
+    <div><h5 data-i18n="foot.rent">Rent</h5><ul><li><button data-go="home" data-i18n="nav.rent">Rent a car</button></li><li><button data-go="location" data-i18n="nav.locations">Locations</button></li></ul></div>
+    <div><h5 data-i18n="foot.support">Support</h5><ul><li><button data-go="manage" data-i18n="nav.manage">Manage booking</button></li><li><button data-help data-i18n="nav.help">Help</button></li><li><a href="tel:18007775500" style="text-decoration:none">1-800-777-5500</a></li></ul></div>
+    <div><h5 data-i18n="foot.company">Company</h5><ul><li><button data-i18n="affil.cta">Become an affiliate</button></li><li><button data-i18n="foot.terms">Rental terms</button></li><li><button data-i18n="foot.privacy">Privacy</button></li></ul></div>
+    <div class="note" data-i18n="foot.note">Concept prototype by RideFleet. Vehicles and daily rates were captured from Advantage's live MCO booking flow (Oct 17–20, 2026). Deposit, insurance and after-hours rules come from Advantage's published rental terms. Fee lines, protection and extra prices are illustrative until mapped to the TSD rate response. Vehicle images are placeholders for real fleet photography.</div>
+  </div>
+</footer>
+
+<button class="help-fab" data-help aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2"/><path d="M12 17h.01"/></svg><span data-i18n="nav.help">Help</span></button>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <header><h2 id="helpTitle" data-i18n="help.title">How can we help?</h2><button class="icon-btn" style="color:var(--ink);border-color:var(--line)" id="helpClose" data-i18n-aria="misc.close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="body">
+    <label class="sr" for="faqSearch" data-i18n="help.search">Search questions</label>
+    <input class="search" id="faqSearch" type="search" data-i18n-ph="help.search" placeholder="Search questions">
+    <div id="faqList" style="margin-top:8px"></div>
+    <p id="faqEmpty" class="muted" style="margin-top:14px" hidden data-i18n="help.none">No matching answer. Our team can help by phone.</p>
+  </div>
+  <footer>
+    <div class="muted" style="font-size:13.5px;margin-bottom:8px" data-i18n="help.more">Other questions? Talk to our reservations team.</div>
+    <a class="call" href="tel:18007775500"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h3.2l1.6 4.2-2 1.3a11 11 0 004.7 4.7l1.3-2 4.2 1.6V17a2.5 2.5 0 01-2.7 2.5A15.5 15.5 0 013.5 6.2 2.5 2.5 0 016 3.5z"/></svg></span><span><b>1-800-777-5500</b><br><span class="muted" style="font-size:13px" data-i18n="help.callSub">Call reservations</span></span></a>
+  </footer>
+</aside>
+
+<div class="mbar" id="mbar" hidden></div>
+<div class="ctray" id="ctray" hidden></div>
+<div class="modal" id="modal" hidden><div class="scrim" data-close-modal></div><div class="card" role="dialog" aria-modal="true" id="modalCard" style="position:relative;z-index:1"></div></div>
+
+<div class="demo"><span data-i18n="misc.demo">Concept prototype · RideFleet</span><button id="srcBtn" aria-pressed="false" data-i18n="misc.showSrc">Show TSD data</button></div>
+
+<script>
+(function(){
+'use strict';
+window.__errors=[];
+window.addEventListener('error',function(e){window.__errors.push(String(e.message));});
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+function reduceMotion(){return matchMedia('(prefers-reduced-motion: reduce)').matches;}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ================= i18n ================= */
+var I18N={
+en:{
+'misc.skip':'Skip to content','misc.theme':'Toggle dark mode','misc.menu':'Menu','misc.close':'Close','misc.demo':'Concept prototype · RideFleet','misc.showSrc':'Show TSD data','misc.days':'days','misc.day':'day',
+'nav.rent':'Rent a car','nav.locations':'Locations','nav.manage':'Manage booking','nav.help':'Help','nav.book':'Book now',
+'hero.eyebrow':'Airport car rental, done right','hero.h1a':'The price you see is the price you','hero.h1b':'pay.','hero.lead':'Every total includes taxes and airport fees. Deposits and insurance rules are shown before you book, not at the counter.',
+'reas.1':'Free cancellation on pay-later rates','reas.2':'Taxes & fees in every total','reas.3':'Deposit shown before you book',
+'w.pickup':'Pick-up location','w.return':'Return location','w.searchPh':'Airport, city or code','w.dates':'Pick-up & return','w.age':'Driver age','w.residence':'Country of residence','w.code':'Discount or corporate code','w.codeAdd':'+ Add a discount or corporate code','w.returnElse':'Return to a different location','w.search':'Show cars','w.manage':'Manage a booking','w.apply':'Apply','w.pickTime':'Pick-up time','w.retTime':'Return time','w.hoursNote':'Times shown are when {loc} is open ({h}).','w.selectEnd':'Now choose your return date','w.minAge':'Renters must be at least 21.','w.young':'21–24: a young-driver fee is included in your total.','w.nores':'No locations match. Try an airport code like MCO.','w.clear':'Clear',
+'grp.airports':'Airports',
+'why.1t':'Price-Lock','why.1d':'The all-in total on your confirmation is the total at the counter. It carries a Price-Lock ID.','why.2t':'Pay later, cancel free','why.2d':'Choose pay-later and cancel any time before pickup. Prefer to save? Pay now and see the refund rule up front.','why.3t':'Manage it yourself','why.3d':'Look up any booking with your confirmation number to change dates, switch cars or cancel.',
+'home.popularEy':'Where we are','home.popular':'Popular locations','home.popularSub':'Hours, pickup instructions and deposits for every location come straight from the reservation system.','home.fleetEy':'Orlando · MCO','home.fleet':'Find your class','home.fleetSub':'All-in totals for {d} days, taxes and fees included.','home.seeAll':'See all cars','home.from':'from',
+'affil.t':'Own a rental location? Grow with Advantage.','affil.d':'Join the network with a modern booking platform behind your counter.','affil.cta':'Become an affiliate',
+'res.total':'Total','res.perDay':'Per day','res.sort':'Sort','res.count':'{n} cars at {loc}','res.edit':'Edit search','res.filters':'Filters','sort.priceAsc':'Price: low to high','sort.priceDesc':'Price: high to low','sort.size':'Largest first','sort.mpg':'Best fuel economy',
+'f.type':'Vehicle type','f.cars':'Cars','f.suvs':'SUVs','f.vans':'Minivans','f.seats':'Seats','f.seats5':'5+ seats','f.seats7':'7+ seats','f.price':'Total price','f.clear':'Clear filters','f.policy':'Booking options','f.freecancel':'Free cancellation',
+'chip.all':'All','chip.economy':'Economy','chip.compact':'Compact & midsize','chip.suv':'SUV','chip.van':'Minivan','chip.special':'Best deal',
+'res.sample':'Sample fleet shown. Live availability and rates for {loc} come from TSD.','res.none':'No cars match these filters.','res.loading':'Finding cars…',
+'card.orSimilar':'or similar','card.seats':'{n} seats','card.bags':'{l} large · {s} small bags','card.auto':'Automatic','card.mpg':'{n} mpg','card.minAge':'Min. age {n}','card.freeCancel':'Free cancellation','card.shuttle':'Shuttle pickup','card.terminal':'In-terminal counter','card.deposit':'Deposit {v}','card.incl':'Taxes & fees included','card.breakdown':'Price details','card.hideBreak':'Hide details','card.choose':'Choose','card.close':'Close','card.compare':'Compare','card.totalFor':'Total for {d} days','card.perDayShort':'/day','card.bestValue':'Best value','card.ourChoice':'Our choice: compact or larger','card.ourChoiceD':'You get a compact or bigger car, chosen at pickup.','card.guaranteed':'Guaranteed model',
+'eff.efficient':'Efficient','eff.economic':'Economic','eff.moderate':'Moderate','eff.powerhouse':'Powerhouse',
+'ins.FL':'Florida requires liability coverage: use your own (bring your declarations page) or add ours in the next step.','ins.MX':'Includes Mexico third-party liability, required by law (covers others, not this car).','ins.CR':'Includes Costa Rica mandatory liability insurance (INS).','ins.none':'Liability coverage options in the next step.',
+'rate.title':'How do you want to pay?','rate.later':'Pay at pickup','rate.laterD':'Free cancellation any time before pickup. Nothing charged today.','rate.now':'Pay now','rate.nowD':'Free cancellation until 24 h before pickup. Within 24 h: no refund.','rate.save':'Save {v}','rate.whats':'What’s included','rate.inc1':'Unlimited miles (non-local renters)','rate.inc2':'Roadside assistance hotline','rate.inc3':'Taxes and airport fees','rate.continue':'Continue','rate.lock':'Price-Lock: this total is the counter total',
+'fee.base':'Base rate ({d} days × {r})','fee.concession':'Airport concession recovery (10%)','fee.concessionT':'The fee airports charge rental companies, passed through at cost.','fee.surcharge':'Florida rental surcharge','fee.surchargeT':'State surcharge of $2 per day.','fee.vlf':'Vehicle license recovery','fee.vlfT':'Recovers vehicle registration costs.','fee.tire':'Tire & battery fee','fee.tax':'Sales tax (6.5%)','fee.tpl':'Third-party liability (required by law)','fee.crins':'Mandatory liability insurance','fee.young':'Young-driver fee (21–24)','fee.total':'Total you pay','fee.note':'Fee lines illustrative until mapped to the TSD rate breakdown.','fee.protection':'Protection','fee.extras':'Extras',
+'step.search':'Search','step.vehicle':'Vehicle','step.extras':'Protection & extras','step.review':'Review & pay',
+'ext.title':'Protection','ext.consequence':'Without protection, you are responsible for damage to the car up to its full value, and Florida law requires liability coverage.','ext.skip':'Skip extras','ext.addons':'Extras','ext.addonsD':'Nothing is pre-selected. Add only what you need.','ext.continue':'Continue to review','ext.included':'Included','ext.perDay':'/day','ext.oneTime':'one time','ext.deductible':'You pay if damaged','ext.deposit':'Card deposit','ext.others':'Covers others',
+'tier.own':'Use my own insurance','tier.ownD':'Your auto policy covers damage and liability.','tier.sli':'Liability protection','tier.sliD':'Covers injury and damage to others, up to $300,000.','tier.full':'Complete protection','tier.fullD':'Liability plus collision damage waiver. Walk away from damage.','tier.fullValue':'Up to full value','tier.zero':'$0','tier.yes':'Yes','tier.no':'No — your policy',
+'proof.title':'Bring this to the counter','proof.1':'Your insurance card and the declarations page showing liability and collision coverage.','proof.2':'Credit-card rental coverage does not include liability.','proof.3':'Without proof, the counter will require liability and damage protection.',
+'add.driver':'Additional driver','add.driverD':'Must be present at pickup and meet age rules.','add.seat':'Child seat','add.seatD':'Infant, toddler or booster.','add.toll':'Toll pass','add.tollD':'Use Florida toll lanes without stopping. Tolls billed at cost.','add.fuel':'Prepaid fuel','add.fuelD':'Return at any level; the tank is refilled for you.',
+'rev.title':'Review & pay','rev.driver':'Main driver','rev.first':'First name','rev.last':'Last name','rev.email':'Email','rev.phone':'Mobile phone','rev.flight':'Flight number (optional)','rev.flightD':'Lets the location see if your flight is delayed.','rev.payment':'Payment','rev.payLater':'Pay at pickup','rev.payLaterD':'No charge today. Pay at the counter.','rev.payNow':'Pay now','rev.payNowD':'Charged today. Refund rules below.','rev.card':'Card','rev.opt':'Updates','rev.optSms':'Text me pickup reminders','rev.optEmail':'Send me offers by email','rev.termsT':'Key rental terms','rev.t1':'Minimum age 21. Ages 21–24 pay a young-driver fee (already in your total if selected).','rev.t2':'Credit card in the driver’s name: deposit up to {v}. Debit card: {d} deposit plus proof of a return ticket for non-local renters.','rev.t3':'Returns between 3:00 and 7:59 AM incur a $25 after-hours fee.','rev.t4':'Cancellations must be made where you booked.','rev.t5':'Additional drivers must be present at pickup.','rev.full':'Read the full rental terms','rev.accept':'I accept the rental terms','rev.bookLater':'Book now · pay at pickup','rev.bookNow':'Pay {v} and book','rev.required':'Required',
+'sum.title':'Your trip','sum.today':'Pay today','sum.pickup':'Pay at pickup','sum.deposit':'Refundable deposit (held)','sum.total':'All-in total','sum.change':'Change','sum.pickupAt':'Pick-up','sum.returnAt':'Return','sum.operated':'Operated by {o}',
+'conf.ey':'Booking confirmed','conf.title':'You’re all set','conf.sub':'A confirmation is on its way to {e}.','conf.ref':'Confirmation','conf.lock':'Price-Lock ID','conf.next':'What happens next','conf.n1':'Bring your driver’s license and the card you’ll use for the deposit.','conf.n2':'At MCO, take the Advantage shuttle from the terminal.','conf.n3':'Change or cancel any time from Manage booking.','conf.manage':'Manage this booking','conf.location':'Location details',
+'man.ey':'Your booking','man.title':'Manage booking','man.sub':'Look up any Advantage reservation, whichever location or affiliate operates it.','man.ref':'Confirmation number','man.last':'Last name','man.find':'Find booking','man.demo':'Try a demo booking','man.notFound':'We couldn’t find that booking. Check the number or call 1-800-777-5500.','man.status':'Confirmed','man.channel':'Booked on','man.direct':'advantage.com (direct)','man.dates':'Change dates','man.car':'Change car','man.cancel':'Cancel booking','man.refund':'If you cancel now','man.refundLater':'Nothing to refund: you haven’t been charged, and cancellation is free.','man.refundFull':'Full refund of {v}.','man.refundNone':'No refund within 24 h of pickup ({v} kept).','man.confirmCancel':'Cancel booking','man.keep':'Keep booking','man.cancelled':'Booking cancelled. A confirmation email is on its way.','man.ota':'Booked through Expedia, Priceline or another site?','man.otaD':'Changes and cancellations go through the site you booked with. Your Advantage location can still answer pickup questions.','man.contact':'Location contact','man.src':'Reservation lookup, modify and cancel run on TSD for every affiliate location.','man.again':'Look up another booking',
+'loc.ey':'Location','loc.pickup':'How to find us','loc.hours':'Opening hours','loc.returns':'Returns','loc.bring':'What to bring','loc.deposit':'Deposit','loc.insurance':'Insurance','loc.contact':'Contact','loc.book':'Book at this location','loc.fleet':'Cars at this location','loc.today':'Today','loc.afterHours':'After-hours returns (3:00–7:59 AM) incur a $25 fee.','loc.bring1':'Valid driver’s license held for at least 1 year','loc.bring2':'Credit or debit card in the driver’s name','loc.bring3':'Your confirmation number','loc.dep1':'Credit card: up to {v}, released after return.','loc.dep2':'Debit card: {d} plus proof of a return ticket (non-local renters).','loc.operated':'Operated by','loc.detailsNote':'Sample content — each field loads from TSD location data.','loc.other':'Other locations',
+'help.title':'How can we help?','help.search':'Search questions','help.none':'No matching answer. Our team can help by phone.','help.more':'Other questions? Talk to our reservations team.','help.callSub':'Call reservations',
+'foot.tag':'Airport car rental with the price you see and the price you pay being the same thing.','foot.rent':'Rent','foot.support':'Support','foot.company':'Company','foot.terms':'Rental terms','foot.privacy':'Privacy','foot.note':'Concept prototype by RideFleet. Vehicles and daily rates were captured from Advantage’s live MCO booking flow (Oct 17–20, 2026). Deposit, insurance and after-hours rules come from Advantage’s published rental terms. Fee lines, protection and extra prices are illustrative until mapped to the TSD rate response. Vehicle images are placeholders for real fleet photography.',
+'cmp.btn':'Compare {n}','cmp.title':'Compare cars','cmp.clear':'Clear','cmp.max':'Up to 3 cars',
+'photo':'Fleet photo'
+},
+es:{
+'misc.skip':'Ir al contenido','misc.theme':'Cambiar modo oscuro','misc.menu':'Menú','misc.close':'Cerrar','misc.demo':'Prototipo conceptual · RideFleet','misc.showSrc':'Ver datos de TSD','misc.days':'días','misc.day':'día',
+'nav.rent':'Renta un auto','nav.locations':'Ubicaciones','nav.manage':'Administrar reserva','nav.help':'Ayuda','nav.book':'Reservar',
+'hero.eyebrow':'Renta de autos en aeropuertos, bien hecha','hero.h1a':'El precio que ves es el precio que','hero.h1b':'pagas.','hero.lead':'Cada total incluye impuestos y cargos de aeropuerto. Los depósitos y requisitos de seguro se muestran antes de reservar, no en el mostrador.',
+'reas.1':'Cancelación gratis en tarifas de pago al recoger','reas.2':'Impuestos y cargos en cada total','reas.3':'Depósito visible antes de reservar',
+'w.pickup':'Lugar de entrega','w.return':'Lugar de devolución','w.searchPh':'Aeropuerto, ciudad o código','w.dates':'Entrega y devolución','w.age':'Edad del conductor','w.residence':'País de residencia','w.code':'Código de descuento o corporativo','w.codeAdd':'+ Agregar código de descuento o corporativo','w.returnElse':'Devolver en otro lugar','w.search':'Ver autos','w.manage':'Administrar una reserva','w.apply':'Aplicar','w.pickTime':'Hora de entrega','w.retTime':'Hora de devolución','w.hoursNote':'Se muestran los horarios en que {loc} está abierto ({h}).','w.selectEnd':'Ahora elige la fecha de devolución','w.minAge':'La edad mínima es 21 años.','w.young':'21–24: el cargo por conductor joven ya está en tu total.','w.nores':'Sin resultados. Prueba un código como CUN.','w.clear':'Borrar',
+'grp.airports':'Aeropuertos',
+'why.1t':'Precio garantizado','why.1d':'El total de tu confirmación es el total en el mostrador. Incluye un ID de Price-Lock.','why.2t':'Paga después, cancela gratis','why.2d':'Elige pagar al recoger y cancela cuando quieras antes de la entrega. ¿Prefieres ahorrar? Paga ahora y ve la regla de reembolso desde el inicio.','why.3t':'Adminístrala tú mismo','why.3d':'Busca tu reserva con tu número de confirmación para cambiar fechas, cambiar de auto o cancelar.',
+'home.popularEy':'Dónde estamos','home.popular':'Ubicaciones populares','home.popularSub':'Horarios, instrucciones de entrega y depósitos de cada ubicación vienen directo del sistema de reservas.','home.fleetEy':'Orlando · MCO','home.fleet':'Encuentra tu categoría','home.fleetSub':'Totales para {d} días, con impuestos y cargos incluidos.','home.seeAll':'Ver todos los autos','home.from':'desde',
+'affil.t':'¿Tienes una agencia de renta? Crece con Advantage.','affil.d':'Únete a la red con una plataforma de reservas moderna detrás de tu mostrador.','affil.cta':'Ser afiliado',
+'res.total':'Total','res.perDay':'Por día','res.sort':'Ordenar','res.count':'{n} autos en {loc}','res.edit':'Editar búsqueda','res.filters':'Filtros','sort.priceAsc':'Precio: menor a mayor','sort.priceDesc':'Precio: mayor a menor','sort.size':'Más grandes primero','sort.mpg':'Mejor rendimiento',
+'f.type':'Tipo de vehículo','f.cars':'Autos','f.suvs':'SUV','f.vans':'Minivans','f.seats':'Asientos','f.seats5':'5+ asientos','f.seats7':'7+ asientos','f.price':'Precio total','f.clear':'Quitar filtros','f.policy':'Opciones de reserva','f.freecancel':'Cancelación gratis',
+'chip.all':'Todos','chip.economy':'Económico','chip.compact':'Compacto y mediano','chip.suv':'SUV','chip.van':'Minivan','chip.special':'Mejor oferta',
+'res.sample':'Flota de ejemplo. La disponibilidad y tarifas reales de {loc} vienen de TSD.','res.none':'Ningún auto coincide con estos filtros.','res.loading':'Buscando autos…',
+'card.orSimilar':'o similar','card.seats':'{n} asientos','card.bags':'{l} grandes · {s} chicas','card.auto':'Automático','card.mpg':'{n} mpg','card.minAge':'Edad mín. {n}','card.freeCancel':'Cancelación gratis','card.shuttle':'Entrega con shuttle','card.terminal':'Mostrador en terminal','card.deposit':'Depósito {v}','card.incl':'Impuestos y cargos incluidos','card.breakdown':'Detalle del precio','card.hideBreak':'Ocultar detalle','card.choose':'Elegir','card.close':'Cerrar','card.compare':'Comparar','card.totalFor':'Total por {d} días','card.perDayShort':'/día','card.bestValue':'Mejor valor','card.ourChoice':'Nuestra elección: compacto o mayor','card.ourChoiceD':'Recibes un compacto o más grande, asignado al recoger.','card.guaranteed':'Modelo garantizado',
+'eff.efficient':'Eficiente','eff.economic':'Económico','eff.moderate':'Moderado','eff.powerhouse':'Potente',
+'ins.FL':'Florida exige seguro de responsabilidad civil: usa el tuyo (trae tu hoja de declaraciones) o agrega el nuestro en el siguiente paso.','ins.MX':'Incluye seguro de responsabilidad civil obligatorio por ley en México (cubre a terceros, no a este auto).','ins.CR':'Incluye el seguro obligatorio de responsabilidad de Costa Rica (INS).','ins.none':'Opciones de responsabilidad civil en el siguiente paso.',
+'rate.title':'¿Cómo quieres pagar?','rate.later':'Paga al recoger','rate.laterD':'Cancelación gratis en cualquier momento antes de la entrega. Hoy no se cobra nada.','rate.now':'Paga ahora','rate.nowD':'Cancelación gratis hasta 24 h antes. Dentro de 24 h: sin reembolso.','rate.save':'Ahorra {v}','rate.whats':'Qué incluye','rate.inc1':'Millas ilimitadas (no residentes locales)','rate.inc2':'Asistencia en carretera','rate.inc3':'Impuestos y cargos de aeropuerto','rate.continue':'Continuar','rate.lock':'Price-Lock: este total es el total en mostrador',
+'fee.base':'Tarifa base ({d} días × {r})','fee.concession':'Recuperación de concesión aeroportuaria (10%)','fee.concessionT':'El cargo que cobra el aeropuerto, trasladado al costo.','fee.surcharge':'Recargo de renta de Florida','fee.surchargeT':'Recargo estatal de $2 por día.','fee.vlf':'Recuperación de licencia vehicular','fee.vlfT':'Recupera costos de registro del vehículo.','fee.tire':'Cargo de llantas y batería','fee.tax':'Impuesto (6.5%)','fee.tpl':'Responsabilidad civil (obligatoria por ley)','fee.crins':'Seguro obligatorio de responsabilidad','fee.young':'Cargo por conductor joven (21–24)','fee.total':'Total a pagar','fee.note':'Conceptos ilustrativos hasta mapearlos al desglose de tarifa de TSD.','fee.protection':'Protección','fee.extras':'Extras',
+'step.search':'Búsqueda','step.vehicle':'Vehículo','step.extras':'Protección y extras','step.review':'Revisar y pagar',
+'ext.title':'Protección','ext.consequence':'Sin protección eres responsable de los daños al auto hasta su valor total, y la ley de Florida exige seguro de responsabilidad civil.','ext.skip':'Omitir extras','ext.addons':'Extras','ext.addonsD':'Nada viene preseleccionado. Agrega solo lo que necesites.','ext.continue':'Continuar a revisión','ext.included':'Incluido','ext.perDay':'/día','ext.oneTime':'pago único','ext.deductible':'Pagas si hay daño','ext.deposit':'Depósito en tarjeta','ext.others':'Cubre a terceros',
+'tier.own':'Usar mi propio seguro','tier.ownD':'Tu póliza cubre daños y responsabilidad civil.','tier.sli':'Protección de responsabilidad','tier.sliD':'Cubre lesiones y daños a terceros, hasta $300,000.','tier.full':'Protección completa','tier.fullD':'Responsabilidad civil más exención por daños. Sin cargos por daños.','tier.fullValue':'Hasta el valor total','tier.zero':'$0','tier.yes':'Sí','tier.no':'No — tu póliza',
+'proof.title':'Lleva esto al mostrador','proof.1':'Tu tarjeta de seguro y la hoja de declaraciones con cobertura de responsabilidad y colisión.','proof.2':'La cobertura de tarjetas de crédito no incluye responsabilidad civil.','proof.3':'Sin comprobante, el mostrador exigirá protección de responsabilidad y daños.',
+'add.driver':'Conductor adicional','add.driverD':'Debe presentarse al recoger y cumplir la edad requerida.','add.seat':'Silla para niño','add.seatD':'Bebé, niño o elevador.','add.toll':'Pase de peaje','add.tollD':'Usa carriles de peaje de Florida sin detenerte. Peajes al costo.','add.fuel':'Combustible prepagado','add.fuelD':'Devuelve con cualquier nivel; nosotros llenamos el tanque.',
+'rev.title':'Revisar y pagar','rev.driver':'Conductor principal','rev.first':'Nombre','rev.last':'Apellido','rev.email':'Correo electrónico','rev.phone':'Celular','rev.flight':'Número de vuelo (opcional)','rev.flightD':'Permite que la agencia vea si tu vuelo se retrasa.','rev.payment':'Pago','rev.payLater':'Paga al recoger','rev.payLaterD':'Hoy no se cobra. Pagas en el mostrador.','rev.payNow':'Paga ahora','rev.payNowD':'Se cobra hoy. Reglas de reembolso abajo.','rev.card':'Tarjeta','rev.opt':'Avisos','rev.optSms':'Envíame recordatorios por SMS','rev.optEmail':'Envíame ofertas por correo','rev.termsT':'Términos principales','rev.t1':'Edad mínima 21. De 21 a 24 se paga un cargo por conductor joven (ya incluido si aplica).','rev.t2':'Tarjeta de crédito a nombre del conductor: depósito de hasta {v}. Tarjeta de débito: depósito de {d} y boleto de regreso para no residentes.','rev.t3':'Devoluciones entre 3:00 y 7:59 AM tienen un cargo de $25.','rev.t4':'Las cancelaciones se hacen donde reservaste.','rev.t5':'Los conductores adicionales deben presentarse al recoger.','rev.full':'Leer todos los términos','rev.accept':'Acepto los términos de renta','rev.bookLater':'Reservar · pagar al recoger','rev.bookNow':'Pagar {v} y reservar','rev.required':'Obligatorio',
+'sum.title':'Tu viaje','sum.today':'Pagas hoy','sum.pickup':'Pagas al recoger','sum.deposit':'Depósito reembolsable (retenido)','sum.total':'Total final','sum.change':'Cambiar','sum.pickupAt':'Entrega','sum.returnAt':'Devolución','sum.operated':'Operado por {o}',
+'conf.ey':'Reserva confirmada','conf.title':'Todo listo','conf.sub':'Te enviamos la confirmación a {e}.','conf.ref':'Confirmación','conf.lock':'ID de Price-Lock','conf.next':'Qué sigue','conf.n1':'Trae tu licencia y la tarjeta para el depósito.','conf.n2':'En MCO, toma el shuttle de Advantage desde la terminal.','conf.n3':'Cambia o cancela cuando quieras en Administrar reserva.','conf.manage':'Administrar esta reserva','conf.location':'Detalles de la ubicación',
+'man.ey':'Tu reserva','man.title':'Administrar reserva','man.sub':'Busca cualquier reserva de Advantage, sin importar qué ubicación o afiliado la opera.','man.ref':'Número de confirmación','man.last':'Apellido','man.find':'Buscar reserva','man.demo':'Probar una reserva demo','man.notFound':'No encontramos esa reserva. Revisa el número o llama al 1-800-777-5500.','man.status':'Confirmada','man.channel':'Reservado en','man.direct':'advantage.com (directo)','man.dates':'Cambiar fechas','man.car':'Cambiar auto','man.cancel':'Cancelar reserva','man.refund':'Si cancelas ahora','man.refundLater':'Nada que reembolsar: no se te ha cobrado y cancelar es gratis.','man.refundFull':'Reembolso total de {v}.','man.refundNone':'Sin reembolso dentro de 24 h de la entrega ({v} retenido).','man.confirmCancel':'Cancelar reserva','man.keep':'Mantener reserva','man.cancelled':'Reserva cancelada. Te enviamos la confirmación por correo.','man.ota':'¿Reservaste en Expedia, Priceline u otro sitio?','man.otaD':'Los cambios y cancelaciones se hacen en el sitio donde reservaste. Tu ubicación Advantage igual puede resolver dudas de entrega.','man.contact':'Contacto de la ubicación','man.src':'La búsqueda, modificación y cancelación funcionan sobre TSD para cada ubicación afiliada.','man.again':'Buscar otra reserva',
+'loc.ey':'Ubicación','loc.pickup':'Cómo llegar','loc.hours':'Horario','loc.returns':'Devoluciones','loc.bring':'Qué traer','loc.deposit':'Depósito','loc.insurance':'Seguro','loc.contact':'Contacto','loc.book':'Reservar en esta ubicación','loc.fleet':'Autos en esta ubicación','loc.today':'Hoy','loc.afterHours':'Devoluciones fuera de horario (3:00–7:59 AM) tienen un cargo de $25.','loc.bring1':'Licencia de conducir vigente con al menos 1 año','loc.bring2':'Tarjeta de crédito o débito a nombre del conductor','loc.bring3':'Tu número de confirmación','loc.dep1':'Tarjeta de crédito: hasta {v}, liberado al devolver.','loc.dep2':'Tarjeta de débito: {d} y boleto de regreso (no residentes locales).','loc.operated':'Operado por','loc.detailsNote':'Contenido de ejemplo: cada dato se carga de la información de ubicación en TSD.','loc.other':'Otras ubicaciones',
+'help.title':'¿Cómo podemos ayudarte?','help.search':'Buscar preguntas','help.none':'Sin respuesta. Nuestro equipo te ayuda por teléfono.','help.more':'¿Otras preguntas? Habla con reservaciones.','help.callSub':'Llama a reservaciones',
+'foot.tag':'Renta de autos en aeropuertos donde el precio que ves y el que pagas son el mismo.','foot.rent':'Rentar','foot.support':'Soporte','foot.company':'Empresa','foot.terms':'Términos de renta','foot.privacy':'Privacidad','foot.note':'Prototipo conceptual de RideFleet. Vehículos y tarifas diarias tomados del flujo real de Advantage en MCO (17–20 oct 2026). Depósitos, seguro y cargos fuera de horario vienen de los términos publicados por Advantage. Los conceptos de cargos, protección y extras son ilustrativos hasta mapearlos a la respuesta de tarifas de TSD. Las imágenes son marcadores para fotografía real de la flota.',
+'cmp.btn':'Comparar {n}','cmp.title':'Comparar autos','cmp.clear':'Borrar','cmp.max':'Hasta 3 autos',
+'photo':'Foto de flota'
+}};
+
+var FAQ=[
+{k:'bring',en:['What do I need to pick up my car?','A valid driver’s license, a credit or debit card in the driver’s name, and your confirmation number. Additional drivers must be present and meet the same age rules.'],es:['¿Qué necesito para recoger mi auto?','Licencia vigente, tarjeta de crédito o débito a nombre del conductor y tu número de confirmación. Los conductores adicionales deben presentarse y cumplir la misma edad mínima.']},
+{k:'deposit',en:['How much is the deposit?','Credit card: up to $500, held and released after return. Debit card: $1,000 plus proof of a return airline, train or cruise ticket for non-local renters. Your deposit is shown on every car and in your summary before you book.'],es:['¿De cuánto es el depósito?','Tarjeta de crédito: hasta $500, retenido y liberado al devolver. Tarjeta de débito: $1,000 y comprobante de boleto de regreso para no residentes. El depósito se muestra en cada auto y en tu resumen antes de reservar.']},
+{k:'insurance',en:['Can I use my own insurance?','Yes. Florida requires liability coverage. Bring your insurance card and the declarations page showing liability and collision. Credit-card coverage does not include liability. Without proof, the counter will require protection.'],es:['¿Puedo usar mi propio seguro?','Sí. Florida exige responsabilidad civil. Trae tu tarjeta de seguro y la hoja de declaraciones con responsabilidad y colisión. La cobertura de tarjetas de crédito no incluye responsabilidad civil. Sin comprobante, el mostrador exigirá protección.']},
+{k:'age',en:['Is there a young-driver fee?','Renters must be at least 21. Drivers aged 21–24 pay a young-driver fee, which is added to your total when you choose your age in search.'],es:['¿Hay cargo por conductor joven?','La edad mínima es 21. De 21 a 24 años se paga un cargo que se suma a tu total cuando eliges tu edad en la búsqueda.']},
+{k:'shuttle',en:['How do I get to the counter at MCO?','After baggage claim, follow signs to Ground Transportation and take the Advantage shuttle. Each location page shows its own pickup instructions.'],es:['¿Cómo llego al mostrador en MCO?','Después de reclamar equipaje, sigue las señales a Transporte Terrestre y toma el shuttle de Advantage. Cada página de ubicación muestra sus instrucciones.']},
+{k:'cancel',en:['Can I cancel for free?','Pay-at-pickup bookings cancel free any time before pickup. Pay-now bookings cancel free until 24 hours before pickup; within 24 hours there is no refund. Booked on another site? Cancel there.'],es:['¿Puedo cancelar gratis?','Las reservas de pago al recoger se cancelan gratis antes de la entrega. Las de pago ahora, gratis hasta 24 horas antes; después no hay reembolso. ¿Reservaste en otro sitio? Cancela ahí.']},
+{k:'afterhours',en:['Can I return the car after hours?','Yes. Returns between 3:00 and 7:59 AM incur a $25 after-hours fee.'],es:['¿Puedo devolver fuera de horario?','Sí. Las devoluciones entre 3:00 y 7:59 AM tienen un cargo de $25.']},
+{k:'tolls',en:['How do tolls work?','Add a toll pass to use Florida toll lanes without stopping; tolls are billed at cost. Without it, tolls you pass through may be billed with a service fee.'],es:['¿Cómo funcionan los peajes?','Agrega un pase de peaje para usar los carriles de Florida sin detenerte; los peajes se cobran al costo. Sin él, los peajes pueden cobrarse con un cargo de servicio.']},
+{k:'miles',en:['Is mileage unlimited?','Yes for most renters. Local renters are limited to 150 free miles per day.'],es:['¿El millaje es ilimitado?','Sí para la mayoría. Los residentes locales tienen 150 millas gratis por día.']},
+{k:'border',en:['Can I drive to another state or country?','Rentals must stay within the state where you picked up the car unless your location allows otherwise.'],es:['¿Puedo manejar a otro estado o país?','La renta debe permanecer en el estado donde recogiste el auto, salvo que tu ubicación lo permita.']}
+];
+
+var state={lang:'en',cur:'USD',view:'home',loc:'MCO',ret:null,returnElse:false,pu:new Date(2026,9,17,10,0),dr:new Date(2026,9,20,10,0),age:'30',res:'US',code:'',disp:'total',sort:'priceAsc',chip:'all',filters:{cars:false,suvs:false,vans:false,s5:false,s7:false},compare:[],sel:null,rate:'later',tier:null,addons:{},payMode:'later',bookRef:null,cancelled:false,showSrc:false,locPage:'MCO',openCard:null,openBreak:{}};
+var FX={USD:1,MXN:18.2};
+var TODAY=new Date(2026,8,24);
+
+function t(k,v){var d=I18N[state.lang]||I18N.en;var s=(k in d)?d[k]:(I18N.en[k]!==undefined?I18N.en[k]:k);if(v){for(var x in v){s=s.split('{'+x+'}').join(v[x]);}}return s;}
+function money(usd){var v=usd*FX[state.cur];var f=v.toLocaleString(state.lang==='es'?'es-MX':'en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return (state.cur==='USD'?'$':'MX$')+f;}
+function money0(usd){var v=usd*FX[state.cur];var f=v.toLocaleString(state.lang==='es'?'es-MX':'en-US',{maximumFractionDigits:0});return (state.cur==='USD'?'$':'MX$')+f;}
+
+/* ================= data (TSD-shaped) ================= */
+var CNAME={US:['United States','Estados Unidos'],PR:['Puerto Rico','Puerto Rico'],MX:['Mexico','México'],CR:['Costa Rica','Costa Rica'],DO:['Dominican Republic','República Dominicana'],KY:['Cayman Islands','Islas Caimán'],JM:['Jamaica','Jamaica'],GT:['Guatemala','Guatemala'],CY:['Cyprus','Chipre'],RO:['Romania','Rumania'],AL:['Albania','Albania'],CA:['Canada','Canadá']};
+function L(code,name,city,cc,o){return Object.assign({code:code,name:name,city:city,cc:cc,pickup:'shuttle',open:480,close:1320,operator:'Advantage Rent A Car',dep:500,debit:1000,ins:'none',phone:'1-800-777-5500'},o||{});}
+var LOCS=[
+L('MCO','Orlando International Airport','Orlando, FL','US',{ins:'FL',operator:'Advantage Rent A Car · Orlando',phone:'1-800-777-5500'}),
+L('MIA','Miami International Airport','Miami, FL','US',{ins:'FL'}),
+L('FLL','Fort Lauderdale–Hollywood International','Fort Lauderdale, FL','US',{ins:'FL'}),
+L('TPA','Tampa International Airport','Tampa, FL','US',{ins:'FL'}),
+L('LAX','Los Angeles International Airport','Los Angeles, CA','US'),
+L('BUR','Hollywood Burbank Airport','Burbank, CA','US'),
+L('SJU','Luis Muñoz Marín International','San Juan','PR'),
+L('CUN','Cancún International Airport','Cancún, Q. Roo','MX',{ins:'MX',operator:'Advantage affiliate · Cancún'}),
+L('PVR','Puerto Vallarta International','Puerto Vallarta, Jal.','MX',{ins:'MX'}),
+L('GDL','Guadalajara International','Guadalajara, Jal.','MX',{ins:'MX'}),
+L('MEX','Mexico City International','Mexico City','MX',{ins:'MX'}),
+L('TQO','Tulum International Airport','Tulum, Q. Roo','MX',{ins:'MX'}),
+L('SJO','Juan Santamaría International','San José','CR',{ins:'CR'}),
+L('LIR','Guanacaste Airport','Liberia','CR',{ins:'CR'}),
+L('PUJ','Punta Cana International','Punta Cana','DO'),
+L('SDQ','Las Américas International','Santo Domingo','DO'),
+L('GCM','Owen Roberts International','Grand Cayman','KY'),
+L('MBJ','Sangster International','Montego Bay','JM'),
+L('GUA','La Aurora International','Guatemala City','GT'),
+L('LCA','Larnaca International Airport','Larnaca','CY'),
+L('OTP','Henri Coandă International','Bucharest','RO'),
+L('TIA','Tirana International Airport','Tirana','AL'),
+L('YYZ','Toronto Pearson International','Toronto, ON','CA'),
+L('YVR','Vancouver International','Vancouver, BC','CA')
+];
+function loc(code){for(var i=0;i<LOCS.length;i++){if(LOCS[i].code===code)return LOCS[i];}return LOCS[0];}
+var FLEET=[
+{id:'ECAR',name:'Nissan Versa',cls:'economy',body:'sedan',seats:5,lg:1,sm:2,mpg:35,eff:'efficient',daily:9.60,grp:'cars'},
+{id:'EDAR',name:'Toyota Yaris',cls:'economy',body:'sedan',seats:5,lg:1,sm:1,mpg:35,eff:'efficient',daily:9.60,grp:'cars'},
+{id:'CCAR',name:'Toyota Corolla',cls:'compact',body:'sedan',seats:5,lg:1,sm:2,mpg:35,eff:'efficient',daily:9.60,grp:'cars'},
+{id:'ICAR',name:'Nissan Altima',cls:'midsize',body:'sedan',seats:5,lg:2,sm:1,mpg:32,eff:'economic',daily:9.85,grp:'cars'},
+{id:'SCAR',name:'Volkswagen Jetta',cls:'standard',body:'sedan',seats:5,lg:2,sm:1,mpg:34,eff:'efficient',daily:10.00,grp:'cars'},
+{id:'XXAR',name:'',special:true,cls:'special',body:'sedan',seats:5,lg:1,sm:2,mpg:null,eff:null,daily:11.00,grp:'cars'},
+{id:'CFAR',name:'Nissan Kicks',cls:'compactSuv',body:'suv',seats:5,lg:2,sm:1,mpg:33,eff:'efficient',daily:12.00,grp:'suvs',tag:'best'},
+{id:'IFAR',name:'Toyota RAV4',cls:'midSuv',body:'suv',seats:5,lg:2,sm:2,mpg:30,eff:'economic',daily:13.50,grp:'suvs'},
+{id:'FFAR',name:'Toyota Highlander',cls:'fullSuv',body:'suv',seats:7,lg:3,sm:2,mpg:24,eff:'moderate',daily:16.57,grp:'suvs'},
+{id:'SFAR',name:'Nissan Rogue',cls:'standardSuv',body:'suv',seats:5,lg:2,sm:2,mpg:30,eff:'economic',daily:18.09,grp:'suvs'},
+{id:'MVAR',name:'Chrysler Voyager',cls:'minivan',body:'van',seats:7,lg:4,sm:2,mpg:22,eff:'powerhouse',daily:34.39,grp:'vans'}
+];
+var CLS={en:{economy:'Economy',compact:'Compact',midsize:'Midsize',standard:'Standard',special:'Manager’s special',compactSuv:'Compact SUV',midSuv:'Midsize SUV',fullSuv:'Full-size SUV',standardSuv:'Standard SUV',minivan:'Minivan'},es:{economy:'Económico',compact:'Compacto',midsize:'Mediano',standard:'Estándar',special:'Especial del gerente',compactSuv:'SUV compacta',midSuv:'SUV mediana',fullSuv:'SUV grande',standardSuv:'SUV estándar',minivan:'Minivan'}};
+function clsName(c){return (CLS[state.lang]||CLS.en)[c];}
+function vname(v){return v.special?t('card.ourChoice'):v.name;}
+var TIERS=[{id:'own',price:0,ded:'full',dep:500,others:false},{id:'sli',price:14.99,ded:'full',dep:500,others:true},{id:'full',price:34.99,ded:'zero',dep:200,others:true}];
+var ADDONS=[{id:'driver',price:13.00,per:'day'},{id:'seat',price:12.00,per:'day'},{id:'toll',price:10.99,per:'day'},{id:'fuel',price:59.00,per:'once'}];
+
+/* ================= pricing ================= */
+function days(){var ms=state.dr-state.pu;return Math.max(1,Math.ceil(ms/86400000));}
+function r2(n){return Math.round(n*100)/100;}
+function isYoung(){return state.age==='21-24';}
+function dailyFor(v,rate){var d=v.daily;return rate==='now'?r2(d*0.93):d;}
+function quote(v,rate,withSel){
+  var L0=loc(state.loc),n=days(),dly=dailyFor(v,rate||'later');var lines=[];
+  var base=r2(dly*n);lines.push({k:'base',label:t('fee.base',{d:n,r:money(dly)}),amt:base});
+  var sub=base;
+  if(L0.cc==='US'||L0.cc==='PR'){
+    var conc=r2(base*0.10);lines.push({k:'conc',label:t('fee.concession'),tip:t('fee.concessionT'),amt:conc});sub+=conc;
+    if(L0.ins==='FL'){var sur=r2(2*n);lines.push({k:'sur',label:t('fee.surcharge'),tip:t('fee.surchargeT'),amt:sur});sub+=sur;}
+    var vlf=r2(1.17*n);lines.push({k:'vlf',label:t('fee.vlf'),tip:t('fee.vlfT'),amt:vlf});sub+=vlf;
+    var tire=r2(0.02*n);lines.push({k:'tire',label:t('fee.tire'),amt:tire});sub+=tire;
+  } else {
+    var af=r2(base*0.12);lines.push({k:'conc',label:t('fee.concession'),amt:af});sub+=af;
+  }
+  if(L0.ins==='MX'){var tpl=r2(12*n);lines.push({k:'tpl',label:t('fee.tpl'),amt:tpl,inc:true});sub+=tpl;}
+  if(L0.ins==='CR'){var cri=r2(14*n);lines.push({k:'cri',label:t('fee.crins'),amt:cri,inc:true});sub+=cri;}
+  if(isYoung()){var yf=r2(25*n);lines.push({k:'young',label:t('fee.young'),amt:yf});sub+=yf;}
+  if(withSel){
+    var tr=state.tier?TIERS.filter(function(x){return x.id===state.tier;})[0]:null;
+    if(tr&&tr.price){var pa=r2(tr.price*n);lines.push({k:'prot',label:t('fee.protection')+': '+t('tier.'+tr.id),amt:pa});sub+=pa;}
+    ADDONS.forEach(function(a){if(state.addons[a.id]){var am=a.per==='day'?r2(a.price*n):a.price;lines.push({k:'ad'+a.id,label:t('add.'+a.id),amt:am});sub+=am;}});
+  }
+  var rate0=(L0.cc==='US'||L0.cc==='PR')?0.065:0.16;
+  var tax=r2(sub*rate0);lines.push({k:'tax',label:(L0.cc==='US'||L0.cc==='PR')?t('fee.tax'):(state.lang==='es'?'Impuestos':'Taxes'),amt:tax});
+  var total=r2(sub+tax);
+  return {lines:lines,total:total,perDay:r2(total/n),dly:dly,n:n};
+}
+function depositFor(){var L0=loc(state.loc);var tr=state.tier?TIERS.filter(function(x){return x.id===state.tier;})[0]:null;return tr?tr.dep:L0.dep;}
+
+/* ================= icons ================= */
+function svg(inner){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';}
+var IC={seat:svg('<circle cx="12" cy="7" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0113 0"/>'),bag:svg('<rect x="6" y="8" width="12" height="12" rx="2"/><path d="M9 8V6a3 3 0 016 0v2"/>'),gear:svg('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.6v3M12 18.4v3M4.3 7l2.6 1.5M17.1 15.5l2.6 1.5M4.3 17l2.6-1.5M17.1 8.5l2.6-1.5"/>'),fuel:svg('<path d="M4 20V5a2 2 0 012-2h7a2 2 0 012 2v15"/><path d="M3 20h13M15 9h2a2 2 0 012 2v5a1.5 1.5 0 003 0V8l-3-3"/><path d="M7 7h5"/>'),user:svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/>'),bus:svg('<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M8 21v-3M16 21v-3M7.5 14.5h.01M16.5 14.5h.01"/>'),card:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/>'),check:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),lock:svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>'),pin:svg('<path d="M12 21c4.5-4.2 7-7.6 7-11a7 7 0 10-14 0c0 3.4 2.5 6.8 7 11z"/><circle cx="12" cy="10" r="2.4"/>'),cal:svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>'),info:svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),clock:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),phone:svg('<path d="M6 3.5h3.2l1.6 4.2-2 1.3a11 11 0 004.7 4.7l1.3-2 4.2 1.6V17a2.5 2.5 0 01-2.7 2.5A15.5 15.5 0 013.5 6.2 2.5 2.5 0 016 3.5z"/>'),shield:svg('<path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>')};
+function carSVG(body){var p;if(body==='suv'){p='M14 40 L20 40 M100 40 L106 40 M20 40 Q18 28 30 27 L44 27 L54 15 L86 15 L96 27 L100 27 Q102 27 102 32 L102 40 M20 40 L102 40';}else if(body==='van'){p='M14 40 L20 40 M100 40 L106 40 M20 40 Q18 26 28 25 L52 25 L58 13 L92 13 L98 25 L100 25 Q102 26 102 32 L102 40 M20 40 L102 40';}else{p='M12 41 L20 41 M100 41 L108 41 M20 41 Q18 32 34 30 L48 30 L58 19 L82 19 L92 30 L104 31 Q106 32 106 38 L106 41 M20 41 L106 41';}return '<svg viewBox="0 0 120 56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/><circle cx="38" cy="44" r="8"/><circle cx="84" cy="44" r="8"/></svg>';}
+function frame(v,extra){return '<div class="frame" role="img" aria-label="'+esc(vname(v)+' — '+t('photo'))+'">'+carSVG(v.body)+'<span class="cap">'+esc(t('photo'))+'</span>'+(extra||'')+'</div>';}
+
+/* ================= dates ================= */
+var MONTHS={en:['January','February','March','April','May','June','July','August','September','October','November','December'],es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']};
+var DOW={en:['Su','Mo','Tu','We','Th','Fr','Sa'],es:['Do','Lu','Ma','Mi','Ju','Vi','Sá']};
+function fmtDate(d){return d.toLocaleDateString(state.lang==='es'?'es-MX':'en-US',{weekday:'short',month:'short',day:'numeric'});}
+function fmtTime(d){if(state.lang==='es'){return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);}var h=d.getHours(),m=('0'+d.getMinutes()).slice(-2),ap=h<12?'AM':'PM',hh=h%12||12;return hh+':'+m+' '+ap;}
+function fmtMin(mins){var d=new Date(2026,0,1,Math.floor(mins/60),mins%60);return fmtTime(d);}
+function sameDay(a,b){return a&&b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+
+/* ================= widget ================= */
+var dp={start:null,end:null,off:0};
+function widgetHTML(id,compact){
+  var L0=loc(state.loc);
+  var ageOpts=[['21-24','21–24'],['25-29','25–29'],['30','30+']];
+  var res=[['US','United States'],['MX','México'],['CA','Canada'],['GB','United Kingdom'],['BR','Brasil'],['OTHER',state.lang==='es'?'Otro':'Other']];
+  var h='<form class="wform" data-wid="'+id+'" novalidate>'+
+  '<div class="wgrid">'+
+   '<div class="fld" data-src="tsd"><label for="'+id+'-loc">'+esc(t('w.pickup'))+'</label><input id="'+id+'-loc" class="ta-in" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="'+id+'-ta" value="'+esc(L0.code+' · '+L0.name)+'" placeholder="'+esc(t('w.searchPh'))+'"><div class="ta-pop" id="'+id+'-ta" hidden></div></div>'+
+   '<div class="fld"><span class="lbl" id="'+id+'-dl">'+esc(t('w.dates'))+'</span><button type="button" class="val dp-btn" aria-labelledby="'+id+'-dl" aria-haspopup="dialog">'+esc(fmtDate(state.pu)+' · '+fmtTime(state.pu)+'  →  '+fmtDate(state.dr)+' · '+fmtTime(state.dr))+'</button><div class="dp-pop" hidden></div></div>'+
+   '<div class="fld"><label for="'+id+'-age">'+esc(t('w.age'))+'</label><select id="'+id+'-age" class="age-sel">'+ageOpts.map(function(o){return '<option value="'+o[0]+'"'+(state.age===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
+   '<div class="fld"><label for="'+id+'-res">'+esc(t('w.residence'))+'</label><select id="'+id+'-res" class="res-sel">'+res.map(function(o){return '<option value="'+o[0]+'"'+(state.res===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'+
+   '<div class="wbtn-cell"><button class="btn btn-primary wbtn" type="submit" style="width:100%">'+esc(t('w.search'))+'</button></div>'+
+  '</div>'+
+  '<div class="ret-row" '+(state.returnElse?'':'hidden')+' style="margin-top:8px"><div class="fld" style="max-width:520px"><label for="'+id+'-ret">'+esc(t('w.return'))+'</label><select id="'+id+'-ret" class="ret-sel">'+LOCS.map(function(l){return '<option value="'+l.code+'"'+((state.ret||state.loc)===l.code?' selected':'')+'>'+l.code+' · '+esc(l.name)+'</option>';}).join('')+'</select></div></div>'+
+  '<div class="code-row" '+(state.code?'':'hidden')+' style="margin-top:8px"><div class="fld" style="max-width:520px"><label for="'+id+'-code">'+esc(t('w.code'))+'</label><input id="'+id+'-code" class="code-in" value="'+esc(state.code)+'"></div></div>'+
+  '<div class="wfoot"><label class="check"><input type="checkbox" class="ret-chk"'+(state.returnElse?' checked':'')+'> '+esc(t('w.returnElse'))+'</label><button type="button" class="btn-link code-link"'+(state.code?' hidden':'')+'>'+esc(t('w.codeAdd'))+'</button><span class="spacer"></span><span class="age-note muted" style="font-size:13px">'+(isYoung()?esc(t('w.young')):'')+'</span><button type="button" class="btn-link" data-go="manage">'+esc(t('w.manage'))+'</button></div>'+
+  '</form>';
+  return h;
+}
+function mountWidget(el,id){
+  el.innerHTML=widgetHTML(id);
+  var form=$('form',el),inp=$('.ta-in',el),pop=$('.ta-pop',el);
+  var hi=0,list=[];
+  function renderTA(q){
+    q=(q||'').trim().toLowerCase();
+    if(q.indexOf(' · ')>-1)q='';
+    list=LOCS.filter(function(l){return !q||l.code.toLowerCase().indexOf(q)===0||l.name.toLowerCase().indexOf(q)>-1||l.city.toLowerCase().indexOf(q)>-1||CNAME[l.cc][0].toLowerCase().indexOf(q)>-1||CNAME[l.cc][1].toLowerCase().indexOf(q)>-1;});
+    if(hi>=list.length)hi=0;
+    if(!list.length){pop.innerHTML='<div class="ta-list"><p class="muted" style="padding:14px">'+esc(t('w.nores'))+'</p></div>';return;}
+    var groups={},order=[];list.forEach(function(l,i){if(!groups[l.cc]){groups[l.cc]=[];order.push(l.cc);}groups[l.cc].push([l,i]);});
+    var html='<div class="ta-list" role="listbox" id="'+id+'-lb">';
+    order.forEach(function(cc){html+='<div class="ta-group">'+esc(CNAME[cc][state.lang==='es'?1:0])+' · '+esc(t('grp.airports'))+'</div>';groups[cc].forEach(function(p){var l=p[0],i=p[1];html+='<div class="ta-item" role="option" id="'+id+'-o'+i+'" data-i="'+i+'" aria-selected="'+(i===hi)+'"><span class="code">'+l.code+'</span><span><span class="nm">'+esc(l.name)+'</span><br><span class="sub">'+esc(l.city)+'</span></span></div>';});});
+    html+='</div>';
+    var P=list[hi];
+    html+='<div class="ta-prev" data-src="tsd">'+prevHTML(P)+'</div>';
+    pop.innerHTML=html;
+    inp.setAttribute('aria-activedescendant',id+'-o'+hi);
+  }
+  function prevHTML(P){return '<h4>'+esc(P.name)+' ('+P.code+')</h4><div class="muted">'+esc(P.city)+'</div><div class="badges"><span class="badge">'+IC.bus+' '+esc(P.pickup==='shuttle'?t('card.shuttle'):t('card.terminal'))+'</span><span class="badge ok">'+IC.clock+' '+esc(fmtMin(P.open)+'–'+fmtMin(P.close))+'</span></div><dl class="kv"><dt>'+esc(t('loc.operated'))+'</dt><dd>'+esc(P.operator)+'</dd><dt>'+esc(t('loc.deposit'))+'</dt><dd>'+esc(money0(P.dep))+'</dd><dt>'+esc(t('loc.contact'))+'</dt><dd>'+esc(P.phone)+'</dd></dl><div style="margin-top:10px"><button type="button" class="btn-link" data-locpage="'+P.code+'">'+esc(t('conf.location'))+' →</button></div>';}
+  function openTA(){pop.hidden=false;inp.setAttribute('aria-expanded','true');renderTA(inp.value);}
+  function closeTA(){pop.hidden=true;inp.setAttribute('aria-expanded','false');}
+  function choose(i){var l=list[i];if(!l)return;state.loc=l.code;if(!state.returnElse)state.ret=null;inp.value=l.code+' · '+l.name;closeTA();snapTimes();refreshDateBtn(el);}
+  inp.addEventListener('focus',function(){inp.select();openTA();});
+  inp.addEventListener('input',function(){hi=0;openTA();});
+  inp.addEventListener('keydown',function(e){if(pop.hidden&&e.key!=='Escape')openTA();if(e.key==='ArrowDown'){e.preventDefault();hi=Math.min(hi+1,list.length-1);renderTA(inp.value);}else if(e.key==='ArrowUp'){e.preventDefault();hi=Math.max(hi-1,0);renderTA(inp.value);}else if(e.key==='Enter'){e.preventDefault();choose(hi);}else if(e.key==='Escape'){closeTA();}});
+  pop.addEventListener('mousedown',function(e){var it=e.target.closest('.ta-item');if(it){e.preventDefault();choose(+it.dataset.i);}var lp=e.target.closest('[data-locpage]');if(lp){e.preventDefault();state.locPage=lp.dataset.locpage;closeTA();go('location');}});
+  pop.addEventListener('mouseover',function(e){var it=e.target.closest('.ta-item');if(it&&+it.dataset.i!==hi){hi=+it.dataset.i;var pv=$('.ta-prev',pop);if(pv)pv.innerHTML=prevHTML(list[hi]);$$('.ta-item',pop).forEach(function(x){x.setAttribute('aria-selected',String(+x.dataset.i===hi));});}});
+  inp.addEventListener('blur',function(){setTimeout(function(){if(!pop.contains(document.activeElement)){closeTA();var L0=loc(state.loc);inp.value=L0.code+' · '+L0.name;}},150);});
+  // dates
+  var dbtn=$('.dp-btn',el),dpop=$('.dp-pop',el);
+  dbtn.addEventListener('click',function(){if(dpop.hidden){dp.start=new Date(state.pu);dp.end=new Date(state.dr);dp.off=0;dpop.hidden=false;renderDP(dpop,el);}else{dpop.hidden=true;}});
+  // other fields
+  $('.age-sel',el).addEventListener('change',function(e){state.age=e.target.value;var n=$('.age-note',el);n.textContent=isYoung()?t('w.young'):'';});
+  $('.res-sel',el).addEventListener('change',function(e){state.res=e.target.value;});
+  $('.ret-chk',el).addEventListener('change',function(e){state.returnElse=e.target.checked;$('.ret-row',el).hidden=!state.returnElse;});
+  $('.ret-sel',el).addEventListener('change',function(e){state.ret=e.target.value;});
+  $('.code-link',el).addEventListener('click',function(e){$('.code-row',el).hidden=false;e.target.hidden=true;$('.code-in',el).focus();});
+  $('.code-in',el).addEventListener('input',function(e){state.code=e.target.value;});
+  form.addEventListener('submit',function(e){e.preventDefault();state.openCard=null;state.sel=null;go('results');});
+  document.addEventListener('mousedown',function(e){if(!dpop.hidden&&!dpop.contains(e.target)&&e.target!==dbtn){dpop.hidden=true;}});
+}
+function refreshDateBtn(el){var b=$('.dp-btn',el);if(b)b.textContent=fmtDate(state.pu)+' · '+fmtTime(state.pu)+'  →  '+fmtDate(state.dr)+' · '+fmtTime(state.dr);}
+function slots(){var L0=loc(state.loc),s=[];for(var m=L0.open;m<=L0.close;m+=30)s.push(m);return s;}
+function snapTimes(){var s=slots();function snap(d){var m=d.getHours()*60+d.getMinutes();if(s.indexOf(m)<0){var best=s.reduce(function(a,b){return Math.abs(b-m)<Math.abs(a-m)?b:a;});d.setHours(Math.floor(best/60),best%60,0,0);}}snap(state.pu);snap(state.dr);}
+function renderDP(pop,el){
+  var base=new Date(state.pu.getFullYear(),state.pu.getMonth()+dp.off,1);
+  function month(offset){var m=new Date(base.getFullYear(),base.getMonth()+offset,1);var y=m.getFullYear(),mo=m.getMonth();var first=m.getDay(),dim=new Date(y,mo+1,0).getDate();var g='<div class="dp-m"><h5>'+esc(MONTHS[state.lang][mo]+' '+y)+'</h5><div class="dp-g">'+DOW[state.lang].map(function(d){return '<span class="dow">'+d+'</span>';}).join('');for(var i=0;i<first;i++)g+='<span></span>';for(var d=1;d<=dim;d++){var dt=new Date(y,mo,d);var dis=dt<TODAY;var cls='';if(sameDay(dt,dp.start)||sameDay(dt,dp.end))cls='sel';else if(dp.start&&dp.end&&dt>dp.start&&dt<dp.end)cls='inr';g+='<button type="button" data-d="'+y+'-'+mo+'-'+d+'" class="'+cls+'"'+(dis?' disabled':'')+' aria-label="'+esc(dt.toLocaleDateString(state.lang==='es'?'es-MX':'en-US',{weekday:'long',month:'long',day:'numeric'}))+'" aria-pressed="'+(cls==='sel')+'">'+d+'</button>';}return g+'</div></div>';}
+  var s=slots(),L0=loc(state.loc);
+  function opts(d){var cur=d.getHours()*60+d.getMinutes();return s.map(function(m){return '<option value="'+m+'"'+(m===cur?' selected':'')+'>'+esc(fmtMin(m))+'</option>';}).join('');}
+  pop.innerHTML='<div class="dp-head"><button type="button" class="icon-btn" style="color:var(--ink);border-color:var(--line)" data-nav="-1" aria-label="Previous month">‹</button><span class="muted" style="font-size:13px">'+(dp.start&&!dp.end?esc(t('w.selectEnd')):'&nbsp;')+'</span><button type="button" class="icon-btn" style="color:var(--ink);border-color:var(--line)" data-nav="1" aria-label="Next month">›</button></div><div class="dp-months">'+month(0)+month(1)+'</div><div class="dp-times"><div><label for="dp-pt">'+esc(t('w.pickTime'))+'</label><select id="dp-pt">'+opts(state.pu)+'</select></div><div><label for="dp-rt">'+esc(t('w.retTime'))+'</label><select id="dp-rt">'+opts(state.dr)+'</select></div><button type="button" class="btn btn-primary" data-apply'+(!dp.end?' disabled':'')+'>'+esc(t('w.apply'))+'</button></div><p class="dp-note" data-src="tsd">'+esc(t('w.hoursNote',{loc:L0.code,h:fmtMin(L0.open)+'–'+fmtMin(L0.close)}))+'</p>';
+  pop.onclick=function(e){
+    var nb=e.target.closest('[data-nav]');if(nb){dp.off+=+nb.dataset.nav;renderDP(pop,el);return;}
+    var db=e.target.closest('[data-d]');if(db&&!db.disabled){var p=db.dataset.d.split('-');var dt=new Date(+p[0],+p[1],+p[2]);if(!dp.start||dp.end||dt<dp.start){dp.start=dt;dp.end=null;}else if(sameDay(dt,dp.start)){dp.end=null;}else{dp.end=dt;}renderDP(pop,el);return;}
+    if(e.target.closest('[data-apply]')&&dp.end){var pt=+$('#dp-pt',pop).value,rt=+$('#dp-rt',pop).value;state.pu=new Date(dp.start.getFullYear(),dp.start.getMonth(),dp.start.getDate(),Math.floor(pt/60),pt%60);state.dr=new Date(dp.end.getFullYear(),dp.end.getMonth(),dp.end.getDate(),Math.floor(rt/60),rt%60);pop.hidden=true;refreshDateBtn(el);$('.dp-btn',el).focus();}
+  };
+}
+
+/* ================= router ================= */
+var VIEWS=['home','results','extras','review','confirm','manage','location'];
+function go(v,noScroll){state.view=v;VIEWS.forEach(function(x){$('#view-'+x).hidden=(x!==v);});$$('.nav-links button').forEach(function(b){if(b.dataset.go===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});$('#mobileMenu').hidden=true;$('#menuBtn').setAttribute('aria-expanded','false');render();try{history.replaceState(null,'','#/'+v+(v==='results'?'?loc='+state.loc+'&pu='+state.pu.toISOString().slice(0,16)+'&do='+state.dr.toISOString().slice(0,16)+'&age='+state.age:''));}catch(e){}if(!noScroll)window.scrollTo({top:0,behavior:reduceMotion()?'auto':'smooth'});}
+function render(){
+  document.documentElement.lang=state.lang;applyStatic();
+  var v=state.view;$('#mbar').hidden=true;document.body.classList.remove('has-mbar');$('#ctray').hidden=true;
+  if(v==='home')renderHome();
+  else if(v==='results')renderResults();
+  else if(v==='extras')renderExtras();
+  else if(v==='review')renderReview();
+  else if(v==='confirm')renderConfirm();
+  else if(v==='manage')renderManage();
+  else if(v==='location')renderLocation();
+}
+function applyStatic(){$$('[data-i18n]').forEach(function(el){el.textContent=t(el.dataset.i18n);});$$('[data-i18n-ph]').forEach(function(el){el.placeholder=t(el.dataset.i18nPh);});$$('[data-i18n-aria]').forEach(function(el){el.setAttribute('aria-label',t(el.dataset.i18nAria));});$$('[data-lang]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===state.lang));});$$('[data-cur]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.cur===state.cur));});}
+
+/* ================= home ================= */
+function renderHome(){
+  mountWidget($('#homeWidget'),'hw');
+  var pops=['MCO','MIA','FLL','CUN','SJO','LCA'];
+  $('#popLocs').innerHTML=pops.map(function(c){var l=loc(c);return '<button class="loc-card" data-locpage="'+c+'" data-src="tsd"><span class="code">'+c+'</span><h3>'+esc(l.name)+'</h3><p>'+esc(l.city+' · '+CNAME[l.cc][state.lang==='es'?1:0])+'</p><div class="badges"><span class="badge">'+IC.bus+' '+esc(l.pickup==='shuttle'?t('card.shuttle'):t('card.terminal'))+'</span><span class="badge ok">'+esc(fmtMin(l.open)+'–'+fmtMin(l.close))+'</span></div></button>';}).join('');
+  var saveLoc=state.loc;state.loc='MCO';
+  $('#fleetSub').textContent=t('home.fleetSub',{d:days()});
+  var picks=[FLEET[0],FLEET[2],FLEET[6],FLEET[10]];
+  $('#fleetTeaser').innerHTML=picks.map(function(v){var q=quote(v,'later');return '<div class="fleet-card">'+frame(v,v.tag==='best'?'<span class="tag">'+esc(t('card.bestValue'))+'</span>':'')+'<div class="b"><div class="cls">'+esc(clsName(v.cls))+'</div><h3>'+esc(vname(v))+' <small class="muted" style="font:500 12px var(--body)">'+(v.special?'':esc(t('card.orSimilar')))+'</small></h3><div class="muted" style="font-size:13px">'+esc(t('home.from'))+' <b class="tnum" style="color:var(--teal-text);font-size:18px">'+esc(money(q.total))+'</b> · '+esc(t('card.incl'))+'</div></div></div>';}).join('');
+  state.loc=saveLoc;
+}
+
+/* ================= results ================= */
+function stepsHTML(cur){var s=[['search','step.search'],['vehicle','step.vehicle'],['extras','step.extras'],['review','step.review']];var idx=s.map(function(x){return x[0];}).indexOf(cur);return s.map(function(x,i){return '<li'+(i===idx?' aria-current="step"':'')+(i<idx?' class="done"':'')+'><span class="n">'+(i<idx?'✓':(i+1))+'</span>'+esc(t(x[1]))+'</li>';}).join('');}
+function tripHTML(){var L0=loc(state.loc);var R=state.returnElse&&state.ret?loc(state.ret):L0;return '<div class="trip"><span>'+IC.pin.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px"')+' '+esc(L0.code)+(R.code!==L0.code?' → '+esc(R.code):'')+'</span><span class="sep">·</span><span>'+esc(fmtDate(state.pu)+' '+fmtTime(state.pu))+' → '+esc(fmtDate(state.dr)+' '+fmtTime(state.dr))+'</span><span class="sep">·</span><span>'+days()+' '+esc(t('misc.days'))+'</span><span class="sep">·</span><span>'+esc(t('w.age'))+' '+esc(state.age==='30'?'30+':state.age)+'</span></div><span class="spacer"></span><button class="btn btn-ghost btn-sm" data-edit>'+esc(t('res.edit'))+'</button>';}
+function visibleFleet(){
+  var f=state.filters,list=FLEET.slice();
+  var anyType=f.cars||f.suvs||f.vans;
+  list=list.filter(function(v){if(anyType&&!f[v.grp])return false;if(f.s7&&v.seats<7)return false;if(f.s5&&v.seats<5)return false;
+    if(state.chip==='economy'&&v.cls!=='economy')return false;
+    if(state.chip==='compact'&&['compact','midsize','standard'].indexOf(v.cls)<0)return false;
+    if(state.chip==='suv'&&v.grp!=='suvs')return false;
+    if(state.chip==='van'&&v.grp!=='vans')return false;
+    if(state.chip==='special'&&!v.special)return false;
+    return true;});
+  var s=state.sort;list.sort(function(a,b){var qa=quote(a,'later').total,qb=quote(b,'later').total;if(s==='priceDesc')return qb-qa;if(s==='size')return (b.seats*10+b.lg)-(a.seats*10+a.lg)||qa-qb;if(s==='mpg')return (b.mpg||0)-(a.mpg||0);return qa-qb;});
+  return list;
+}
+function minTotal(pred){var m=null;FLEET.forEach(function(v){if(pred(v)){var q=quote(v,'later').total;if(m===null||q<m)m=q;}});return m;}
+function renderRail(){
+  var c=function(p){return FLEET.filter(p).length;};
+  function opt(key,label,pred){var n=c(pred),mt=minTotal(pred);return '<label class="fopt"><input type="checkbox" data-f="'+key+'"'+(state.filters[key]?' checked':'')+'> '+esc(label)+'<span class="c">'+n+(mt!==null?' · '+esc(money0(mt)):'')+'</span></label>';}
+  $('#rail').innerHTML='<h4>'+esc(t('f.type'))+'</h4>'+opt('cars',t('f.cars'),function(v){return v.grp==='cars';})+opt('suvs',t('f.suvs'),function(v){return v.grp==='suvs';})+opt('vans',t('f.vans'),function(v){return v.grp==='vans';})+
+  '<h4>'+esc(t('f.seats'))+'</h4>'+opt('s5',t('f.seats5'),function(v){return v.seats>=5;})+opt('s7',t('f.seats7'),function(v){return v.seats>=7;})+
+  '<h4>'+esc(t('f.policy'))+'</h4><label class="fopt"><input type="checkbox" checked disabled> '+esc(t('f.freecancel'))+'<span class="c">'+FLEET.length+'</span></label>'+
+  '<div style="margin-top:12px"><button class="btn-link" data-clearf>'+esc(t('f.clear'))+'</button></div>';
+}
+function cardHTML(v){
+  var L0=loc(state.loc),q=quote(v,'later'),qn=quote(v,'now'),open=state.openCard===v.id,bo=!!state.openBreak[v.id],n=q.n;
+  var price=state.disp==='total'?'<div class="big tnum">'+esc(money(q.total))+'</div><div class="alt tnum">'+esc(t('card.totalFor',{d:n}))+' · '+esc(money(q.perDay))+esc(t('card.perDayShort'))+'</div>':'<div class="big tnum">'+esc(money(q.perDay))+'<small>'+esc(t('card.perDayShort'))+'</small></div><div class="alt tnum">'+esc(t('card.totalFor',{d:n}))+': '+esc(money(q.total))+'</div>';
+  var insKey=L0.ins==='FL'?'ins.FL':L0.ins==='MX'?'ins.MX':L0.ins==='CR'?'ins.CR':'ins.none';
+  var brk='<div class="breakdown" data-src="illustrative">'+q.lines.map(function(l){return '<div class="bl'+(l.inc?' inc':'')+'"><span'+(l.tip?' class="tip" title="'+esc(l.tip)+'"':'')+'>'+esc(l.label)+'</span><span class="tnum">'+esc(money(l.amt))+'</span></div>';}).join('')+'<div class="bl tot"><span>'+esc(t('fee.total'))+'</span><span class="tnum">'+esc(money(q.total))+'</span></div><div class="fee-note">'+esc(t('fee.note'))+'</div></div>';
+  var specs='<div class="specs"><span>'+IC.seat+esc(t('card.seats',{n:v.seats}))+'</span><span>'+IC.bag+esc(t('card.bags',{l:v.lg,s:v.sm}))+'</span><span>'+IC.gear+esc(t('card.auto'))+'</span>'+(v.mpg?'<span>'+IC.fuel+esc(t('card.mpg',{n:v.mpg}))+' · '+esc(t('eff.'+v.eff))+'</span>':'')+'<span>'+IC.user+esc(t('card.minAge',{n:21}))+'</span></div>';
+  var labels='<div class="labels"><span class="badge ok">'+IC.check.replace('<svg','<svg style="width:13px;height:13px"')+' '+esc(t('card.freeCancel'))+'</span><span class="badge" data-src="tsd">'+IC.bus.replace('<svg','<svg style="width:13px;height:13px"')+' '+esc(L0.pickup==='shuttle'?t('card.shuttle'):t('card.terminal'))+'</span><span class="badge" data-src="policy">'+IC.card.replace('<svg','<svg style="width:13px;height:13px"')+' '+esc(t('card.deposit',{v:money0(L0.dep)}))+'</span></div>';
+  var h='<article class="vcard" id="card-'+v.id+'" aria-expanded="'+open+'"><div class="vrow">'+frame(v,v.tag==='best'?'<span class="tag">'+esc(t('card.bestValue'))+'</span>':'')+
+  '<div class="vinfo"><div class="cls">'+esc(clsName(v.cls))+' · <span data-src="tsd">'+v.id+'</span></div><h3>'+esc(vname(v))+(v.special?'':'<small>'+esc(t('card.orSimilar'))+'</small>')+'</h3>'+(v.special?'<p class="muted" style="font-size:13.5px">'+esc(t('card.ourChoiceD'))+'</p>':'')+specs+labels+'<p class="muted" style="font-size:12.5px;margin-top:2px" data-src="policy">'+IC.shield.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px;color:var(--teal-text)"')+' '+esc(t(insKey))+'</p>'+(bo?brk:'')+'</div>'+
+  '<div class="vprice"><div>'+price+'<div class="incl">'+esc(t('card.incl'))+'</div></div><div class="actions"><button class="btn-link" data-break="'+v.id+'" aria-expanded="'+bo+'">'+esc(bo?t('card.hideBreak'):t('card.breakdown'))+'</button><button class="btn '+(open?'btn-ghost':'btn-primary')+' btn-sm" data-choose="'+v.id+'" aria-expanded="'+open+'">'+esc(open?t('card.close'):t('card.choose'))+' <span class="sr">'+esc(vname(v))+'</span></button><label class="cmp"><input type="checkbox" data-cmp="'+v.id+'"'+(state.compare.indexOf(v.id)>-1?' checked':'')+'> '+esc(t('card.compare'))+'</label></div></div></div>';
+  if(open){
+    var save=r2(q.total-qn.total);
+    h+='<div class="expand"><div><h4>'+esc(t('rate.title'))+'</h4>'+
+      '<label class="rate"><input type="radio" name="rate-'+v.id+'" value="later"'+(state.rate==='later'?' checked':'')+'><span><span class="t">'+esc(t('rate.later'))+'</span><span class="d">'+esc(t('rate.laterD'))+'</span></span><span class="p tnum">'+esc(money(q.total))+'</span></label>'+
+      '<label class="rate"><input type="radio" name="rate-'+v.id+'" value="now"'+(state.rate==='now'?' checked':'')+'><span><span class="t">'+esc(t('rate.now'))+'</span><span class="d">'+esc(t('rate.nowD'))+'</span></span><span class="p tnum">'+esc(money(qn.total))+'<small>'+esc(t('rate.save',{v:money(save)}))+'</small></span></label></div>'+
+      '<div><h4>'+esc(t('rate.whats'))+'</h4><ul style="margin:0;padding-left:0;list-style:none;display:grid;gap:8px;font-size:14px"><li>'+IC.check.replace('<svg','<svg style="width:16px;height:16px;color:var(--ok);vertical-align:-3px"')+' '+esc(t('rate.inc1'))+'</li><li>'+IC.check.replace('<svg','<svg style="width:16px;height:16px;color:var(--ok);vertical-align:-3px"')+' '+esc(t('rate.inc2'))+'</li><li>'+IC.check.replace('<svg','<svg style="width:16px;height:16px;color:var(--ok);vertical-align:-3px"')+' '+esc(t('rate.inc3'))+'</li></ul></div>'+
+      '<div class="exp-foot"><span class="lock">'+IC.lock+esc(t('rate.lock'))+'</span><button class="btn btn-primary" data-continue="'+v.id+'">'+esc(t('rate.continue'))+' · <span class="tnum">'+esc(money(state.rate==='now'?qn.total:q.total))+'</span></button></div></div>';
+  }
+  return h+'</article>';
+}
+function renderResults(first){
+  var L0=loc(state.loc);
+  $('#resSum').innerHTML=tripHTML();
+  $('#stepsRes').innerHTML=stepsHTML('vehicle');
+  var so=[['priceAsc','sort.priceAsc'],['priceDesc','sort.priceDesc'],['size','sort.size'],['mpg','sort.mpg']];
+  $('#sortSel').innerHTML=so.map(function(o){return '<option value="'+o[0]+'"'+(state.sort===o[0]?' selected':'')+'>'+esc(t(o[1]))+'</option>';}).join('');
+  $$('#dispSeg button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.disp===state.disp));b.textContent=t(b.dataset.disp==='total'?'res.total':'res.perDay');});
+  var chips=[['all','chip.all',function(){return true;}],['economy','chip.economy',function(v){return v.cls==='economy';}],['compact','chip.compact',function(v){return ['compact','midsize','standard'].indexOf(v.cls)>-1;}],['suv','chip.suv',function(v){return v.grp==='suvs';}],['van','chip.van',function(v){return v.grp==='vans';}],['special','chip.special',function(v){return v.special;}]];
+  $('#chips').innerHTML=chips.map(function(c){var m=minTotal(c[2]);return '<button class="chip" data-chip="'+c[0]+'" aria-pressed="'+(state.chip===c[0])+'">'+esc(t(c[1]))+(m!==null?'<small>'+esc(t('home.from'))+' '+esc(money0(m))+'</small>':'')+'</button>';}).join('');
+  renderRail();
+  $('#resNotice').innerHTML=(L0.code!=='MCO'?'<div class="banner info">'+IC.info.replace('<svg','<svg style="width:18px;height:18px;flex:none"')+'<span>'+esc(t('res.sample',{loc:L0.code}))+'</span></div>':'');
+  var list=visibleFleet();
+  $('#resCount').textContent=t('res.count',{n:list.length,loc:L0.code});
+  var box=$('#resList');
+  if(first&&!reduceMotion()){box.innerHTML='<span class="sr">'+esc(t('res.loading'))+'</span>'+'<div class="skel"></div><div class="skel"></div><div class="skel"></div>';setTimeout(function(){if(state.view==='results')fillList();},650);}
+  else fillList();
+  function fillList(){box.innerHTML=list.length?list.map(cardHTML).join(''):'<p class="muted" style="padding:30px 0">'+esc(t('res.none'))+'</p>';}
+  renderCompareTray();
+  if(state.openCard){var sv=FLEET.filter(function(x){return x.id===state.openCard;})[0];if(sv)mbarShow(vname(sv),quote(sv,state.rate).total,t('rate.continue'),function(){toExtras(sv.id);});}
+}
+function renderCompareTray(){var tr=$('#ctray');if(state.view!=='results'||state.compare.length<1){tr.hidden=true;return;}tr.hidden=false;tr.innerHTML='<span>'+esc(t('cmp.max'))+' · '+state.compare.length+'/3</span><button class="btn-link" style="color:#fff" data-cmpclear>'+esc(t('cmp.clear'))+'</button><button class="btn btn-primary btn-sm" data-cmpopen'+(state.compare.length<2?' disabled':'')+'>'+esc(t('cmp.btn',{n:state.compare.length}))+'</button>';}
+function openCompare(){var vs=state.compare.map(function(id){return FLEET.filter(function(x){return x.id===id;})[0];});var rows=[['',function(v){return frame(v);}],[state.lang==='es'?'Vehículo':'Vehicle',function(v){return '<b>'+esc(vname(v))+'</b><br><span class="muted">'+esc(clsName(v.cls))+'</span>';}],[t('res.total'),function(v){return '<b class="tnum" style="color:var(--teal-text)">'+esc(money(quote(v,'later').total))+'</b>';}],[t('f.seats'),function(v){return v.seats;}],[state.lang==='es'?'Equipaje':'Luggage',function(v){return esc(t('card.bags',{l:v.lg,s:v.sm}));}],['MPG',function(v){return v.mpg?v.mpg+' · '+esc(t('eff.'+v.eff)):'—';}],[t('loc.deposit'),function(){return esc(money0(loc(state.loc).dep));}]];var h='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="font-size:22px">'+esc(t('cmp.title'))+'</h2><button class="icon-btn" style="color:var(--ink);border-color:var(--line)" data-close-modal aria-label="'+esc(t('misc.close'))+'">✕</button></div><div style="overflow-x:auto"><table class="ctable">'+rows.map(function(r){return '<tr><th>'+esc(r[0])+'</th>'+vs.map(function(v){return '<td>'+r[1](v)+'</td>';}).join('')+'</tr>';}).join('')+'<tr><th></th>'+vs.map(function(v){return '<td><button class="btn btn-primary btn-sm" data-choose-from-cmp="'+v.id+'">'+esc(t('card.choose'))+'</button></td>';}).join('')+'</tr></table></div>';openModal(h);}
+
+/* ================= extras ================= */
+function selV(){return FLEET.filter(function(x){return x.id===state.sel;})[0]||FLEET[0];}
+function toExtras(id){state.sel=id;if(!state.tier)state.tier=null;go('extras');}
+function asideHTML(){
+  var v=selV(),L0=loc(state.loc),q=quote(v,state.rate,true),dep=depositFor();
+  var today=state.payMode==='now'||state.rate==='now'?q.total:0,atPickup=r2(q.total-today);
+  return '<div class="panel"><h3>'+esc(t('sum.title'))+'</h3><div class="sum-car">'+frame(v)+'<div><b>'+esc(vname(v))+'</b><div class="muted" style="font-size:13px">'+esc(clsName(v.cls))+' · '+(v.special?'':esc(t('card.orSimilar')))+'</div></div></div>'+
+  '<dl class="kv" style="font-size:13.5px"><dt>'+esc(t('sum.pickupAt'))+'</dt><dd>'+esc(L0.code+' · '+fmtDate(state.pu)+' '+fmtTime(state.pu))+'</dd><dt>'+esc(t('sum.returnAt'))+'</dt><dd>'+esc((state.returnElse&&state.ret?state.ret:L0.code)+' · '+fmtDate(state.dr)+' '+fmtTime(state.dr))+'</dd></dl>'+
+  '<p class="muted" style="font-size:12.5px;margin-top:6px" data-src="tsd">'+esc(t('sum.operated',{o:L0.operator}))+'</p>'+
+  '<div class="ledger" data-src="illustrative">'+q.lines.map(function(l){return '<div class="bl'+(l.inc?' inc':'')+'"><span>'+esc(l.label)+'</span><span class="tnum">'+esc(money(l.amt))+'</span></div>';}).join('')+
+  '<div class="bl tot"><span>'+esc(t('sum.total'))+'</span><span class="tnum big">'+esc(money(q.total))+'</span></div></div>'+
+  '<div class="ledger"><div class="bl"><span>'+esc(t('sum.today'))+'</span><b class="tnum">'+esc(money(today))+'</b></div><div class="bl"><span>'+esc(t('sum.pickup'))+'</span><b class="tnum">'+esc(money(atPickup))+'</b></div><div class="bl" data-src="policy"><span>'+esc(t('sum.deposit'))+'</span><b class="tnum">'+esc(money(dep))+'</b></div></div>'+
+  '<p class="lock" style="margin-top:12px">'+IC.lock+esc(t('rate.lock'))+'</p></div>';
+}
+function renderExtras(){
+  var v=selV(),L0=loc(state.loc),n=days();
+  $('#extSum').innerHTML=tripHTML();$('#stepsExt').innerHTML=stepsHTML('extras');
+  var usFL=L0.ins==='FL';
+  var tiers=TIERS.map(function(tr){return '<label class="tier"><input type="radio" name="tier" value="'+tr.id+'"'+(state.tier===tr.id?' checked':'')+'><span class="t">'+esc(t('tier.'+tr.id))+'</span><span class="d">'+esc(t('tier.'+tr.id+'D'))+'</span><dl><dt>'+esc(t('ext.deductible'))+'</dt><dd>'+esc(tr.ded==='zero'?t('tier.zero'):t('tier.fullValue'))+'</dd><dt>'+esc(t('ext.others'))+'</dt><dd>'+esc(tr.others?t('tier.yes'):t('tier.no'))+'</dd><dt>'+esc(t('ext.deposit'))+'</dt><dd data-src="policy">'+esc(money0(tr.dep))+'</dd></dl><span class="p tnum">'+(tr.price?esc(money(tr.price))+'<small>'+esc(t('ext.perDay'))+'</small>':esc(t('ext.included')))+'</span></label>';}).join('');
+  var proof=state.tier==='own'&&usFL?'<div class="proof" data-src="policy"><b>'+esc(t('proof.title'))+'</b><ul><li>'+esc(t('proof.1'))+'</li><li>'+esc(t('proof.2'))+'</li><li>'+esc(t('proof.3'))+'</li></ul></div>':'';
+  var adds=ADDONS.map(function(a){return '<label class="addon"><input type="checkbox" data-addon="'+a.id+'"'+(state.addons[a.id]?' checked':'')+'><span><span class="t">'+esc(t('add.'+a.id))+'</span><br><span class="d">'+esc(t('add.'+a.id+'D'))+'</span></span><span class="p tnum">'+esc(money(a.price))+'<br><span class="muted" style="font-weight:500;font-size:12px">'+esc(a.per==='day'?t('ext.perDay'):t('ext.oneTime'))+'</span></span></label>';}).join('');
+  $('#extMain').innerHTML='<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap"><h2>'+esc(t('ext.title'))+'</h2><button class="btn btn-ghost btn-sm" data-skip>'+esc(t('ext.skip'))+' →</button></div><p class="consequence">'+esc(t('ext.consequence'))+'</p><div class="tiers" role="radiogroup" aria-label="'+esc(t('ext.title'))+'">'+tiers+'</div>'+proof+'</div>'+
+  '<div class="panel" data-src="illustrative"><h2>'+esc(t('ext.addons'))+'</h2><p class="consequence">'+esc(t('ext.addonsD'))+'</p>'+adds+'</div>'+
+  '<div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" data-toreview'+(state.tier?'':' disabled')+'>'+esc(t('ext.continue'))+'</button></div>'+(!state.tier?'<p class="muted" style="text-align:right;font-size:13px;margin-top:6px">'+(state.lang==='es'?'Elige una opción de protección para continuar.':'Choose a protection option to continue.')+'</p>':'');
+  $('#extAside').innerHTML=asideHTML();
+  var q=quote(v,state.rate,true);mbarShow(vname(v),q.total,t('ext.continue'),function(){if(state.tier)go('review');},!state.tier);
+}
+
+/* ================= review ================= */
+function renderReview(){
+  var v=selV(),L0=loc(state.loc),q=quote(v,state.rate,true);
+  if(state.rate==='now')state.payMode='now';
+  $('#revSum').innerHTML=tripHTML();$('#stepsRev').innerHTML=stepsHTML('review');
+  var f=function(id,lab,type,ac,full){return '<div class="ff'+(full?' full':'')+'"><label for="'+id+'">'+esc(lab)+' <span class="muted" style="font-weight:500">('+esc(t('rev.required'))+')</span></label><input id="'+id+'" type="'+type+'" autocomplete="'+ac+'" required></div>';};
+  $('#revMain').innerHTML='<div class="panel"><h2>'+esc(t('rev.driver'))+'</h2><div class="form" style="margin-top:12px">'+f('rv-first',t('rev.first'),'text','given-name')+f('rv-last',t('rev.last'),'text','family-name')+f('rv-email',t('rev.email'),'email','email')+f('rv-phone',t('rev.phone'),'tel','tel')+
+  '<div class="ff full"><label for="rv-flight">'+esc(t('rev.flight'))+'</label><input id="rv-flight" type="text" autocomplete="off" placeholder="AA 1234"><div class="hint">'+esc(t('rev.flightD'))+'</div></div></div></div>'+
+  '<div class="panel"><h2>'+esc(t('rev.payment'))+'</h2><div class="pay-opts" style="margin-top:12px" role="radiogroup">'+
+   (state.rate==='now'?'':'<label class="rate"><input type="radio" name="pm" value="later"'+(state.payMode==='later'?' checked':'')+'><span><span class="t">'+esc(t('rev.payLater'))+'</span><span class="d">'+esc(t('rev.payLaterD'))+'</span></span></label>')+
+   '<label class="rate"><input type="radio" name="pm" value="now"'+(state.payMode==='now'?' checked':'')+'><span><span class="t">'+esc(t('rev.payNow'))+'</span><span class="d">'+esc(t('rev.payNowD'))+'</span></span></label></div>'+
+   '<div class="wallets"><span>Apple Pay</span><span>Google Pay</span><span>PayPal</span><span>'+esc(t('rev.card'))+'</span></div></div>'+
+  '<div class="panel" data-src="policy"><h2>'+esc(t('rev.termsT'))+'</h2><ul class="terms-sum"><li>'+esc(t('rev.t1'))+'</li><li>'+esc(t('rev.t2',{v:money0(depositFor()),d:money0(L0.debit)}))+'</li><li>'+esc(t('rev.t3'))+'</li><li>'+esc(t('rev.t4'))+'</li><li>'+esc(t('rev.t5'))+'</li><li>'+esc(state.payMode==='now'?t('rate.nowD'):t('rate.laterD'))+'</li></ul><details><summary>'+esc(t('rev.full'))+'</summary><p class="muted" style="font-size:13px;margin-top:8px">'+(state.lang==='es'?'Los términos completos se cargan por ubicación y se muestran en secciones (conductores, depósitos, seguro, combustible, peajes, millaje, devoluciones).':'Full terms load per location and are shown in short sections (drivers, deposits, insurance, fuel, tolls, mileage, returns).')+'</p></details></div>'+
+  '<div class="panel"><h2>'+esc(t('rev.opt'))+'</h2><label class="check" style="margin:6px 0"><input type="checkbox" id="opt-sms"> '+esc(t('rev.optSms'))+'</label><br><label class="check" style="margin:6px 0"><input type="checkbox" id="opt-email"> '+esc(t('rev.optEmail'))+'</label><hr style="border:none;border-top:1px solid var(--line);margin:14px 0"><label class="check"><input type="checkbox" id="accept"> '+esc(t('rev.accept'))+'</label>'+
+  '<div style="margin-top:16px;display:flex;justify-content:flex-end"><button class="btn btn-primary" id="bookBtn" disabled>'+esc(state.payMode==='now'?t('rev.bookNow',{v:money(q.total)}):t('rev.bookLater'))+'</button></div></div>';
+  $('#revAside').innerHTML=asideHTML();
+  var acc=$('#accept');acc.addEventListener('change',function(){$('#bookBtn').disabled=!acc.checked;});
+  $$('input[name="pm"]').forEach(function(r){r.addEventListener('change',function(){state.payMode=r.value;renderReview();});});
+  $('#bookBtn').addEventListener('click',function(){var em=$('#rv-email').value||'you@example.com';state.email=em;state.bookRef='ADV-'+(24800+Math.floor(Math.random()*900));state.lockId='PL-'+Math.random().toString(36).slice(2,8).toUpperCase();state.cancelled=false;go('confirm');});
+  mbarShow(vname(v),q.total,state.payMode==='now'?t('rev.payNow'):t('rev.payLater'),function(){$('#accept').scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'});});
+}
+
+/* ================= confirm ================= */
+function renderConfirm(){
+  var v=selV(),L0=loc(state.loc);
+  $('#confHero').innerHTML='<div class="eyebrow" style="color:var(--teal)">'+esc(t('conf.ey'))+'</div><h1>'+esc(t('conf.title'))+'</h1><p>'+esc(t('conf.sub',{e:state.email||'you@example.com'}))+'</p><div class="refbox"><div><small>'+esc(t('conf.ref'))+'</small><b data-src="tsd">'+esc(state.bookRef||'ADV-24817')+'</b></div><div><small>'+esc(t('conf.lock'))+'</small><b>'+esc(state.lockId||'PL-7K2Q9A')+'</b></div></div>';
+  $('#confMain').innerHTML='<div class="panel"><h2>'+esc(t('conf.next'))+'</h2><ul style="padding-left:18px;margin:8px 0 0;display:grid;gap:8px"><li>'+esc(t('conf.n1'))+'</li><li>'+esc(t('conf.n2'))+'</li><li>'+esc(t('conf.n3'))+'</li></ul><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn btn-primary" data-go="manage" data-prefill>'+esc(t('conf.manage'))+'</button><button class="btn btn-ghost" data-locpage="'+L0.code+'">'+esc(t('conf.location'))+'</button></div></div>';
+  $('#confAside').innerHTML=asideHTML();
+}
+
+/* ================= manage ================= */
+var DEMO={ref:'ADV-24817',last:'Rivera'};
+function renderManage(found){
+  var m=$('#manMain');
+  if(!found){
+    var pre=state.bookRef||'';
+    m.innerHTML='<div class="two"><div class="panel"><form id="manForm" novalidate><div class="form"><div class="ff"><label for="mf-ref">'+esc(t('man.ref'))+'</label><input id="mf-ref" autocomplete="off" value="'+esc(pre)+'" placeholder="ADV-24817"></div><div class="ff"><label for="mf-last">'+esc(t('man.last'))+'</label><input id="mf-last" autocomplete="family-name" placeholder="Rivera"></div></div><p id="mf-err" class="muted" style="color:var(--bad);margin-top:10px" hidden>'+esc(t('man.notFound'))+'</p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-primary" type="submit">'+esc(t('man.find'))+'</button><button class="btn btn-ghost" type="button" id="mf-demo">'+esc(t('man.demo'))+'</button></div></form><p class="muted" style="font-size:12.5px;margin-top:14px" data-src="tsd">'+esc(t('man.src'))+'</p></div>'+
+    '<div class="panel"><h3>'+esc(t('man.ota'))+'</h3><p class="muted" style="font-size:14px">'+esc(t('man.otaD'))+'</p></div></div>';
+    $('#mf-demo').addEventListener('click',function(){$('#mf-ref').value=DEMO.ref;$('#mf-last').value=DEMO.last;});
+    $('#manForm').addEventListener('submit',function(e){e.preventDefault();var r=$('#mf-ref').value.trim().toUpperCase(),l=$('#mf-last').value.trim();if((r===DEMO.ref&&l.toLowerCase()===DEMO.last.toLowerCase())||(state.bookRef&&r===state.bookRef&&l)){if(!state.sel)state.sel='ECAR';state.cancelled=false;renderManage(true);}else{$('#mf-err').hidden=false;}});
+    return;
+  }
+  var v=selV(),L0=loc(state.loc),q=quote(v,state.rate,true);
+  var hoursToPickup=(state.pu-new Date(2026,8,24,12,0))/3600000;
+  var refund=state.rate==='now'?(hoursToPickup>24?t('man.refundFull',{v:money(q.total)}):t('man.refundNone',{v:money(q.total)})):t('man.refundLater');
+  m.innerHTML='<div class="two"><div><div class="panel" data-src="tsd"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2>'+esc(state.bookRef||DEMO.ref)+'</h2><span class="badge '+(state.cancelled?'warn':'ok')+'">'+esc(state.cancelled?(state.lang==='es'?'Cancelada':'Cancelled'):t('man.status'))+'</span></div><dl class="kv" style="margin-top:12px"><dt>'+esc(t('man.channel'))+'</dt><dd>'+esc(t('man.direct'))+'</dd><dt>'+esc(t('sum.pickupAt'))+'</dt><dd>'+esc(L0.code+' · '+fmtDate(state.pu)+' '+fmtTime(state.pu))+'</dd><dt>'+esc(t('sum.returnAt'))+'</dt><dd>'+esc(fmtDate(state.dr)+' '+fmtTime(state.dr))+'</dd><dt>'+esc(t('step.vehicle'))+'</dt><dd>'+esc(vname(v))+'</dd><dt>'+esc(t('loc.operated'))+'</dt><dd>'+esc(L0.operator)+'</dd><dt>'+esc(t('sum.total'))+'</dt><dd class="tnum">'+esc(money(q.total))+'</dd></dl>'+
+  (state.cancelled?'<p style="margin-top:14px;color:var(--ok);font-weight:600">'+esc(t('man.cancelled'))+'</p>':'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn btn-ghost btn-sm" data-go="home">'+esc(t('man.dates'))+'</button><button class="btn btn-ghost btn-sm" data-go="results">'+esc(t('man.car'))+'</button><button class="btn btn-ghost btn-sm" id="mCancel" style="color:var(--bad)">'+esc(t('man.cancel'))+'</button></div><div id="mRefund" class="proof" style="margin-top:14px" hidden><b>'+esc(t('man.refund'))+':</b> '+esc(refund)+'<div style="display:flex;gap:10px;margin-top:10px"><button class="btn btn-dark btn-sm" id="mConfirm">'+esc(t('man.confirmCancel'))+'</button><button class="btn btn-ghost btn-sm" id="mKeep">'+esc(t('man.keep'))+'</button></div></div>')+
+  '</div><button class="btn-link" id="mAgain">'+esc(t('man.again'))+'</button></div><div class="panel"><h3>'+esc(t('man.contact'))+'</h3><p style="font-weight:600">'+esc(L0.operator)+'</p><p class="muted" style="font-size:14px;margin-top:4px">'+esc(L0.name)+'</p><a class="call" style="margin-top:10px" href="tel:18007775500">'+IC.phone.replace('<svg','<svg style="width:18px;height:18px"')+' <b>'+esc(L0.phone)+'</b></a><hr style="border:none;border-top:1px solid var(--line);margin:14px 0"><h3>'+esc(t('man.ota'))+'</h3><p class="muted" style="font-size:14px">'+esc(t('man.otaD'))+'</p></div></div>';
+  var c=$('#mCancel');if(c)c.addEventListener('click',function(){$('#mRefund').hidden=false;});
+  var k=$('#mKeep');if(k)k.addEventListener('click',function(){$('#mRefund').hidden=true;});
+  var cf=$('#mConfirm');if(cf)cf.addEventListener('click',function(){state.cancelled=true;renderManage(true);});
+  $('#mAgain').addEventListener('click',function(){renderManage(false);});
+}
+
+/* ================= location ================= */
+function renderLocation(){
+  var L0=loc(state.locPage);
+  $('#locHero').innerHTML='<div class="eyebrow" style="color:var(--teal)">'+esc(t('loc.ey'))+' · '+L0.code+'</div><h1 data-src="tsd">'+esc(L0.name)+'</h1><p>'+esc(L0.city+' · '+CNAME[L0.cc][state.lang==='es'?1:0])+'</p><div class="badges" style="margin-top:12px" data-src="tsd"><span class="badge" style="background:var(--glass-thick);color:#fff">'+IC.bus+' '+esc(L0.pickup==='shuttle'?t('card.shuttle'):t('card.terminal'))+'</span><span class="badge" style="background:var(--glass-thick);color:#fff">'+IC.clock+' '+esc(fmtMin(L0.open)+'–'+fmtMin(L0.close))+'</span><span class="badge" style="background:var(--glass-thick);color:#fff">'+esc(t('loc.operated'))+': '+esc(L0.operator)+'</span></div>';
+  var dayN=state.lang==='es'?['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo']:['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  var hours='<table class="hours">'+dayN.map(function(d){return '<tr><td>'+esc(d)+'</td><td>'+esc(fmtMin(L0.open)+' – '+fmtMin(L0.close))+'</td></tr>';}).join('')+'</table>';
+  var insTxt=L0.ins==='FL'?t('ins.FL'):L0.ins==='MX'?t('ins.MX'):L0.ins==='CR'?t('ins.CR'):t('ins.none');
+  var pickTxt=L0.code==='MCO'?(state.lang==='es'?'Después de reclamar equipaje, sigue las señales a Transporte Terrestre y toma el shuttle de Advantage. Los shuttles pasan con frecuencia durante el horario de la agencia.':'After baggage claim, follow signs to Ground Transportation and take the Advantage shuttle. Shuttles run frequently during opening hours.'):(state.lang==='es'?'Las instrucciones de entrega de esta ubicación se cargan desde TSD.':'Pickup instructions for this location load from TSD.');
+  $('#locMain').innerHTML='<div class="banner info" style="margin-bottom:16px">'+IC.info.replace('<svg','<svg style="width:18px;height:18px;flex:none"')+'<span>'+esc(t('loc.detailsNote'))+'</span></div>'+
+  '<div class="panel"><h2>'+esc(t('loc.book'))+'</h2><div id="locWidget" style="margin-top:12px"></div></div>'+
+  '<div class="grid3" style="margin-bottom:16px"><div class="panel" data-src="tsd"><h3>'+IC.pin.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px"')+' '+esc(t('loc.pickup'))+'</h3><p class="muted" style="font-size:14px">'+esc(pickTxt)+'</p></div><div class="panel" data-src="tsd"><h3>'+esc(t('loc.hours'))+'</h3>'+hours+'</div><div class="panel"><h3>'+esc(t('loc.returns'))+'</h3><p class="muted" style="font-size:14px" data-src="policy">'+esc(t('loc.afterHours'))+'</p><h3 style="margin-top:14px">'+esc(t('loc.contact'))+'</h3><a class="call" href="tel:18007775500" data-src="tsd">'+IC.phone.replace('<svg','<svg style="width:18px;height:18px"')+' <b>'+esc(L0.phone)+'</b></a></div></div>'+
+  '<div class="grid3" style="margin-bottom:16px"><div class="panel" data-src="policy"><h3>'+esc(t('loc.bring'))+'</h3><ul class="muted" style="font-size:14px;padding-left:18px;margin:0;display:grid;gap:6px"><li>'+esc(t('loc.bring1'))+'</li><li>'+esc(t('loc.bring2'))+'</li><li>'+esc(t('loc.bring3'))+'</li></ul></div><div class="panel" data-src="policy"><h3>'+esc(t('loc.deposit'))+'</h3><p class="muted" style="font-size:14px">'+esc(t('loc.dep1',{v:money0(L0.dep)}))+'</p><p class="muted" style="font-size:14px;margin-top:6px">'+esc(t('loc.dep2',{d:money0(L0.debit)}))+'</p></div><div class="panel" data-src="policy"><h3>'+esc(t('loc.insurance'))+'</h3><p class="muted" style="font-size:14px">'+esc(insTxt)+'</p></div></div>'+
+  '<div class="panel"><h3>'+esc(t('loc.other'))+'</h3><div class="badges">'+LOCS.filter(function(l){return l.code!==L0.code;}).slice(0,10).map(function(l){return '<button class="chip" data-locpage="'+l.code+'">'+l.code+' · '+esc(l.city)+'</button>';}).join('')+'</div></div>';
+  var saved=state.loc;state.loc=L0.code;snapTimes();mountWidget($('#locWidget'),'lw');
+}
+
+/* ================= sticky mobile bar / modal / help ================= */
+var mbarFn=null;
+function mbarShow(label,total,cta,fn,disabled){var b=$('#mbar');mbarFn=fn;b.innerHTML='<div class="t">'+esc(label)+'<b class="tnum">'+esc(money(total))+'</b></div><button class="btn btn-primary btn-sm"'+(disabled?' disabled':'')+'>'+esc(cta)+'</button>';b.hidden=false;document.body.classList.add('has-mbar');$('button',b).onclick=function(){if(mbarFn)mbarFn();};}
+var lastFocus=null;
+function openModal(html){lastFocus=document.activeElement;$('#modalCard').innerHTML=html;$('#modal').hidden=false;var f=$('#modalCard button');if(f)f.focus();}
+function closeModal(){$('#modal').hidden=true;if(lastFocus)lastFocus.focus();}
+function renderFAQ(q){q=(q||'').toLowerCase();var items=FAQ.filter(function(f){var p=f[state.lang]||f.en;return !q||p[0].toLowerCase().indexOf(q)>-1||p[1].toLowerCase().indexOf(q)>-1;});$('#faqList').innerHTML=items.map(function(f,i){var p=f[state.lang]||f.en;return '<div class="faq" data-src="policy"><button aria-expanded="false" aria-controls="fa-'+f.k+'">'+esc(p[0])+'<span aria-hidden="true">+</span></button><div class="a" id="fa-'+f.k+'" hidden>'+esc(p[1])+'</div></div>';}).join('');$('#faqEmpty').hidden=items.length>0;}
+function openHelp(){lastFocus=document.activeElement;var d=$('#drawer');d.hidden=false;$('#scrim').hidden=false;requestAnimationFrame(function(){d.classList.add('open');});renderFAQ($('#faqSearch').value);$('#faqSearch').focus();}
+function closeHelp(){var d=$('#drawer');d.classList.remove('open');$('#scrim').hidden=true;setTimeout(function(){d.hidden=true;},reduceMotion()?0:260);if(lastFocus)lastFocus.focus();}
+
+/* ================= global events ================= */
+document.addEventListener('click',function(e){
+  var el;
+  if((el=e.target.closest('[data-go]'))){e.preventDefault();var g=el.dataset.go;if(g==='location'&&!el.dataset.locpage)state.locPage=state.loc||'MCO';if(g==='manage'&&el.hasAttribute('data-prefill')){go('manage');var r=$('#mf-ref');if(r)r.value=state.bookRef||'';return;}go(g);if(el.hasAttribute('data-focus-search')){var i=$('#hw-loc');if(i)setTimeout(function(){i.focus();},50);}return;}
+  if((el=e.target.closest('[data-locpage]'))){e.preventDefault();state.locPage=el.dataset.locpage;go('location');return;}
+  if(e.target.closest('[data-help]')){openHelp();return;}
+  if(e.target.closest('#helpClose')||e.target.id==='scrim'){closeHelp();return;}
+  if(e.target.closest('[data-close-modal]')){closeModal();return;}
+  if((el=e.target.closest('[data-edit]'))){go('home');setTimeout(function(){var i=$('#hw-loc');if(i)i.focus();},60);return;}
+  if((el=e.target.closest('[data-disp]'))){state.disp=el.dataset.disp;renderResults();return;}
+  if((el=e.target.closest('[data-chip]'))){state.chip=el.dataset.chip;renderResults();return;}
+  if(e.target.closest('[data-clearf]')){state.filters={cars:false,suvs:false,vans:false,s5:false,s7:false};state.chip='all';renderResults();return;}
+  if((el=e.target.closest('[data-break]'))){var id=el.dataset.break;state.openBreak[id]=!state.openBreak[id];renderResults();var b=$('[data-break="'+id+'"]');if(b)b.focus();return;}
+  if((el=e.target.closest('[data-choose]'))){var cid=el.dataset.choose;state.openCard=state.openCard===cid?null:cid;state.rate='later';renderResults();var c=$('#card-'+cid);if(c&&state.openCard)c.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'nearest'});var btn=$('[data-choose="'+cid+'"]');if(btn)btn.focus();return;}
+  if((el=e.target.closest('[data-continue]'))){toExtras(el.dataset.continue);return;}
+  if(e.target.closest('[data-cmpclear]')){state.compare=[];renderResults();return;}
+  if(e.target.closest('[data-cmpopen]')){openCompare();return;}
+  if((el=e.target.closest('[data-choose-from-cmp]'))){closeModal();state.openCard=el.dataset.chooseFromCmp;renderResults();var cc=$('#card-'+state.openCard);if(cc)cc.scrollIntoView({block:'center'});return;}
+  if(e.target.closest('[data-skip]')){if(!state.tier)state.tier='own';state.addons={};go('review');return;}
+  if(e.target.closest('[data-toreview]')){if(state.tier)go('review');return;}
+  if((el=e.target.closest('[data-lang]'))){state.lang=el.dataset.lang;if(state.view==='manage')go('manage',true);else render();return;}
+  if((el=e.target.closest('[data-cur]'))){state.cur=el.dataset.cur;render();return;}
+  if((el=e.target.closest('.faq button'))){var a=el.nextElementSibling;var o=a.hidden;a.hidden=!o;el.setAttribute('aria-expanded',String(o));$('span',el).textContent=o?'−':'+';return;}
+});
+document.addEventListener('change',function(e){
+  var el=e.target;
+  if(el.matches('[data-f]')){state.filters[el.dataset.f]=el.checked;renderResults();return;}
+  if(el.id==='sortSel'){state.sort=el.value;renderResults();return;}
+  if(el.matches('[data-cmp]')){var id=el.dataset.cmp,i=state.compare.indexOf(id);if(el.checked&&i<0){if(state.compare.length>=3){el.checked=false;return;}state.compare.push(id);}else if(!el.checked&&i>-1){state.compare.splice(i,1);}renderCompareTray();return;}
+  if(el.name&&el.name.indexOf('rate-')===0){state.rate=el.value;renderResults();return;}
+  if(el.name==='tier'){state.tier=el.value;renderExtras();return;}
+  if(el.matches('[data-addon]')){state.addons[el.dataset.addon]=el.checked;renderExtras();return;}
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!$('#drawer').hidden)closeHelp();else if(!$('#modal').hidden)closeModal();}});
+$('#faqSearch').addEventListener('input',function(e){renderFAQ(e.target.value);});
+$('#logoBtn').addEventListener('click',function(){go('home');});
+$('#menuBtn').addEventListener('click',function(){var m=$('#mobileMenu');m.hidden=!m.hidden;this.setAttribute('aria-expanded',String(!m.hidden));});
+$('#srcBtn').addEventListener('click',function(){state.showSrc=!state.showSrc;document.body.classList.toggle('show-src',state.showSrc);this.setAttribute('aria-pressed',String(state.showSrc));});
+var root=document.documentElement;
+$('#themeBtn').addEventListener('click',function(){var cur=root.getAttribute('data-theme');var dark=cur?cur==='dark':matchMedia('(prefers-color-scheme: dark)').matches;var nx=dark?'light':'dark';root.setAttribute('data-theme',nx);this.setAttribute('aria-pressed',String(nx==='dark'));try{localStorage.setItem('adv6-theme',nx);}catch(err){}});
+try{var st=localStorage.getItem('adv6-theme');if(st){root.setAttribute('data-theme',st);$('#themeBtn').setAttribute('aria-pressed',String(st==='dark'));}}catch(err){}
+
+/* results first-paint skeleton hook */
+var _go=go;go=function(v,ns){_go(v,ns);if(v==='results')renderResults(true);};
+
+/* initial route */
+var h=(location.hash||'').replace('#/','').split('?')[0];
+go(VIEWS.indexOf(h)>-1&&['extras','review','confirm'].indexOf(h)<0?h:'home',true);
+})();
+</script>
+</body>
+</html>
