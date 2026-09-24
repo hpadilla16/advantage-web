@@ -75,6 +75,16 @@ describe("credential directory", () => {
     expect((await d.forLocation("MCO")).customerNumber).toBe("1");
   });
 
+  it("doesn't refresh on every unknown location during an outage", async () => {
+    let t = 0;
+    const loadChain = vi.fn().mockResolvedValueOnce([mco]).mockRejectedValue(new Error("down"));
+    const d = createDirectory({ master, loadChain, ttlMs: 1000, missRefreshMs: 100, now: () => t });
+    await d.forLocation("MCO");
+    t = 5000;
+    for (let i = 0; i < 5; i++) await expect(d.forLocation("ZZZ")).rejects.toMatchObject({ kind: "location_unavailable" });
+    expect(loadChain).toHaveBeenCalledTimes(2);
+  });
+
   it("resolves confirmation prefixes, longest first", () => {
     const d = createDirectory({ master, prefixes: { WFL: "FLL", WFLX: "MIA", wmc: "MCO" } });
     expect(d.locationForConfirmation("WFL0000916")).toBe("FLL");

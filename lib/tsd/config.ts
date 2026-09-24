@@ -13,6 +13,8 @@ const schema = z.object({
   TSD_CUSTOMER_NUMBER: z.string().optional(),
   TSD_PASSCODE: z.string().optional(),
   TSD_CHAIN_CODE: z.string().optional(),
+  /** "true" only for a setup where one TSD account really owns every location. */
+  TSD_SINGLE_ACCOUNT: z.enum(["true", "false"]).optional(),
   TSD_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
   VERCEL_ENV: z.string().optional(),
 });
@@ -34,6 +36,11 @@ export function readTsdConfig(env: Record<string, string | undefined> = process.
   if (mode === "live") {
     const missing = (["TSD_SENDER_ID", "TSD_CUSTOMER_NUMBER", "TSD_PASSCODE"] as const).filter((k) => !c[k]);
     if (missing.length) throw new TsdConfigError(`Live TSD mode needs ${missing.join(", ")}`);
+    // Without a chain code every location would use the master account. Advantage is a chain
+    // of affiliates, so that must be an explicit choice, never the result of a missing variable.
+    if (!c.TSD_CHAIN_CODE && c.TSD_SINGLE_ACCOUNT !== "true") {
+      throw new TsdConfigError("Live TSD mode needs TSD_CHAIN_CODE (or TSD_SINGLE_ACCOUNT=true)");
+    }
   }
   return { ...c, TSD_MODE: mode };
 }

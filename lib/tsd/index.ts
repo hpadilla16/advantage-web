@@ -24,12 +24,15 @@ function logEvent(e: TsdLogEvent) {
 const LOCATIONS_TTL_MS = 5 * 60 * 1000;
 
 /** Wires the client, transport and credential directory from the environment. */
-export function createTsd(env: Record<string, string | undefined> = process.env): Tsd {
+export function createTsd(
+  env: Record<string, string | undefined> = process.env,
+  overrides: { transport?: TsdTransport } = {},
+): Tsd {
   const c = readTsdConfig(env);
   const live = c.TSD_MODE === "live";
-  const transport: TsdTransport = live
+  const transport: TsdTransport = overrides.transport ?? (live
     ? httpTransport({ endpoint: c.TSD_ENDPOINT, timeoutMs: c.TSD_TIMEOUT_MS })
-    : createMockTsd();
+    : createMockTsd());
   const master = live ? { customerNumber: c.TSD_CUSTOMER_NUMBER!, passcode: c.TSD_PASSCODE! } : MOCK_MASTER;
   const chainCode = live ? c.TSD_CHAIN_CODE : MOCK_CHAIN_CODE;
   const base = {

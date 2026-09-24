@@ -20,6 +20,13 @@ describe("readTsdConfig", () => {
     expect(() => readTsdConfig({ TSD_MODE: "live", TSD_SENDER_ID: "ADV01" })).toThrow(/TSD_CUSTOMER_NUMBER, TSD_PASSCODE/);
   });
 
+  it("requires a chain code in live mode unless single-account is explicit", () => {
+    const live = { TSD_MODE: "live", TSD_SENDER_ID: "S", TSD_CUSTOMER_NUMBER: "C", TSD_PASSCODE: "P" };
+    expect(() => readTsdConfig(live)).toThrow(/TSD_CHAIN_CODE/);
+    expect(readTsdConfig({ ...live, TSD_CHAIN_CODE: "ADV" }).TSD_MODE).toBe("live");
+    expect(readTsdConfig({ ...live, TSD_SINGLE_ACCOUNT: "true" }).TSD_MODE).toBe("live");
+  });
+
   it("only allows an https endpoint", () => {
     expect(() => readTsdConfig({ TSD_ENDPOINT: "http://weblink.tsdasp.net/requests/service.svc/" })).toThrow(/TSD_ENDPOINT/);
   });

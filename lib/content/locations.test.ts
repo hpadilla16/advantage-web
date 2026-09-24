@@ -14,7 +14,7 @@ describe("location content", () => {
 
   it("keeps placeholder (sample) entries out of live mode", () => {
     expect(locationContent("MCO", live)).toBeUndefined();
-    expect(counterChargesFor("MCO", live)).toEqual([]);
+    expect(counterChargesFor("MCO", live)).toBeUndefined();
     expect(confirmationPrefixes(live)).toEqual({});
     expect(confirmationPrefixes(mock)).toEqual({ WMC: "MCO", WCU: "CUN" });
   });
@@ -31,7 +31,7 @@ describe("location content", () => {
         tsdCode: "TPL",
       },
     ]);
-    expect(counterChargesFor("ZZZ", mock)).toEqual([]);
+    expect(counterChargesFor("ZZZ", mock)).toBeUndefined();
   });
 
   it("rejects entries that would produce wrong prices", () => {

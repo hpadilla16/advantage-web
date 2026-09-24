@@ -28,7 +28,7 @@ const MIA: TsdPricing = {
 
 describe("buildEstimate", () => {
   it("itemizes TSD's bill and matches its total", () => {
-    const e = buildEstimate({ pricing: MIA, currency: "USD" });
+    const e = buildEstimate({ pricing: MIA, currency: "USD", counterCharges: [] });
     expect(e.total).toBe(17911);
     expect(e.reconciled).toBe(true);
     expect(e.payAt).toBe("pickup");
@@ -47,6 +47,7 @@ describe("buildEstimate", () => {
     // Spec case 7: 55.00 rate, -5.50 discount, 12.25 tax, 10.39 extras, 5.89 surcharge = 78.03
     const e = buildEstimate({
       currency: "USD",
+      counterCharges: [],
       pricing: {
         ...MIA,
         rentalDays: 1,
@@ -64,7 +65,7 @@ describe("buildEstimate", () => {
   });
 
   it("covers a gap in TSD's lines with an explicit 'Other charges' line", () => {
-    const e = buildEstimate({ pricing: { ...MIA, totalCharges: 18011 }, currency: "USD" });
+    const e = buildEstimate({ pricing: { ...MIA, totalCharges: 18011 }, currency: "USD", counterCharges: [] });
     expect(e.reconciled).toBe(false);
     expect(e.lines.at(-1)).toMatchObject({ kind: "adjustment", amount: 100 });
     expect(e.total).toBe(18011);
@@ -88,7 +89,7 @@ describe("buildEstimate", () => {
     ]);
     expect(e.total).toBe(17911 + 10800 + 957);
     expect(e.locationFeesExcludeTax).toBe(true);
-    expect(buildEstimate({ pricing: MIA, currency: "USD" }).locationFeesExcludeTax).toBe(false);
+    expect(buildEstimate({ pricing: MIA, currency: "USD", counterCharges: [] }).locationFeesExcludeTax).toBe(false);
   });
 
   it("never matches by name alone: a similar-looking charge without a TSD code is added", () => {
@@ -116,11 +117,41 @@ describe("buildEstimate", () => {
     const e = buildEstimate({
       pricing: MIA,
       currency: "USD",
+      counterCharges: [],
       optional: [
         { name: "Collision damage waiver", basis: "per-day", amount: 2499 },
         { name: "Child seat", basis: "per-rental", amount: 3000 },
       ],
     });
     expect(e.lines.filter((l) => l.source === "choice").map((l) => l.amount)).toEqual([2499 * 9, 3000]);
+  });
+
+  it("says when the location's counter charges are unknown, not just empty", () => {
+    expect(buildEstimate({ pricing: MIA, currency: "USD", counterCharges: undefined }).locationCharges).toBe("unknown");
+    expect(buildEstimate({ pricing: MIA, currency: "USD", counterCharges: [] }).locationCharges).toBe("known");
+  });
+
+  it("marks the estimate incomplete instead of dropping per-day charges when TSD sends no day count", () => {
+    const e = buildEstimate({
+      pricing: { ...MIA, rentalDays: 0 },
+      currency: "USD",
+      counterCharges: [{ name: "Mexico liability", basis: "per-day", amount: 1200, always: true, tsdCode: null }],
+      optional: [{ name: "CDW", basis: "per-day", amount: 2499 }],
+    });
+    expect(e.complete).toBe(false);
+    expect(buildEstimate({ pricing: MIA, currency: "USD", counterCharges: [] }).complete).toBe(true);
+  });
+
+  it("doesn't count a chosen product twice when TSD already bills it", () => {
+    const e = buildEstimate({
+      pricing: MIA,
+      currency: "USD",
+      counterCharges: [],
+      optional: [
+        { name: "Customer facility charge", basis: "per-day", amount: 460, tsdCode: "CFC" },
+        { name: "Child seat", basis: "per-rental", amount: 3000, tsdCode: "BABY" },
+      ],
+    });
+    expect(e.lines.filter((l) => l.source === "choice").map((l) => l.label)).toEqual(["Child seat"]);
   });
 });

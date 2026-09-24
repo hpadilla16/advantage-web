@@ -44,6 +44,9 @@ export interface TsdClientOptions {
   log?: (e: TsdLogEvent) => void;
 }
 
+/** A failed read is retried only if it failed within this time. */
+const RETRY_WITHIN_MS = 5000;
+
 /** Safe to repeat after a network failure. ADDREZ and REQCAN are not. */
 const READ_ONLY = new Set(["REQLOC", "REQRAT", "REQCLS", "REQEXT", "REQPOL", "REQBIL", "REQREZ", "REQCRD", "REQMSG"]);
 
@@ -107,11 +110,13 @@ export class TsdClient {
         });
         res = parseResponse(await this.opts.transport.send(xml, { messageId, locationId: meta.locationId }));
       } catch (err) {
-        // Retry network failures and 5xx only; a 4xx or a malformed reply won't improve.
+        // Retry fast network failures and 5xx only: a 4xx or malformed reply won't improve,
+        // and retrying after a slow timeout would double the customer's wait.
         const retry =
           err instanceof TsdTransportError &&
           !(err instanceof TsdProtocolError) &&
           (err.status === undefined || err.status >= 500) &&
+          Date.now() - started < RETRY_WITHIN_MS &&
           attempt < attempts;
         this.log({ messageId, locationId: meta.locationId, ms: Date.now() - started, attempt, outcome: "transport_error" });
         if (retry) continue;

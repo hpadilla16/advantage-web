@@ -24,6 +24,8 @@ export interface OptionalCharge {
   name: string;
   basis: "per-day" | "per-rental";
   amount: Cents;
+  /** When TSD bills the same product, its extra code: skipped if already in TSD's bill. */
+  tsdCode?: string;
 }
 
 export type EstimateLineKind =
@@ -56,6 +58,13 @@ export interface Estimate {
   conditional: { name: string; amount: Cents; appliesWhen?: string }[];
   /** True when the location's counter charges are added before tax (tax on them isn't known). */
   locationFeesExcludeTax: boolean;
+  /**
+   * "unknown" when we have no confirmed charge sheet for the location: the total then
+   * covers TSD's bill only, and the page must say counter charges may be added.
+   */
+  locationCharges: "known" | "unknown";
+  /** False when something couldn't be priced (e.g. TSD sent no rental day count). */
+  complete: boolean;
   /** False when TSD's own lines didn't add up to its TotalCharges (an "Other charges" line covers the gap). */
   reconciled: boolean;
   /** Everything is paid at pickup in P1. */
@@ -72,7 +81,8 @@ const norm = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export function buildEstimate(input: {
   pricing: TsdPricing;
   currency: string;
-  counterCharges?: CounterCharge[];
+  /** The location's counter charges; undefined when we have no confirmed sheet for it. */
+  counterCharges: CounterCharge[] | undefined;
   optional?: OptionalCharge[];
 }): Estimate {
   const { pricing: p } = input;
@@ -98,8 +108,14 @@ export function buildEstimate(input: {
   const inTsd = new Set([...p.extras.map((e) => norm(e.code)), ...p.taxes.map((t) => norm(t.description))]);
   const conditional: Estimate["conditional"] = [];
   let locationFees = 0;
+  // A per-day charge can't be priced without TSD's day count: say so rather than drop it.
+  let complete = true;
   for (const c of input.counterCharges ?? []) {
     if (c.tsdCode && inTsd.has(norm(c.tsdCode))) continue;
+    if (c.basis === "per-day" && p.rentalDays <= 0) {
+      complete = false;
+      continue;
+    }
     const amount =
       c.basis === "per-day"
         ? (c.amount ?? 0) * p.rentalDays
@@ -116,6 +132,11 @@ export function buildEstimate(input: {
   }
 
   for (const o of input.optional ?? []) {
+    if (o.tsdCode && inTsd.has(norm(o.tsdCode))) continue;
+    if (o.basis === "per-day" && p.rentalDays <= 0) {
+      complete = false;
+      continue;
+    }
     const amount = o.basis === "per-day" ? o.amount * p.rentalDays : o.amount;
     lines.push({ kind: "optional", label: o.name, amount, source: "choice" });
   }
@@ -127,6 +148,8 @@ export function buildEstimate(input: {
     total: lines.reduce((s, l) => s + l.amount, 0),
     conditional,
     locationFeesExcludeTax: locationFees > 0,
+    locationCharges: input.counterCharges ? "known" : "unknown",
+    complete,
     reconciled,
     payAt: "pickup",
   };

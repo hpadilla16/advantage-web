@@ -65,6 +65,25 @@ describe("retries", () => {
     }
   });
 
+  it("doesn't retry an attempt that failed slowly (would double the wait)", async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      const slow: TsdTransport = {
+        async send() {
+          calls++;
+          vi.advanceTimersByTime(6000);
+          throw new TsdTransportError("timed out");
+        },
+      };
+      const c = new TsdClient({ transport: slow, senderId: "S", tradingPartner: "WEB01", directory: createDirectory({ master }) });
+      await expect(c.listLocations()).rejects.toBeInstanceOf(TsdTransportError);
+      expect(calls).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("never retries a booking (could double-book)", async () => {
     const t = flaky(1);
     const c = new TsdClient({ transport: t, senderId: "S", tradingPartner: "WEB01", directory: createDirectory({ master }) });

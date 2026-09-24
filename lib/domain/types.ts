@@ -164,7 +164,8 @@ export interface RateQuery {
  * date of birth, license, insurance and address data can never pass through. */
 export interface SafeReservation {
   confirmation: string;
-  status: "active" | "cancelled";
+  /** "other": a status we don't recognize (e.g. opened into an agreement). Treated as not changeable online. */
+  status: "active" | "cancelled" | "other";
   noShow: boolean;
   pickup?: LocalDateTime;
   dropoff?: LocalDateTime;

@@ -46,7 +46,7 @@ interface StoredReservation {
   airline: string;
   flight: string;
   extras: string[];
-  status: "ACTIVE" | "CANCELLED";
+  status: "ACTIVE" | "CANCELLED" | "OPEN";
   openedIntoAgreement?: boolean;
 }
 
@@ -142,11 +142,13 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
   const seq: Record<string, number> = {};
   const requests: MockTsd["requests"] = [];
 
-  // Two demo bookings for the manage-booking screens.
-  for (const r of [
+  // Demo bookings for the manage-booking screens: active, already picked up, unknown status.
+  const seeds: { confirmation: string; openedIntoAgreement: boolean; status?: StoredReservation["status"] }[] = [
     { confirmation: "WMC0000001", openedIntoAgreement: false },
     { confirmation: "WMC0000002", openedIntoAgreement: true },
-  ]) {
+    { confirmation: "WMC0000003", openedIntoAgreement: false, status: "OPEN" },
+  ];
+  for (const r of seeds) {
     reservations.set(r.confirmation, {
       confirmation: r.confirmation,
       locationId: "MCO",
@@ -161,7 +163,7 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
       airline: "AA",
       flight: "1234",
       extras: [],
-      status: "ACTIVE",
+      status: r.status ?? "ACTIVE",
       openedIntoAgreement: r.openedIntoAgreement,
     });
   }

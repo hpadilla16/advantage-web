@@ -103,8 +103,14 @@ export function locationContent(id: string, opts: ContentOptions): LocationConte
   return entry && (opts.includeSample || !entry.sample) ? entry : undefined;
 }
 
-export function counterChargesFor(id: string, opts: ContentOptions): CounterCharge[] {
-  return (locationContent(id, opts)?.counterCharges ?? []).map(
+/**
+ * The location's counter charges, or undefined when there is no usable entry for it. An empty
+ * list means "confirmed: no counter charges"; undefined means "we don't know yet".
+ */
+export function counterChargesFor(id: string, opts: ContentOptions): CounterCharge[] | undefined {
+  const entry = locationContent(id, opts);
+  if (!entry) return undefined;
+  return entry.counterCharges.map(
     ({ name, basis, amount, percent, always, appliesWhen, tsdCode }) => ({ name, basis, amount, percent, always, appliesWhen, tsdCode }),
   );
 }

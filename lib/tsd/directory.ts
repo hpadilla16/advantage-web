@@ -38,6 +38,7 @@ export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
   const missGap = opts.missRefreshMs ?? 60 * 1000;
   const now = opts.now ?? Date.now;
   let cache: { at: number; map: Map<string, TsdCustomer> } | undefined;
+  let lastAttempt = Number.NEGATIVE_INFINITY;
   let loading: Promise<Map<string, TsdCustomer>> | undefined;
   // Longest prefix first, so "WFLX" wins over "WFL".
   const prefixes = Object.entries(opts.prefixes ?? {})
@@ -46,6 +47,7 @@ export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
 
   function refresh(): Promise<Map<string, TsdCustomer>> {
     loading ??= (async () => {
+      lastAttempt = now();
       try {
         const list = await opts.loadChain!();
         const map = new Map(list.map((c) => [c.locationId.toUpperCase(), c.customer]));
@@ -79,7 +81,7 @@ export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
       const id = locationId.toUpperCase();
       let found = (await chain()).get(id);
       // A new affiliate may have joined since the last load: refresh once (rate-limited).
-      if (!found && cache && now() - cache.at >= missGap) found = (await refresh()).get(id);
+      if (!found && cache && now() - lastAttempt >= missGap) found = (await refresh()).get(id);
       // Never fall back to the master account: a booking made under the wrong account
       // lands in the wrong affiliate's system.
       if (!found) throw new TsdError("DIRECTORY", "CAR COMPANY NOT AT LOCATION");

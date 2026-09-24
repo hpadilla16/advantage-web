@@ -62,6 +62,8 @@ export type CancelResult =
   | { status: "already-cancelled" }
   /** The car has been picked up; only the location can change it now. */
   | { status: "in-progress" }
+  /** A status we can't change online: the customer should contact the location. */
+  | { status: "contact-location" }
   | Exclude<LookupResult, { status: "found" }>;
 
 /** Cancels only after the same checks as a lookup. */
@@ -73,6 +75,7 @@ export async function cancelReservation(
   const found = await lookupReservation(deps, input, context);
   if (found.status !== "found") return found;
   if (found.reservation.status === "cancelled") return { status: "already-cancelled" };
+  if (found.reservation.status !== "active") return { status: "contact-location" };
   try {
     await deps.client.cancelReservation(found.reservation.confirmation, found.locationId, context);
   } catch (err) {

@@ -75,6 +75,14 @@ describe("cancelReservation", () => {
     expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "already-cancelled" });
   });
 
+  it("fails closed on a status it doesn't recognize", async () => {
+    const d = deps();
+    const r = await lookupReservation(d, { confirmation: "WMC0000003", lastName: "Rivera" });
+    expect(r.status === "found" && r.reservation.status).toBe("other");
+    expect(await cancelReservation(d, { confirmation: "WMC0000003", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    expect(d.mock.requests.some((x) => x.messageId === "REQCAN")).toBe(false);
+  });
+
   it("reports a rental already in progress", async () => {
     expect(await cancelReservation(deps(), { confirmation: "WMC0000002", lastName: "Rivera" })).toEqual({ status: "in-progress" });
   });

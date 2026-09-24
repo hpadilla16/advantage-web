@@ -159,6 +159,14 @@ function mapExtraLine(n: Node): ExtraLine {
   };
 }
 
+/** Known statuses map explicitly; anything else fails closed as "other". */
+function reservationStatus(v: string | undefined): SafeReservation["status"] {
+  const s = (v ?? "").trim().toUpperCase();
+  if (s === "ACTIVE") return "active";
+  if (s.startsWith("CANCEL")) return "cancelled";
+  return "other";
+}
+
 function images(n: Node): string[] {
   return [str(n.ClassImageURL), str(n.ClassImageURL2)].filter(
     (s, i, all): s is string => !!s && all.indexOf(s) === i,
@@ -272,7 +280,7 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
   const channel = [str(p.IATA), str(p.TourOperator)].filter((v) => v && v.toUpperCase() !== "NO");
   const reservation: SafeReservation = {
     confirmation,
-    status: (str(p.ReservationStatus) ?? "").toUpperCase().startsWith("CANCEL") ? "cancelled" : "active",
+    status: reservationStatus(str(p.ReservationStatus)),
     noShow: bool(p.NoShow) ?? false,
     pickup: pickup ? fromTsdDateTime(pickup) : undefined,
     dropoff: dropoff ? fromTsdDateTime(dropoff) : undefined,
