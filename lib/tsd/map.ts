@@ -1,0 +1,308 @@
+import type {
+  AirportPosition,
+  ExtraCategory,
+  ExtraLine,
+  HoursSeason,
+  Location,
+  OptionalService,
+  Policy,
+  SafeReservation,
+  TaxLine,
+  TsdPricing,
+  VehicleClass,
+  VehicleOffer,
+  Weekday,
+} from "@/lib/domain/types";
+import { fromTsdDateTime, parseHours } from "./dates";
+import { asArray, asRecord, bool, cents, int, num, str } from "./xml";
+
+type Node = Record<string, unknown>;
+
+const AIRPORT: Record<string, AirportPosition> = {
+  "0": "none",
+  "1": "in",
+  "2": "on",
+  "3": "off",
+  "4": "north",
+  "5": "south",
+  "6": "east",
+  "7": "west",
+  "8": "city",
+};
+
+const DAYS: [Weekday, string][] = [
+  ["mon", "OpenCloseMon"],
+  ["tue", "OpenCloseTue"],
+  ["wed", "OpenCloseWed"],
+  ["thu", "OpenCloseThu"],
+  ["fri", "OpenCloseFri"],
+  ["sat", "OpenCloseSat"],
+  ["sun", "OpenCloseSun"],
+];
+
+function hoursSeason(n: Node): HoursSeason {
+  const days = {} as HoursSeason["days"];
+  for (const [day, tag] of DAYS) {
+    // A day can appear twice (split shifts); the parser then gives an array.
+    const raw = n[tag];
+    const parts = (Array.isArray(raw) ? raw : [raw]).map(str).filter((s): s is string => !!s);
+    days[day] = parts.flatMap(parseHours);
+  }
+  return { from: str(n.FromDate) ?? "0101", to: str(n.ToDate) ?? "1231", days };
+}
+
+function locationStatus(v: string | undefined): Location["status"] {
+  const s = (v ?? "").toLowerCase();
+  if (s === "0" || s === "inactive") return "inactive";
+  if (s.startsWith("no")) return "no-book";
+  return "active";
+}
+
+export function mapLocation(n: Node): Location {
+  const type = (str(n.RentalLocationType) ?? "").toLowerCase();
+  const lat = num(n.Latitude);
+  const lng = num(n.Longitude);
+  const mandatory = asRecord(n.MandatoryFields);
+  const advance: Record<string, number> = {};
+  for (const c of asArray(n.AdvancedBooking)) {
+    const code = str(c.ClassCode);
+    const hours = int(c.Hours ?? c.ADVBookingHours);
+    if (code && hours !== undefined) advance[code] = hours;
+  }
+  const shuttleMinutes = int(n.ShuttleTime);
+  const shuttleDistance = num(n.ShuttleDistance);
+  return {
+    id: str(n.RentalLocationID) ?? "",
+    name: str(n.RentalLocationName) ?? "",
+    type: type === "1" || type.startsWith("affil") ? "affiliate" : "corporate",
+    status: locationStatus(str(n.RentalLocationStatus)),
+    address: {
+      line1: str(n.AddressLine1),
+      line2: str(n.AddressLine2),
+      city: str(n.AddressCity),
+      state: str(n.AddressState),
+      stateName: str(n.AddressStateName),
+      postalCode: str(n.AddressZipCode),
+      country: str(n.AddressCountry),
+      countryName: str(n.AddressCountryName),
+    },
+    geo: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
+    phone: str(n.PhoneNumber),
+    altPhone: str(n.AltPhoneNumber),
+    email: str(n.RentalLocationEmail),
+    currency: str(n.RentalLocationCurrency) ?? "USD",
+    airport: AIRPORT[str(n.AirportIndicator) ?? "0"] ?? "none",
+    shuttle:
+      shuttleMinutes || shuttleDistance ? { minutes: shuttleMinutes || undefined, distance: shuttleDistance || undefined } : undefined,
+    pickup24h: bool(n.Pickup24Hour) ?? false,
+    dropoff24h: bool(n.Drop24Hour) ?? false,
+    mileageUnit: (str(n.MileageUnit) ?? "").toUpperCase().startsWith("K") || str(n.MileageUnit) === "1" ? "km" : "mi",
+    // Up to four <ConfirmMessage> lines, often empty.
+    confirmMessage:
+      (Array.isArray(n.ConfirmMessage) ? n.ConfirmMessage : [n.ConfirmMessage])
+        .map(str)
+        .filter(Boolean)
+        .join(" ") || undefined,
+    hours: asArray(n.BusinessHours).map(hoursSeason),
+    // A field is required when its element holds a truthy flag, e.g. <EmailAddress>Y</EmailAddress>.
+    requiredFields: Object.entries(mandatory)
+      .filter(([, v]) => bool(v) === true)
+      .map(([k]) => k),
+    advanceBookingHours: advance,
+  };
+}
+
+export function mapPricing(n: unknown): TsdPricing | undefined {
+  const p = asRecord(n);
+  const total = cents(p.TotalCharges);
+  if (total === undefined) return undefined;
+  const taxes: TaxLine[] = [];
+  const taxNode = asRecord(p.Taxes);
+  for (let i = 1; i <= 15; i++) {
+    const amount = cents(taxNode[`Tax${i}Charge`]);
+    if (amount === undefined) continue;
+    const type = str(taxNode[`Tax${i}Type`])?.toLowerCase();
+    taxes.push({
+      description: str(taxNode[`Tax${i}Desc`]) ?? `Tax ${i}`,
+      type: type === "percent" || type === "daily" ? type : undefined,
+      rate: num(taxNode[`Tax${i}Rate`]),
+      taxable: cents(taxNode[`Tax${i}Amount`]),
+      amount,
+    });
+  }
+  // Extras appear directly under <TotalPricing> or inside a <DailyExtras> wrapper.
+  const extras = [...asArray(p.DailyExtra), ...asArray(asRecord(p.DailyExtras).DailyExtra)].map(mapExtraLine);
+  return {
+    rentalDays: int(p.RentalDays) ?? 0,
+    rateCharge: cents(p.RateCharge) ?? 0,
+    ratePlusLate: cents(p.RatePlusLate) ?? cents(p.RateCharge) ?? 0,
+    mileageCharge: cents(p.MileageCharge) ?? 0,
+    lateCharge: cents(p.LateCharge) ?? 0,
+    rateDiscount: cents(p.RateDiscount) ?? 0,
+    surcharge: cents(p.Surcharge) ?? 0,
+    totalTaxes: cents(p.TotalTaxes) ?? taxes.reduce((s, t) => s + t.amount, 0),
+    totalExtras: cents(p.TotalExtras) ?? extras.reduce((s, e) => s + e.amount, 0),
+    totalCharges: total,
+    taxes,
+    extras,
+  };
+}
+
+function mapExtraLine(n: Node): ExtraLine {
+  const type = str(n.ExtraType)?.toLowerCase();
+  return {
+    code: str(n.ExtraCode) ?? "",
+    description: str(n.ExtraDesc) ?? str(n.ExtraCode) ?? "",
+    amount: cents(n.ExtraAmount) ?? 0,
+    autoApplied: bool(n.ExtraAutoApply) ?? false,
+    type: type?.startsWith("per") ? "per-day" : type?.includes("1") || type?.includes("one") ? "one-time" : undefined,
+  };
+}
+
+/** Known statuses map explicitly; anything else fails closed as "other". */
+function reservationStatus(v: string | undefined): SafeReservation["status"] {
+  const s = (v ?? "").trim().toUpperCase();
+  if (s === "ACTIVE") return "active";
+  if (s.startsWith("CANCEL")) return "cancelled";
+  return "other";
+}
+
+function images(n: Node): string[] {
+  return [str(n.ClassImageURL), str(n.ClassImageURL2)].filter(
+    (s, i, all): s is string => !!s && all.indexOf(s) === i,
+  );
+}
+
+export function mapRateProduct(n: Node): VehicleOffer {
+  const prepaid = asRecord(n.Prepaid);
+  const hasPrepaid = Object.keys(prepaid).length > 0;
+  return {
+    rateId: str(n.RateID) ?? "",
+    locationId: str(n.RentalLocationID) ?? "",
+    returnLocationId: str(n.ReturnLocationID),
+    classCode: str(n.ClassCode) ?? "",
+    className: str(n.ClassDesc),
+    model: str(n.ModelDesc),
+    rateCode: str(n.RateCode),
+    ratePlan: str(n.RatePlan),
+    currency: str(n.CurrencyCode) ?? "USD",
+    rateAmount: cents(n.RateAmount),
+    wasRateAmount: cents(n.StrickenRateAmount),
+    minAge: int(n.MinimumAge),
+    maxAge: int(n.MaximumAge) || undefined,
+    passengers: int(n.Passengers),
+    luggage: int(n.Luggage),
+    images: images(n),
+    cardRequired: bool(n.CardRequired) ?? false,
+    freeMiles: int(n.FreeMiles),
+    perMile: cents(n.PerMileAmount),
+    pricing: mapPricing(n.TotalPricing),
+    prepaid: hasPrepaid
+      ? { discount: num(prepaid.PrepaidBaseDiscount) ?? 0, pricing: mapPricing(prepaid.TotalPricing) }
+      : undefined,
+  };
+}
+
+export function mapVehicleClass(n: Node): VehicleClass {
+  return {
+    code: str(n.ClassCode) ?? "",
+    description: str(n.ClassDescription),
+    similar: str(n.SimilarText),
+    passengers: int(n.PassengerCount),
+    luggage: int(n.LuggageCount),
+    mpgCity: int(n.MPGCity) || undefined,
+    mpgHighway: int(n.MPGHighway) || undefined,
+    images: images(n),
+    notes: str(n.ClassNotes),
+    cardRequired: bool(n.CardRequired) ?? false,
+    advanceBookingHours: int(n.ADVBookingHours),
+    showOnWebsite: bool(n.WebsiteDisplay) ?? true,
+  };
+}
+
+function extraCategory(chargeType: string | undefined): ExtraCategory {
+  const t = (chargeType ?? "").toUpperCase();
+  if (t.includes("DAMAGE") || t.includes("CDW") || t.includes("LDW")) return "damage-waiver";
+  if (t.includes("SLI") || t.includes("LIABIL") || t.includes("RLP")) return "liability";
+  if (t.includes("PAI") || t.includes("PEC")) return "personal-accident";
+  if (t.includes("ADDL") || t.includes("ADDITIONAL")) return "additional-driver";
+  if (t.includes("UNDERAGE")) return "underage";
+  return "other";
+}
+
+export function mapOptionalService(n: Node): OptionalService {
+  const calc = (str(n.ExtraCalcType) ?? "").toUpperCase();
+  return {
+    code: str(n.ExtraCode) ?? "",
+    description: str(n.ExtraDesc) ?? "",
+    amount: cents(n.ExtraAmount) ?? 0,
+    calc:
+      calc === "DAILY"
+        ? "daily"
+        : calc === "ONE TIME"
+          ? "one-time"
+          : calc === "PERCENT"
+            ? "percent"
+            : calc === "RATE TIER"
+              ? "rate-tier"
+              : "other",
+    category: extraCategory(str(n.ExtraChargeType)),
+    classes: (str(n.Classes) ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    notes: str(n.ExtraNotes),
+  };
+}
+
+export function mapPolicy(n: Node): Policy | undefined {
+  const text = str(n.PolicyText);
+  if (!text) return undefined;
+  return {
+    language: (str(n.PolicyLanguage) ?? "ENGLISH").toUpperCase(),
+    type: str(n.Description) ?? "",
+    text,
+    from: str(n.StartDate),
+    to: str(n.EndDate),
+  };
+}
+
+/**
+ * RSPREZ → SafeReservation. Built as an allow-list: only the fields named here are read,
+ * so CardNumber, CardExp, RenterDOB, license, insurance, address, phone and PaymentDetail
+ * data never leave this function.
+ */
+export function mapReservation(confirmation: string, p: Node): { reservation: SafeReservation; renterLast?: string } {
+  const vendor = asRecord(p.RentalVendorDetails);
+  const pickup = str(p.PickupDateTime);
+  const dropoff = str(p.ReturnDateTime);
+  const last = str(p.RenterLast);
+  const channel = [str(p.IATA), str(p.TourOperator)].filter((v) => v && v.toUpperCase() !== "NO");
+  const reservation: SafeReservation = {
+    confirmation,
+    status: reservationStatus(str(p.ReservationStatus)),
+    noShow: bool(p.NoShow) ?? false,
+    pickup: pickup ? fromTsdDateTime(pickup) : undefined,
+    dropoff: dropoff ? fromTsdDateTime(dropoff) : undefined,
+    locationId: str(p.RentalLocationID),
+    returnLocationId: str(p.ReturnLocationID),
+    operator: {
+      name: str(vendor.VendorName),
+      phone: str(vendor.PhoneNumber),
+      email: str(vendor.VendorEmailAddress),
+      city: str(vendor.AddressCity),
+      country: str(vendor.AddressCountry),
+    },
+    classCode: str(p.ClassCode),
+    className: str(p.ClassDesc),
+    model: str(p.ModelDesc),
+    images: images(p),
+    renter: { firstName: str(p.RenterFirst), lastInitial: last ? last[0].toUpperCase() : undefined },
+    flight: str(p.Flight) || str(p.Airline) ? { airline: str(p.Airline), number: str(p.Flight) } : undefined,
+    extras: asArray(asRecord(p.DailyExtras).DailyExtra).concat(asArray(p.DailyExtra)).map(mapExtraLine),
+    currency: str(p.CurrencyCode) ?? str(vendor.CurrencyCode),
+    pricing: mapPricing(p.TotalPricing),
+    bookedThroughThirdParty: channel.length > 0,
+  };
+  return { reservation, renterLast: last };
+}
