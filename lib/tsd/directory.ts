@@ -52,9 +52,11 @@ export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
         cache = { at: now(), map };
         return map;
       } catch (err) {
-        // Keep serving the last good list: those credentials are still valid.
+        // Keep serving the last good list: those credentials are still valid. Back off so
+        // an outage doesn't make every request wait on another failing refresh.
         if (cache) {
           opts.onStale?.(err);
+          cache = { at: now() - ttl + missGap, map: cache.map };
           return cache.map;
         }
         throw err;

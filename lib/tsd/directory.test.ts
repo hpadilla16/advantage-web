@@ -53,6 +53,21 @@ describe("credential directory", () => {
     expect(onStale).toHaveBeenCalled();
   });
 
+  it("backs off after a failed refresh instead of retrying on every request", async () => {
+    let t = 0;
+    const loadChain = vi.fn().mockResolvedValueOnce([mco]).mockRejectedValue(new Error("down"));
+    const d = createDirectory({ master, loadChain, ttlMs: 1000, missRefreshMs: 100, now: () => t });
+    await d.forLocation("MCO");
+    t = 5000;
+    await d.forLocation("MCO"); // refresh fails, stale served
+    await d.forLocation("MCO");
+    await d.forLocation("MCO");
+    expect(loadChain).toHaveBeenCalledTimes(2);
+    t = 5200; // past the back-off
+    await d.forLocation("MCO");
+    expect(loadChain).toHaveBeenCalledTimes(3);
+  });
+
   it("fails when the very first load fails, then recovers", async () => {
     const loadChain = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce([mco]);
     const d = createDirectory({ master, loadChain });
