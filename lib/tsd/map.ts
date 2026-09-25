@@ -81,7 +81,7 @@ export function mapLocation(n: Node): Location {
       line1: str(n.AddressLine1),
       line2: str(n.AddressLine2),
       city: str(n.AddressCity),
-      state: str(n.AddressState),
+      state: str(n.AddressState)?.toUpperCase(),
       stateName: str(n.AddressStateName),
       postalCode: str(n.AddressZipCode),
       country: toIso2(str(n.AddressCountry)),

@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
       // Visitors whose browser prefers Spanish land on /es.
       { source: "/", has: [{ type: "header", key: "accept-language", value: "es.*" }], destination: "/es", permanent: false },
       { source: "/", destination: "/en", permanent: false },
+      // No search yet: go to the search form (a page-level redirect would stream as a 200).
+      { source: "/:lang(en|es)/results", missing: [{ type: "query", key: "location" }], destination: "/:lang#search", permanent: false },
     ];
   },
   async rewrites() {

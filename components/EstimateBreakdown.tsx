@@ -73,10 +73,12 @@ export function EstimateBreakdown({
 }
 
 /**
- * Whether "taxes & airport fees included" is honest for this estimate: the location's counter
- * charges are confirmed and everything could be priced. (Tax on location fees is explained
- * inside the breakdown.)
+ * The honest headline under a price:
+ * - "complete": charges confirmed, everything priced, taxes included → "Taxes & airport fees included"
+ * - "plus-tax": all charges included, but tax on the location's counter charges is added at pickup
+ * - "partial": the location's charges aren't confirmed or something couldn't be priced
  */
-export function estimateIsComplete(e: Estimate | undefined): boolean {
-  return !!e && e.locationCharges === "known" && e.complete;
+export function estimateHeadline(e: Estimate): "complete" | "plus-tax" | "partial" {
+  if (e.locationCharges !== "known" || !e.complete) return "partial";
+  return e.locationFeesExcludeTax ? "plus-tax" : "complete";
 }

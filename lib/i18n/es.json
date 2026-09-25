@@ -32,10 +32,10 @@
   "req.title": "Según tus respuestas",
   "req.creditOnly": "Solo tarjeta de crédito, sin débito",
   "req.deposit": "Depósito de hasta {v}",
-  "req.miles": "150 millas gratis por día; después, cargo por milla",
+  "req.miles": "{n} millas gratis por día; después, cargo por milla",
   "req.intl": "Tarjeta de crédito obligatoria al recoger (viajeros internacionales)",
   "card.debitNo": "Sin tarjetas de débito para este auto",
-  "rate.incLocal": "150 millas gratis por día (residentes de Florida)",
+  "rate.incLocal": "{n} millas gratis por día (residentes de Florida)",
   "w.search": "Ver autos",
   "w.manage": "Administrar una reserva",
   "w.apply": "Aplicar",
@@ -406,5 +406,11 @@
   "loc.allLink": "Todas las ubicaciones",
   "loc.moreIn": "Más ubicaciones en {c}",
   "loc.charges": "Cargos de mostrador",
-  "loc.affiliate": "Afiliado de Advantage"
+  "loc.affiliate": "Afiliado de Advantage",
+  "req.noDebit": "Esta ubicación no acepta tarjetas de débito: trae una tarjeta de crédito",
+  "req.minAge": "En esta ubicación la edad mínima es {n} años",
+  "card.inclPlusTax": "Cargos incluidos; el impuesto sobre cargos de mostrador se agrega al recoger",
+  "loc.bring2Credit": "Tarjeta de crédito a nombre del conductor (sin débito)",
+  "loc.localTerms": "Residentes locales: {terms}",
+  "misc.mainNav": "Principal"
 }

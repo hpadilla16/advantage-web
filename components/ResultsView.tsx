@@ -5,8 +5,9 @@ import { classInfo } from "@/lib/fleet/acriss";
 import type { Region } from "@/lib/geo";
 import { createT, formatMoney, type Locale, type Messages } from "@/lib/i18n/format";
 import type { DriverRules, OfferView } from "@/lib/search/results";
-import { EstimateBreakdown, estimateIsComplete } from "./EstimateBreakdown";
+import { EstimateBreakdown, estimateHeadline } from "./EstimateBreakdown";
 import { CarFrame, Icon } from "./icons";
+import { useFocusTrap } from "./useFocusTrap";
 
 type Sort = "priceAsc" | "priceDesc" | "size" | "mpg";
 type Chip = "all" | "economy" | "compact" | "suvs" | "vans" | "special";
@@ -49,6 +50,8 @@ export function ResultsView(p: ResultsProps) {
   const [compare, setCompare] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
   const compareBtn = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, comparing);
 
   const anyGroup = Object.values(groups).some(Boolean);
   const filtered = chip !== "all" || anyGroup || seats7;
@@ -63,9 +66,10 @@ export function ResultsView(p: ResultsProps) {
     });
   }, [p.offers, chip, groups, anyGroup, seats7, sort]);
 
+  // "From" prices are shown in whole units, rounded up so they never undercut the real total.
   const minFor = (pred: (o: OfferView) => boolean) => {
     const totals = p.offers.filter(pred).map(total).filter(Number.isFinite);
-    return totals.length ? Math.min(...totals) : undefined;
+    return totals.length ? Math.ceil(Math.min(...totals) / 100) * 100 : undefined;
   };
   const clearFilters = () => {
     setGroups({});
@@ -74,12 +78,20 @@ export function ResultsView(p: ResultsProps) {
   };
 
   const insuranceKey = p.region === "FL" ? "ins.FL" : p.region === "MX" ? "ins.MX" : p.region === "CR" ? "ins.CR" : "ins.none";
-  const ruleText = (r: DriverRules["notes"][number]) =>
-    r === "florida-local"
-      ? [t("req.creditOnly"), p.rules.deposit ? t("req.deposit", { v: money(p.rules.deposit, true) }) : null, p.rules.milesPerDay ? t("req.miles") : null]
-          .filter(Boolean)
-          .join(" · ")
-      : t("req.intl");
+  const ruleText = (r: DriverRules["notes"][number]) => {
+    if (r === "florida-local") {
+      return [
+        t("req.creditOnly"),
+        p.rules.deposit ? t("req.deposit", { v: money(p.rules.deposit, true) }) : null,
+        p.rules.milesPerDay ? t("req.miles", { n: p.rules.milesPerDay }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    }
+    if (r === "no-debit") return t("req.noDebit");
+    if (r === "min-age") return t("req.minAge", { n: p.rules.locationMinAge ?? 21 });
+    return t("req.intl");
+  };
 
   const groupOption = (g: "cars" | "suvs" | "vans", key: string) => {
     const n = p.offers.filter((o) => o.group === g).length;
@@ -286,13 +298,11 @@ export function ResultsView(p: ResultsProps) {
                       <div className="alt">{t("card.priceByPhone")}</div>
                     )}
                     {e ? (
-                      estimateIsComplete(e) ? (
-                        <div className="incl">{t("card.incl")}</div>
-                      ) : (
-                        <div className="incl" style={{ color: "var(--warn)" }}>
-                          {t("card.inclPartial")}
-                        </div>
-                      )
+                      <div className="incl" style={estimateHeadline(e) === "partial" ? { color: "var(--warn)" } : undefined}>
+                        {t(
+                          { complete: "card.incl", "plus-tax": "card.inclPlusTax", partial: "card.inclPartial" }[estimateHeadline(e)],
+                        )}
+                      </div>
                     ) : null}
                   </div>
                   <div className="actions">
@@ -347,7 +357,7 @@ export function ResultsView(p: ResultsProps) {
                   <div>
                     <h3 className="exp-h">{t("rate.whats")}</h3>
                     <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 8, fontSize: 14 }}>
-                      {[p.rules.milesPerDay ? t("rate.incLocal") : miles, t("rate.inc3")].map((x) => (
+                      {[p.rules.milesPerDay ? t("rate.incLocal", { n: p.rules.milesPerDay }) : miles, t("rate.inc3")].map((x) => (
                         <li key={x}>
                           <Icon.check style={{ width: 16, height: 16, color: "var(--ok)", verticalAlign: -3 }} /> {x}
                         </li>
@@ -398,7 +408,7 @@ export function ResultsView(p: ResultsProps) {
       {comparing ? (
         <div className="modal" onKeyDown={(e) => e.key === "Escape" && closeCompare()}>
           <div className="scrim" onClick={closeCompare} />
-          <div className="card" role="dialog" aria-modal="true" aria-labelledby="cmp-title" style={{ position: "relative", zIndex: 1 }}>
+          <div ref={dialogRef} className="card" role="dialog" aria-modal="true" aria-labelledby="cmp-title" style={{ position: "relative", zIndex: 1 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <h2 id="cmp-title" style={{ fontSize: 22 }}>
                 {t("cmp.title")}

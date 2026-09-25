@@ -32,10 +32,10 @@
   "req.title": "Based on your answers",
   "req.creditOnly": "Credit card only, no debit",
   "req.deposit": "Deposit up to {v}",
-  "req.miles": "150 free miles a day, then a per-mile charge",
+  "req.miles": "{n} free miles a day, then a per-mile charge",
   "req.intl": "Credit card required at pickup (international renters)",
   "card.debitNo": "No debit cards for this car",
-  "rate.incLocal": "150 free miles a day (Florida residents)",
+  "rate.incLocal": "{n} free miles a day (Florida residents)",
   "w.search": "Show cars",
   "w.manage": "Manage a booking",
   "w.apply": "Apply",
@@ -406,5 +406,11 @@
   "loc.allLink": "All locations",
   "loc.moreIn": "More locations in {c}",
   "loc.charges": "Counter charges",
-  "loc.affiliate": "Advantage affiliate"
+  "loc.affiliate": "Advantage affiliate",
+  "req.noDebit": "This location doesn’t accept debit cards: bring a credit card",
+  "req.minAge": "Renters here must be at least {n}",
+  "card.inclPlusTax": "Fees included; tax on counter charges added at pickup",
+  "loc.bring2Credit": "Credit card in the driver’s name (no debit cards)",
+  "loc.localTerms": "Local renters: {terms}",
+  "misc.mainNav": "Main"
 }

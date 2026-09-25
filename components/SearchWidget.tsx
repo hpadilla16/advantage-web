@@ -439,7 +439,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
         <div className="fld">
           <label htmlFor={`${uid}-res`}>{t("w.residence")}</label>
           <select id={`${uid}-res`} value={residence} onChange={(e) => setResidence(e.target.value)}>
-            {RESIDENCE.map((r) => (
+            {[...RESIDENCE, ...((RESIDENCE as readonly string[]).includes(residence) ? [] : [residence])].map((r) => (
               <option key={r} value={r}>
                 {r === "OTHER" ? t("w.otherCountry") : new Intl.DisplayNames([intlLocale(lang)], { type: "region" }).of(r)}
               </option>

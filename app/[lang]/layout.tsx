@@ -62,6 +62,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
             menu: t("misc.menu"),
             home: t("misc.home"),
             language: t("misc.language"),
+            mainNav: t("misc.mainNav"),
           }}
         />
         <main id="main">{children}</main>

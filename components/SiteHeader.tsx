@@ -16,6 +16,7 @@ export interface HeaderText {
   menu: string;
   home: string;
   language: string;
+  mainNav: string;
 }
 
 export function openHelp() {
@@ -68,7 +69,7 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
           {/* eslint-disable-next-line @next/next/no-img-element -- small static logo, no optimization needed */}
           <img src={logo} alt="Advantage Car Rental" width={75} height={24} />
         </Link>
-        <nav className="nav-links" aria-label="Main">
+        <nav className="nav-links" aria-label={text.mainNav}>
           {links.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.match(pathname) ? "page" : undefined}>
               {l.label}

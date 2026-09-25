@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FaqEntry } from "@/lib/i18n";
 import { Icon } from "./icons";
 import { openHelp } from "./SiteHeader";
+import { useFocusTrap } from "./useFocusTrap";
 
 export interface HelpText {
   title: string;
@@ -24,6 +25,8 @@ export function HelpDrawer({ faq, text }: { faq: FaqEntry[]; text: HelpText }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const returnFocus = useRef<Element | null>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  useFocusTrap(drawerRef, open);
 
   useEffect(() => {
     const show = () => {
@@ -57,7 +60,7 @@ export function HelpDrawer({ faq, text }: { faq: FaqEntry[]; text: HelpText }) {
         <span>{text.open}</span>
       </button>
       {open ? <div className="scrim" onClick={close} /> : null}
-      <aside className={`drawer${open ? " open" : ""}`} role="dialog" aria-modal="true" aria-labelledby="help-title" hidden={!open}>
+      <aside ref={drawerRef} className={`drawer${open ? " open" : ""}`} role="dialog" aria-modal="true" aria-labelledby="help-title" hidden={!open}>
         <header>
           <h2 id="help-title">{text.title}</h2>
           <button type="button" className="icon-btn" style={{ color: "var(--ink)", borderColor: "var(--line)" }} aria-label={text.close} onClick={close}>

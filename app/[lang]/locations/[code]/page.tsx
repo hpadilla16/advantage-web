@@ -174,7 +174,16 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
                 ) : null}
                 {content.localRenter ? (
                   <p className="muted" style={{ fontSize: 14, marginTop: 6 }}>
-                    {content.localRenter.description}
+                    {content.localRenter.description}{" "}
+                    {t("loc.localTerms", {
+                      terms: [
+                        content.localRenter.creditOnly ? t("req.creditOnly") : null,
+                        content.localRenter.deposit ? t("req.deposit", { v: money(content.localRenter.deposit) }) : null,
+                        content.localRenter.milesPerDay ? t("req.miles", { n: content.localRenter.milesPerDay }) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · "),
+                    })}
                   </p>
                 ) : null}
                 <h3 style={{ marginTop: 14 }}>{t("loc.cards")}</h3>
@@ -225,7 +234,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
           <h2 id="bring">{t("loc.bring")}</h2>
           <ul style={{ fontSize: 14, paddingLeft: 18, margin: "6px 0 0", display: "grid", gap: 6 }}>
             <li>{t("loc.bring1")}</li>
-            <li>{t("loc.bring2")}</li>
+            <li>{content?.deposit.debitAccepted === "no" ? t("loc.bring2Credit") : t("loc.bring2")}</li>
             <li>{t("loc.bring3")}</li>
           </ul>
           {shownPolicies.length ? (

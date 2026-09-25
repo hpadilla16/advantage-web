@@ -38,9 +38,11 @@ export interface DriverRules {
   /** Free miles per day for Florida locals; undefined = unlimited / not stated. */
   milesPerDay?: number;
   /** Specific rules for this driver, shown at the top of results and on review. */
-  notes: ("florida-local" | "international")[];
+  notes: ("florida-local" | "international" | "no-debit" | "min-age")[];
   /** Youngest age in the driver's band, to flag cars with a higher minimum age. */
   driverMinAge: number;
+  /** The location's own minimum age, when the driver's band is below it. */
+  locationMinAge?: number;
 }
 
 export type ResultsOutcome =
@@ -65,12 +67,20 @@ function driverRules(location: Location, q: SearchQuery, includeSample: boolean)
   const content = locationContent(location.id, { includeSample });
   const local = regionOf(location.address) === "FL" && q.floridaLocal === "1";
   const international = isUsLocation(location.address) && q.residence !== "US";
+  const noDebit = content?.deposit.debitAccepted === "no";
+  const tooYoung = content !== undefined && AGE_FLOOR[q.age] < content.minAge;
+  const notes: DriverRules["notes"] = [];
+  if (local) notes.push("florida-local");
+  if (international) notes.push("international");
+  if (noDebit && !local && !international) notes.push("no-debit");
+  if (tooYoung) notes.push("min-age");
   return {
     deposit: local ? (content?.localRenter?.deposit ?? content?.deposit.credit) : content?.deposit.credit,
-    creditCardOnly: local ? (content?.localRenter?.creditOnly ?? true) : international,
+    creditCardOnly: (local ? (content?.localRenter?.creditOnly ?? true) : international) || noDebit,
     milesPerDay: local ? content?.localRenter?.milesPerDay : undefined,
-    notes: [...(local ? (["florida-local"] as const) : []), ...(international ? (["international"] as const) : [])],
+    notes,
     driverMinAge: AGE_FLOOR[q.age],
+    locationMinAge: tooYoung ? content.minAge : undefined,
   };
 }
 
