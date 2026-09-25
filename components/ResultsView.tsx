@@ -209,7 +209,7 @@ export function ResultsView(p: ResultsProps) {
           return (
             <article className={`vcard${isOpen ? " open" : ""}`} key={o.offerId}>
               <div className="vrow">
-                <CarFrame group={o.group} caption={t("photo")} decorative />
+                <CarFrame group={o.group} photo={o.photo} caption={t(o.photo ? "photo.sample" : "photo")} decorative />
                 <div className="vinfo">
                   <div className="cls">
                     {info.label[p.lang]} · {o.classCode}
