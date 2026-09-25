@@ -85,6 +85,10 @@ function chargesFor(location: Location, q: SearchQuery, lang: Locale, includeSam
   return charges;
 }
 
+function withYoungFee(e: Estimate, feeUnknown: boolean): Estimate {
+  return feeUnknown ? { ...e, complete: false } : e;
+}
+
 export async function searchResults(q: SearchQuery, lang: Locale, context?: RequestContext): Promise<ResultsOutcome> {
   const tsd = getTsd();
   const includeSample = tsd.mode === "mock";
@@ -115,6 +119,10 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
       tsd.classes(q.location).catch(() => []),
     ]);
     const counterCharges = chargesFor(location, q, lang, includeSample);
+    // A 21–24 driver where the location hasn't confirmed its young-driver fee: the counter will
+    // add one, so the estimate can't claim to be complete.
+    const youngFeeUnknown =
+      q.age === "21-24" && !locationContent(location.id, { includeSample })?.youngDriverFeePerDay;
     const byCode = new Map(classes.map((c) => [c.code, c]));
     const offers: OfferView[] = rates.offers.map((o) => {
       const cls = byCode.get(o.classCode);
@@ -133,7 +141,7 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
         minAge: o.minAge,
         freeMiles: o.freeMiles,
         debitAllowed: debitAllowed(o.classCode),
-        estimate: o.pricing ? buildEstimate({ pricing: o.pricing, currency: o.currency, counterCharges }) : undefined,
+        estimate: o.pricing ? withYoungFee(buildEstimate({ pricing: o.pricing, currency: o.currency, counterCharges }), youngFeeUnknown) : undefined,
       };
     });
     return {

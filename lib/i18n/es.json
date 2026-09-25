@@ -124,7 +124,7 @@
   "ins.FL": "Florida exige seguro de responsabilidad civil: trae comprobante del tuyo (con la hoja de declaraciones) o cómpralo en el mostrador.",
   "ins.MX": "México exige por ley seguro de responsabilidad civil. Se cobra al recoger y cubre a terceros, no a este auto.",
   "ins.CR": "Costa Rica exige seguro de responsabilidad civil (INS). Se cobra al recoger.",
-  "ins.none": "Opciones de responsabilidad civil en el siguiente paso.",
+  "ins.none": "Puedes comprar el seguro de responsabilidad civil en el mostrador; trae comprobante si usas el tuyo.",
   "rate.title": "Cómo pagas",
   "rate.later": "Paga al recoger",
   "rate.laterD": "No se cobra nada en línea. Cancela gratis hasta 24 horas antes de recoger.",
@@ -338,7 +338,7 @@
   "est.excludeTax": "El impuesto sobre los cargos de la ubicación no está incluido; lo agrega el mostrador.",
   "est.unknownCharges": "Los cargos de mostrador de esta ubicación aún no están confirmados. Pueden agregarse al recoger.",
   "est.incomplete": "Algunos cargos no se pudieron calcular para estas fechas. El mostrador los confirmará.",
-  "res.reserve": "Llamar al 1-800-777-5500",
+  "res.reserve": "Llama al 1-800-777-5500",
   "res.bookingSoon": "Muy pronto podrás reservar en línea. Llámanos, menciona este auto ({code}) y tus fechas, y el agente confirmará el precio.",
   "res.showing": "Mostrando {n} de {t}",
   "loc.allTitle": "Nuestras ubicaciones",
@@ -405,5 +405,6 @@
   "loc.showCars": "Ver autos aquí",
   "loc.allLink": "Todas las ubicaciones",
   "loc.moreIn": "Más ubicaciones en {c}",
-  "loc.charges": "Cargos de mostrador"
+  "loc.charges": "Cargos de mostrador",
+  "loc.affiliate": "Afiliado de Advantage"
 }

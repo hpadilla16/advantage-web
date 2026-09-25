@@ -410,7 +410,7 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 /* ---- Design review fixes (PR #2) ---- */
 /* Focus: teal on white is too faint; use the darker teal on light surfaces, bright teal on dark ones. */
 :focus-visible{outline-color:var(--teal-text)}
-.nav :focus-visible,.hero :focus-visible,.hero-min :focus-visible,.foot :focus-visible,.affil :focus-visible{outline-color:var(--teal)}
+.nav :focus-visible,.hero :focus-visible,.hero-min :focus-visible,.foot :focus-visible,.affil :focus-visible,.ctray :focus-visible{outline-color:var(--teal)}
 .fld:focus-within{border-color:var(--teal-text)}
 /* Dark mode: the selected chip must stand out from the surface. */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip[aria-pressed="true"]{background:#fff;color:#0B0D13;border-color:#fff}
@@ -443,6 +443,8 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
   body:has(.mbar) .help-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   body:has(.mbar) .ctray{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   body:has(.mbar) main{padding-bottom:80px}
+  /* Phone bar and compare tray together: Help goes above both. */
+  body:has(.mbar):has(.ctray) .help-fab{bottom:calc(148px + env(safe-area-inset-bottom,0px))}
 }
 .foot-h{color:#fff;font:700 13px var(--body);margin:0 0 10px;letter-spacing:.04em}
 .foot .wrap{grid-template-columns:1.4fr 1fr 1fr}

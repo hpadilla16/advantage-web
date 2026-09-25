@@ -42,10 +42,14 @@ describe("ttlCache", () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
-  it("doesn't cache a failed first load", async () => {
+  it("doesn't cache a failed first load, and cools down before retrying it", async () => {
+    let t = 0;
     const load = vi.fn().mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce("ok");
-    const get = ttlCache(load, { ttlMs: 100, now: () => 0 });
+    const get = ttlCache(load, { ttlMs: 100, failCooldownMs: 1000, now: () => t });
     await expect(get("x")).rejects.toThrow("down");
+    await expect(get("x")).rejects.toThrow(/cooling down/);
+    expect(load).toHaveBeenCalledTimes(1);
+    t = 1500;
     expect(await get("x")).toBe("ok");
   });
 });

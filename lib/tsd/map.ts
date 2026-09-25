@@ -293,7 +293,7 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
       phone: str(vendor.PhoneNumber),
       email: str(vendor.VendorEmailAddress),
       city: str(vendor.AddressCity),
-      country: str(vendor.AddressCountry),
+      country: toIso2(str(vendor.AddressCountry)),
     },
     classCode: str(p.ClassCode),
     className: str(p.ClassDesc),

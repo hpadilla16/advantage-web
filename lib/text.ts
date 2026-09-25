@@ -1,3 +1,5 @@
+import { toIso2 } from "@/lib/geo";
+
 /** Acronyms that stay in capitals: taxes and rental products seen in TSD descriptions. */
 const ACRONYMS = new Set([
   "IVA", "ITBIS", "IGV", "GST", "HST", "PST", "QST", "VAT",
@@ -23,18 +25,13 @@ export function sentenceCase(s: string): string {
     .join(" ");
 }
 
-const ISO3_TO_2: Record<string, string> = {
-  USA: "US", MEX: "MX", CRI: "CR", DOM: "DO", JAM: "JM", CYM: "KY", GTM: "GT",
-  CYP: "CY", ROU: "RO", ALB: "AL", CAN: "CA", AUS: "AU", PRI: "PR",
-};
 
 /**
  * A country name in the reader's language from TSD's code ("US" or "USA"); TSD's own name
  * ("UNITED STATES") is only a fallback, in title case.
  */
 export function countryLabel(code: string | undefined, fallback: string | undefined, lang: "en" | "es"): string {
-  const upper = code?.trim().toUpperCase();
-  const iso2 = upper && upper.length === 3 ? ISO3_TO_2[upper] : upper;
+  const iso2 = toIso2(code);
   if (iso2 && /^[A-Z]{2}$/.test(iso2)) {
     try {
       const name = new Intl.DisplayNames([lang === "es" ? "es-MX" : "en-US"], { type: "region" }).of(iso2);

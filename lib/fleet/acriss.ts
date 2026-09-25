@@ -40,6 +40,7 @@ export interface ClassInfo {
  * commercial van, monospace → vans. Pickups (P, Q), motor homes (H) and others → "other".
  */
 function group(type: string): BodyGroup {
+  if (type.length !== 1) return "other";
   if ("BCDWSETN".includes(type)) return "cars";
   if ("FGJ".includes(type)) return "suvs";
   if ("VKM".includes(type)) return "vans";

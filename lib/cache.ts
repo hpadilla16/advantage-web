@@ -42,7 +42,6 @@ export function ttlCache<V>(load: (key: string) => Promise<V>, opts: CacheOption
           opts.onStaleError?.(key, err);
           return e.value;
         }
-        entries.delete(key);
         throw err;
       })
       .finally(() => {
@@ -57,7 +56,11 @@ export function ttlCache<V>(load: (key: string) => Promise<V>, opts: CacheOption
       e = { at: 0, retryAfter: 0 };
       entries.set(key, e);
     }
-    if (e.value === undefined) return e.pending ?? refresh(key, e);
+    if (e.value === undefined) {
+      // Cold start during an outage: don't make every request wait on another failing load.
+      if (!e.pending && now() < e.retryAfter) return Promise.reject(new Error(`cache: ${key} unavailable (cooling down)`));
+      return e.pending ?? refresh(key, e);
+    }
     const stale = now() - e.at >= opts.ttlMs;
     if (stale && now() >= e.retryAfter && !e.pending) void refresh(key, e).catch(() => {});
     return Promise.resolve(e.value);

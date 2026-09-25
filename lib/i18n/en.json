@@ -124,7 +124,7 @@
   "ins.FL": "Florida requires liability coverage: bring proof of your own (with the declarations page) or buy it at the counter.",
   "ins.MX": "Mexico requires third-party liability insurance by law. It’s charged at pickup and covers others, not this car.",
   "ins.CR": "Costa Rica requires liability insurance (INS). It’s charged at pickup.",
-  "ins.none": "Liability coverage options in the next step.",
+  "ins.none": "Liability coverage is available at the counter; bring proof if you use your own insurance.",
   "rate.title": "How you pay",
   "rate.later": "Pay at pickup",
   "rate.laterD": "Nothing is charged online. Cancel free up to 24 hours before pickup.",
@@ -405,5 +405,6 @@
   "loc.showCars": "Show cars here",
   "loc.allLink": "All locations",
   "loc.moreIn": "More locations in {c}",
-  "loc.charges": "Counter charges"
+  "loc.charges": "Counter charges",
+  "loc.affiliate": "Advantage affiliate"
 }

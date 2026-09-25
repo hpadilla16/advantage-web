@@ -73,7 +73,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
               {t("loc.today")}: {hoursLine(l, today, lang)}
             </span>
             <span>
-              {t("loc.operated")}: {content?.operator ?? (l.type === "affiliate" ? "Advantage affiliate" : "Advantage Rent A Car")}
+              {t("loc.operated")}: {content?.operator ?? (l.type === "affiliate" ? t("loc.affiliate") : "Advantage Rent A Car")}
             </span>
           </div>
           <div className="hero-actions">
