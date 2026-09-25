@@ -14,9 +14,12 @@ function inSeason(s: HoursSeason, mmdd: string): boolean {
   return s.from <= s.to ? mmdd >= s.from && mmdd <= s.to : mmdd >= s.from || mmdd <= s.to;
 }
 
-/** Opening intervals on a date ("YYYY-MM-DD"). No hours data → treated as unknown (empty). */
+/** True when TSD sent no business hours: we can't know, so we don't block any time. */
+export const hoursUnknown = (src: HoursSource): boolean => !src.allDay && src.hours.length === 0;
+
+/** Opening intervals on a date ("YYYY-MM-DD"). Unknown hours allow the whole day. */
 export function intervalsOn(src: HoursSource, date: string): Interval[] {
-  if (src.allDay) return [{ open: 0, close: 24 * 60 - 1 }];
+  if (src.allDay || src.hours.length === 0) return [{ open: 0, close: 24 * 60 - 1 }];
   const [y, m, d] = date.split("-").map(Number);
   const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
   const mmdd = date.slice(5, 7) + date.slice(8, 10);

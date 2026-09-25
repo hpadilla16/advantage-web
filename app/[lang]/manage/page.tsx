@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { isLocale, translator } from "@/lib/i18n";
 
-export const metadata: Metadata = { title: "Manage booking" };
+export async function generateMetadata({ params }: PageProps<"/[lang]/manage">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: translator(isLocale(lang) ? lang : "en")("title.manage") };
+}
 
 /**
  * Placeholder until the manage-booking release (lookup, change, cancel), which ships with

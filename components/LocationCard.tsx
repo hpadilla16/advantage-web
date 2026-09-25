@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Location } from "@/lib/domain/types";
-import { intervalsOn } from "@/lib/hours";
+import { hoursUnknown, intervalsOn } from "@/lib/hours";
 import { formatTime, translator, type Locale } from "@/lib/i18n";
 import { countryLabel } from "@/lib/text";
 import { Icon } from "./icons";
@@ -14,6 +14,7 @@ export function pickupLine(l: Location, t: ReturnType<typeof translator>): strin
 export function hoursLine(l: Location, date: string, lang: Locale): string {
   const t = translator(lang);
   if (l.pickup24h) return t("loc.24h");
+  if (hoursUnknown({ hours: l.hours })) return t("loc.hoursUnknown");
   const iv = intervalsOn({ hours: l.hours }, date);
   return iv.length ? iv.map((i) => `${formatTime(i.open, lang)} – ${formatTime(i.close, lang)}`).join(", ") : t("loc.closed");
 }

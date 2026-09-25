@@ -1,18 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { intervalsOn, nearestSlot, timeSlots } from "@/lib/hours";
-import { formatDate, formatTime, translator, type Locale } from "@/lib/i18n";
-import { searchToParams } from "@/lib/search/query";
-import { isFlorida, type SearchDefaults, type WidgetLocation } from "@/lib/search/widget";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { isFlorida, nowIn } from "@/lib/geo";
+import { hoursUnknown, intervalsOn, nearestSlot, timeSlots } from "@/lib/hours";
+import { createT, formatDate, formatTime, intlLocale, type Locale, type Messages } from "@/lib/i18n/format";
+import { searchToParams, type SearchDefaults } from "@/lib/search/params";
+import type { WidgetLocation } from "@/lib/search/widget";
 import { Icon } from "./icons";
 
 interface Props {
   lang: Locale;
+  /** Texts for this component (WIDGET_MESSAGES), sliced on the server. */
+  messages: Messages;
   locations: WidgetLocation[];
   defaults: SearchDefaults;
-  /** YYYY-MM-DD at the time of rendering; earlier days can't be picked. */
+  /** Server's date (Orlando) for the first render; the calendar uses each location's own "today". */
   today: string;
 }
 
@@ -26,10 +29,24 @@ function monthGrid(year: number, month: number) {
   return cells;
 }
 
-export function SearchWidget({ lang, locations, defaults, today }: Props) {
-  const t = translator(lang);
+const toMinutes = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+
+type Clock = { date: string; minutes: number };
+
+/** Opening-hours slots on a date; on the location's "today", only times far enough ahead. */
+function slotsFor(l: WidgetLocation | undefined, date: string, dropoff: boolean, clock?: Clock): string[] {
+  if (!l) return [];
+  const all = timeSlots(intervalsOn({ hours: l.hours, allDay: dropoff ? l.dropoff24h : l.pickup24h }, date));
+  if (!clock || date !== clock.date) return all;
+  const earliest = clock.minutes + (dropoff ? 0 : l.leadMinutes);
+  return all.filter((s) => toMinutes(s) >= earliest);
+}
+
+export function SearchWidget({ lang, messages, locations, defaults, today }: Props) {
+  const t = createT(messages);
   const router = useRouter();
   const uid = useId();
+  const [pending, startTransition] = useTransition();
   const byId = useMemo(() => new Map(locations.map((l) => [l.id, l])), [locations]);
 
   const [locId, setLocId] = useState(defaults.location);
@@ -42,17 +59,26 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
   const [floridaLocal, setFloridaLocal] = useState(defaults.floridaLocal === "1");
   const [code, setCode] = useState(defaults.discountCode ?? "");
   const [showCode, setShowCode] = useState(!!defaults.discountCode);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ field: "location" | "dates"; text: string } | null>(null);
 
   const loc = byId.get(locId);
   const ret = returnElse ? byId.get(retId) : loc;
   const label = (l?: WidgetLocation) => (l ? `${l.id} · ${l.name}` : "");
+
+  // The times actually used: the customer's choice moved to the nearest open time (a location
+  // change can make the previous time invalid). Derived, not stored, so it can't drift.
+  const pickupSlots = slotsFor(loc, pickup.date, false);
+  const dropoffSlots = slotsFor(ret, dropoff.date, true);
+  const pickupTime = nearestSlot(pickupSlots, pickup.time) ?? pickup.time;
+  const dropoffTime = nearestSlot(dropoffSlots, dropoff.time) ?? dropoff.time;
+  const closedDay = (!!loc && pickupSlots.length === 0) || (!!ret && dropoffSlots.length === 0);
 
   // ---- location combobox ------------------------------------------------------------
   const [query, setQuery] = useState(label(loc));
   const [taOpen, setTaOpen] = useState(false);
   const [active, setActive] = useState(0);
   const listId = `${uid}-list`;
+  const errId = `${uid}-err`;
   const matches = useMemo(() => {
     const q = query.includes(" · ") ? "" : query.trim().toLowerCase();
     return locations.filter(
@@ -82,18 +108,10 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
     setError(null);
   }
 
-  // The times actually used: the customer's choice, moved to the nearest time the chosen
-  // locations are open (a location change can make the previous time invalid).
-  const pickupTime = loc
-    ? (nearestSlot(timeSlots(intervalsOn({ hours: loc.hours, allDay: loc.pickup24h }, pickup.date)), pickup.time) ?? pickup.time)
-    : pickup.time;
-  const dropoffTime = ret
-    ? (nearestSlot(timeSlots(intervalsOn({ hours: ret.hours, allDay: ret.dropoff24h }, dropoff.date)), dropoff.time) ?? dropoff.time)
-    : dropoff.time;
-
   // ---- date range popover -----------------------------------------------------------
   const [dpOpen, setDpOpen] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [clock, setClock] = useState<Clock | null>(null);
   const [draft, setDraft] = useState<{ start: string; end: string | null }>({ start: pickup.date, end: dropoff.date });
   const [draftTimes, setDraftTimes] = useState({ pickup: pickup.time, dropoff: dropoff.time });
   const dpRef = useRef<HTMLDivElement>(null);
@@ -102,7 +120,7 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
   useEffect(() => {
     if (!dpOpen) return;
     const onDown = (e: MouseEvent) => {
-      if (dpRef.current && !dpRef.current.contains(e.target as Node) && e.target !== dateBtnRef.current) setDpOpen(false);
+      if (dpRef.current && !dpRef.current.contains(e.target as Node) && !dateBtnRef.current?.contains(e.target as Node)) setDpOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -119,6 +137,8 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
   }, [dpOpen]);
 
   function openDates() {
+    // "Today" and "now" at the pickup location, read when the calendar opens (client only).
+    setClock(loc ? nowIn(loc.timeZone) : { date: today, minutes: 0 });
     setDraft({ start: pickup.date, end: dropoff.date });
     setDraftTimes({ pickup: pickupTime, dropoff: dropoffTime });
     setOffset(0);
@@ -131,13 +151,15 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
     else setDraft({ start: draft.start, end: d });
   }
 
-  const pickupSlots = loc ? timeSlots(intervalsOn({ hours: loc.hours, allDay: loc.pickup24h }, draft.start)) : [];
-  const returnSlots = ret && draft.end ? timeSlots(intervalsOn({ hours: ret.hours, allDay: ret.dropoff24h }, draft.end)) : [];
+  const minDate = clock?.date ?? today;
+  const draftPickupSlots = slotsFor(loc, draft.start, false, clock ?? undefined);
+  const draftReturnSlots = draft.end ? slotsFor(ret, draft.end, true) : [];
 
   function applyDates() {
     if (!draft.end) return;
-    setPickup({ date: draft.start, time: nearestSlot(pickupSlots, draftTimes.pickup) ?? draftTimes.pickup });
-    setDropoff({ date: draft.end, time: nearestSlot(returnSlots, draftTimes.dropoff) ?? draftTimes.dropoff });
+    setPickup({ date: draft.start, time: nearestSlot(draftPickupSlots, draftTimes.pickup) ?? draftTimes.pickup });
+    setDropoff({ date: draft.end, time: nearestSlot(draftReturnSlots, draftTimes.dropoff) ?? draftTimes.dropoff });
+    setError(null);
     setDpOpen(false);
     dateBtnRef.current?.focus();
   }
@@ -147,23 +169,20 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
     const d = new Date(Date.UTC(by, bm - 1 + offset + k, 1));
     return { y: d.getUTCFullYear(), m: d.getUTCMonth() };
   });
-  const monthName = (y: number, m: number) =>
-    new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(
-      new Date(Date.UTC(y, m, 1)),
-    );
-  const dow = [...Array(7)].map((_, i) =>
-    new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", { weekday: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 1, i + 1))),
-  );
-  const dayLabel = (d: string) =>
-    new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(
-      new Date(`${d}T00:00:00Z`),
-    );
+  const [minY, minM] = minDate.split("-").map(Number);
+  const canGoBack = months[0].y * 12 + months[0].m > minY * 12 + (minM - 1);
+  const fmt = (o: Intl.DateTimeFormatOptions, d: Date) => new Intl.DateTimeFormat(intlLocale(lang), { ...o, timeZone: "UTC" }).format(d);
+  const dow = [...Array(7)].map((_, i) => fmt({ weekday: "narrow" }, new Date(Date.UTC(2026, 1, i + 1))));
 
   // ---- submit -------------------------------------------------------------------------
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!loc) {
-      setError(t("w.required"));
+      setError({ field: "location", text: t("w.required") });
+      return;
+    }
+    if (closedDay) {
+      setError({ field: "dates", text: t("w.closedDay") });
       return;
     }
     const params = searchToParams({
@@ -178,13 +197,14 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
       floridaLocal: isFlorida(loc) && floridaLocal ? "1" : "0",
       discountCode: code.trim() || undefined,
     });
-    router.push(`/${lang}/results?${params}`);
+    startTransition(() => router.push(`/${lang}/results?${params}`));
   }
 
   const florida = isFlorida(loc);
+  const hint = error?.text ?? (closedDay ? t("w.closedDay") : age === "21-24" ? t("w.young") : "");
 
   return (
-    <form className="wform" onSubmit={submit} noValidate>
+    <form className="wform" onSubmit={submit} noValidate aria-busy={pending}>
       <div className="wgrid">
         <div className="fld">
           <label htmlFor={`${uid}-loc`}>{t("w.pickup")}</label>
@@ -195,6 +215,8 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={taOpen && preview ? `${uid}-o-${preview.id}` : undefined}
+            aria-invalid={error?.field === "location" || undefined}
+            aria-describedby={error?.field === "location" ? errId : undefined}
             autoComplete="off"
             placeholder={t("w.searchPh")}
             value={query}
@@ -235,9 +257,7 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
                 {matches.length === 0 ? <p className="muted" style={{ padding: 14 }}>{t("w.nores")}</p> : null}
                 {groups.map(([country, items]) => (
                   <div key={country} role="group" aria-label={country}>
-                    <div className="ta-group">
-                      {country} · {t("grp.airports")}
-                    </div>
+                    <div className="ta-group">{country}</div>
                     {items.map(({ l, i }) => (
                       <div
                         key={l.id}
@@ -273,7 +293,7 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
                       {preview.airport === "in" ? <Icon.pin /> : <Icon.bus />}
                       {preview.airport === "in" ? t("loc.metaTerminal") : t("loc.metaShuttle")}
                     </span>
-                    <HoursLabel lang={lang} loc={preview} date={pickup.date} />
+                    <HoursLabel lang={lang} t={t} loc={preview} date={pickup.date} />
                   </div>
                 </div>
               ) : null}
@@ -292,9 +312,10 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
             aria-labelledby={`${uid}-dl ${uid}-dv`}
             aria-haspopup="dialog"
             aria-expanded={dpOpen}
+            aria-describedby={closedDay ? errId : undefined}
             onClick={() => (dpOpen ? setDpOpen(false) : openDates())}
           >
-            <span id={`${uid}-dv`}>
+            <span id={`${uid}-dv`} suppressHydrationWarning>
               {formatDate(pickup.date, lang)} · {formatTime(pickupTime, lang)} → {formatDate(dropoff.date, lang)} ·{" "}
               {formatTime(dropoffTime, lang)}
             </span>
@@ -307,7 +328,7 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
                   className="icon-btn"
                   style={{ color: "var(--ink)", borderColor: "var(--line)" }}
                   aria-label={t("w.prevMonth")}
-                  disabled={offset <= 0 && months[0].y * 12 + months[0].m <= Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 1}
+                  disabled={!canGoBack}
                   onClick={() => setOffset((o) => o - 1)}
                 >
                   ‹
@@ -328,7 +349,7 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
               <div className="dp-months">
                 {months.map(({ y, m }) => (
                   <div className="dp-m" key={`${y}-${m}`}>
-                    <h5>{monthName(y, m)}</h5>
+                    <h5>{fmt({ month: "long", year: "numeric" }, new Date(Date.UTC(y, m, 1)))}</h5>
                     <div className="dp-g">
                       {dow.map((d, i) => (
                         <span className="dow" key={i} aria-hidden="true">
@@ -340,10 +361,10 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
                           <button
                             key={d}
                             type="button"
-                            disabled={d < today}
+                            disabled={d < minDate}
                             className={d === draft.start || d === draft.end ? "sel" : draft.end && d > draft.start && d < draft.end ? "inr" : ""}
                             aria-pressed={d === draft.start || d === draft.end}
-                            aria-label={dayLabel(d)}
+                            aria-label={fmt({ weekday: "long", month: "long", day: "numeric" }, new Date(`${d}T00:00:00Z`))}
                             onClick={() => pickDay(d)}
                           >
                             {Number(d.slice(8))}
@@ -361,11 +382,11 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
                   <label htmlFor={`${uid}-pt`}>{t("w.pickTime")}</label>
                   <select
                     id={`${uid}-pt`}
-                    value={nearestSlot(pickupSlots, draftTimes.pickup) ?? ""}
+                    value={nearestSlot(draftPickupSlots, draftTimes.pickup) ?? ""}
                     onChange={(e) => setDraftTimes((x) => ({ ...x, pickup: e.target.value }))}
                   >
-                    {pickupSlots.length === 0 ? <option value="">{t("loc.closed")}</option> : null}
-                    {pickupSlots.map((s) => (
+                    {draftPickupSlots.length === 0 ? <option value="">{t("loc.closed")}</option> : null}
+                    {draftPickupSlots.map((s) => (
                       <option key={s} value={s}>
                         {formatTime(s, lang)}
                       </option>
@@ -376,12 +397,12 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
                   <label htmlFor={`${uid}-rt`}>{t("w.retTime")}</label>
                   <select
                     id={`${uid}-rt`}
-                    value={nearestSlot(returnSlots, draftTimes.dropoff) ?? ""}
+                    value={nearestSlot(draftReturnSlots, draftTimes.dropoff) ?? ""}
                     disabled={!draft.end}
                     onChange={(e) => setDraftTimes((x) => ({ ...x, dropoff: e.target.value }))}
                   >
-                    {returnSlots.length === 0 ? <option value="">{draft.end ? t("loc.closed") : "—"}</option> : null}
-                    {returnSlots.map((s) => (
+                    {draftReturnSlots.length === 0 ? <option value="">{draft.end ? t("loc.closed") : "—"}</option> : null}
+                    {draftReturnSlots.map((s) => (
                       <option key={s} value={s}>
                         {formatTime(s, lang)}
                       </option>
@@ -391,7 +412,7 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={!draft.end || !pickupSlots.length || !returnSlots.length}
+                  disabled={!draft.end || !draftPickupSlots.length || !draftReturnSlots.length}
                   onClick={applyDates}
                 >
                   {t("w.apply")}
@@ -399,7 +420,7 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
               </div>
               {loc ? (
                 <p className="dp-note">
-                  <HoursLabel lang={lang} loc={loc} date={draft.start} prefix={`${loc.id}: `} />
+                  <HoursLabel lang={lang} t={t} loc={loc} date={draft.start} prefix={`${loc.id}: `} />
                 </p>
               ) : null}
             </div>
@@ -420,19 +441,15 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
           <select id={`${uid}-res`} value={residence} onChange={(e) => setResidence(e.target.value)}>
             {RESIDENCE.map((r) => (
               <option key={r} value={r}>
-                {r === "OTHER"
-                  ? lang === "es"
-                    ? "Otro"
-                    : "Other"
-                  : new Intl.DisplayNames([lang === "es" ? "es-MX" : "en-US"], { type: "region" }).of(r)}
+                {r === "OTHER" ? t("w.otherCountry") : new Intl.DisplayNames([intlLocale(lang)], { type: "region" }).of(r)}
               </option>
             ))}
           </select>
         </div>
 
         <div className="wbtn-cell">
-          <button className="btn btn-primary wbtn" type="submit" style={{ width: "100%" }}>
-            {t("w.search")}
+          <button className="btn btn-primary wbtn" type="submit" style={{ width: "100%" }} disabled={pending} aria-busy={pending}>
+            {pending ? t("res.finding") : t("w.search")}
           </button>
         </div>
       </div>
@@ -484,8 +501,13 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
           </button>
         ) : null}
         <span className="spacer" />
-        <span className="muted" style={{ fontSize: 13 }} aria-live="polite">
-          {error ?? (age === "21-24" ? t("w.young") : "")}
+        <span
+          id={errId}
+          style={{ fontSize: 13, color: error || closedDay ? "var(--warn)" : "var(--muted)" }}
+          role={error ? "alert" : undefined}
+          aria-live="polite"
+        >
+          {hint}
         </span>
         <a className="btn-link" href={`/${lang}/manage`}>
           {t("w.manage")}
@@ -495,9 +517,21 @@ export function SearchWidget({ lang, locations, defaults, today }: Props) {
   );
 }
 
-function HoursLabel({ lang, loc, date, prefix = "" }: { lang: Locale; loc: WidgetLocation; date: string; prefix?: string }) {
-  const t = translator(lang);
+function HoursLabel({
+  lang,
+  t,
+  loc,
+  date,
+  prefix = "",
+}: {
+  lang: Locale;
+  t: ReturnType<typeof createT>;
+  loc: WidgetLocation;
+  date: string;
+  prefix?: string;
+}) {
   if (loc.pickup24h) return <span>{prefix + t("loc.24h")}</span>;
+  if (hoursUnknown({ hours: loc.hours })) return <span>{prefix + t("loc.hoursUnknown")}</span>;
   const iv = intervalsOn({ hours: loc.hours }, date);
   const text = iv.length ? iv.map((i) => `${formatTime(i.open, lang)} – ${formatTime(i.close, lang)}`).join(", ") : t("loc.closed");
   return (

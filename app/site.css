@@ -406,3 +406,49 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 .est-note.warn{color:var(--warn)}
 .bl.maybe{color:var(--muted);font-style:italic}
 .err-panel{max-width:640px}
+
+/* ---- Design review fixes (PR #2) ---- */
+/* Focus: teal on white is too faint; use the darker teal on light surfaces, bright teal on dark ones. */
+:focus-visible{outline-color:var(--teal-text)}
+.nav :focus-visible,.hero :focus-visible,.hero-min :focus-visible,.foot :focus-visible,.affil :focus-visible{outline-color:var(--teal)}
+.fld:focus-within{border-color:var(--teal-text)}
+/* Dark mode: the selected chip must stand out from the surface. */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip[aria-pressed="true"]{background:#fff;color:#0B0D13;border-color:#fff}
+  :root:not([data-theme="light"]) .vcard.open{border-color:var(--teal-text)}}
+:root[data-theme="dark"] .chip[aria-pressed="true"]{background:#fff;color:#0B0D13;border-color:#fff}
+:root[data-theme="dark"] .vcard.open{border-color:var(--teal-text)}
+.stack .panel{margin-bottom:0}
+.banner.sample{background:var(--surface-3)}
+.err-reason{font-size:16px;margin:6px 0 14px}
+.est-sub{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.badge.warn svg{color:inherit}
+.hours tr.today td{font-weight:800;color:var(--teal-text)}
+@media (max-width:760px){
+  /* The price row stacks instead of clipping "Compare". */
+  .vprice{flex-direction:column;align-items:stretch}
+  .vprice .actions{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;width:100%}
+  /* Trip summary: one line, not sticky, on phones. */
+  .sumbar{position:static}
+  .sumbar .trip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  /* Touch targets of at least 44px. */
+  .btn-link,.cmp,.chip,.seg2 button,.seg button{min-height:44px;display:inline-flex;align-items:center}
+  /* Keep Help clear of the compare tray. */
+  body:has(.ctray) .help-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
+.res-title{font-size:20px;font-weight:800;margin-right:auto}
+.vinfo .vname{font-size:19px;font-weight:800;margin:0}
+.vinfo .vname small{font:500 13px var(--body);color:var(--muted);margin-left:4px}
+.exp-h{font-size:14px;margin-bottom:10px}
+@media (max-width:760px){
+  body:has(.mbar) .help-fab{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body:has(.mbar) .ctray{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  body:has(.mbar) main{padding-bottom:80px}
+}
+.foot-h{color:#fff;font:700 13px var(--body);margin:0 0 10px;letter-spacing:.04em}
+.foot .wrap{grid-template-columns:1.4fr 1fr 1fr}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:760px){.two-col{grid-template-columns:1fr}.foot .wrap{grid-template-columns:1fr 1fr}}
+.panel-h1{font-size:22px;font-weight:800;margin-bottom:6px}
+.tile-h{font-size:18px;margin:10px 0 6px}
+.sumbar .trip{margin:0}

@@ -7,6 +7,9 @@ describe("ACRISS codes", () => {
     expect(classInfo("CFAR")).toMatchObject({ group: "suvs", label: { en: "Compact SUV", es: "SUV compacto" } });
     expect(classInfo("MVAR")).toMatchObject({ group: "vans", label: { en: "Minivan" } });
     expect(classInfo("xxar").code).toBe("XXAR");
+    expect(classInfo("STAR").group).toBe("cars"); // convertible
+    expect(classInfo("PPAR").group).toBe("other"); // pickup
+    expect(classInfo("FHAR").group).toBe("other"); // motor home
   });
 
   it("applies Advantage's debit rule: Economy–Full-size cars and up to Intermediate SUVs", () => {

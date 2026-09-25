@@ -34,10 +34,15 @@ export interface ClassInfo {
   label: { en: string; es: string };
 }
 
+/**
+ * 2nd letter (ACRISS car type): B/C/D 2-5 door, W wagon, S sport, E coupe, T convertible,
+ * N roadster → cars; F/G/J SUV, crossover, open-air all-terrain → SUVs; V/K/M passenger van,
+ * commercial van, monospace → vans. Pickups (P, Q), motor homes (H) and others → "other".
+ */
 function group(type: string): BodyGroup {
-  if ("BCDWSEH".includes(type)) return "cars";
+  if ("BCDWSETN".includes(type)) return "cars";
   if ("FGJ".includes(type)) return "suvs";
-  if ("VKP".includes(type)) return "vans";
+  if ("VKM".includes(type)) return "vans";
   return "other";
 }
 

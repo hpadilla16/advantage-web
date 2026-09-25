@@ -1,28 +1,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LocationCard } from "@/components/LocationCard";
-import type { Location } from "@/lib/domain/types";
 import { isLocale, translator } from "@/lib/i18n";
+import { activeLocations } from "@/lib/search/locations";
 import { todayInOrlando } from "@/lib/search/widget";
 import { countryLabel } from "@/lib/text";
-import { getTsd } from "@/lib/tsd";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = { title: "Locations" };
+export async function generateMetadata({ params }: PageProps<"/[lang]/locations">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: translator(isLocale(lang) ? lang : "en")("title.locations") };
+}
 
 export default async function Locations({ params }: PageProps<"/[lang]/locations">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
   const today = todayInOrlando();
-  let locations: Location[] = [];
-  try {
-    locations = (await getTsd().locations()).filter((l) => l.status === "active");
-  } catch {
-    /* empty list with the help line below */
-  }
-  const byCountry = new Map<string, Location[]>();
+  const locations = await activeLocations();
+  const byCountry = new Map<string, typeof locations>();
   for (const l of locations) {
     const k = countryLabel(l.address.country, l.address.countryName, lang);
     byCountry.set(k, [...(byCountry.get(k) ?? []), l]);

@@ -2,26 +2,17 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { LocationCard } from "@/components/LocationCard";
 import { SearchWidget } from "@/components/SearchWidget";
-import type { Location } from "@/lib/domain/types";
-import { isLocale, translator } from "@/lib/i18n";
+import { isLocale, messagesFor, translator } from "@/lib/i18n";
+import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
+import { activeLocations, defaultLocationId } from "@/lib/search/locations";
 import { defaultSearch, todayInOrlando, toWidgetLocation } from "@/lib/search/widget";
-import { getTsd } from "@/lib/tsd";
-
-// Rendered per request: locations come from TSD and "today" moves.
-export const dynamic = "force-dynamic";
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
+  const locations = await activeLocations();
   const today = todayInOrlando();
-  let locations: Location[] = [];
-  try {
-    locations = (await getTsd().locations()).filter((l) => l.status === "active");
-  } catch {
-    // The page still renders; the widget shows no locations and help is one tap away.
-  }
-  const first = locations.find((l) => l.id === "MCO") ?? locations[0];
 
   return (
     <>
@@ -35,9 +26,10 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <div className="widget">
             <SearchWidget
               lang={lang}
+              messages={messagesFor(lang, WIDGET_MESSAGES)}
               today={today}
               locations={locations.map((l) => toWidgetLocation(l, lang))}
-              defaults={defaultSearch(today, first?.id ?? "")}
+              defaults={defaultSearch(today, defaultLocationId(locations))}
             />
           </div>
           <div className="reassure">
@@ -51,13 +43,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="sec">
         <div className="wrap grid3">
           {[
-            { icon: <Icon.lock />, title: t("why.1t"), body: t("why.1d") },
+            { icon: <Icon.check />, title: t("why.1t"), body: t("why.1d") },
             { icon: <Icon.refresh />, title: t("why.2t"), body: t("why.2d") },
-            { icon: <Icon.gear />, title: t("why.3t"), body: t("why.3d") },
+            { icon: <Icon.help />, title: t("why.3t"), body: t("why.3d") },
           ].map((w) => (
             <div className="tile" key={w.title}>
               <div className="ic">{w.icon}</div>
-              <h3>{w.title}</h3>
+              <h2 className="tile-h">{w.title}</h2>
               <p>{w.body}</p>
             </div>
           ))}
@@ -81,19 +73,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             </div>
           </div>
         </section>
-      ) : null}
-
-      <section className="affil">
-        <div className="wrap">
-          <div>
-            <h2>{t("affil.t")}</h2>
-            <p>{t("affil.d")}</p>
+      ) : (
+        <section className="sec" style={{ paddingTop: 0 }}>
+          <div className="wrap">
+            <p className="err-reason">{t("err.unavailable")}</p>
           </div>
-          <a className="btn btn-ghost" style={{ color: "#fff", borderColor: "rgba(255,255,255,.3)" }} href="tel:18007775500">
-            {t("affil.cta")}
-          </a>
-        </div>
-      </section>
+        </section>
+      )}
     </>
   );
 }

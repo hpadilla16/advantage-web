@@ -6,21 +6,52 @@
     "confirmationPrefix": "WMC",
     "directions": "After baggage claim, follow the signs to Ground Transportation and take the Advantage shuttle.",
     "shuttleEveryMinutes": 15,
-    "afterHoursReturns": { "allowed": true, "how": "Park in the return lane and leave the key in the drop box.", "fee": 2500 },
-    "deposit": { "credit": 50000, "debitAccepted": "yes", "debit": 100000 },
+    "afterHoursReturns": {
+      "allowed": true,
+      "how": "Park in the return lane and leave the key in the drop box.",
+      "fee": 2500,
+      "howEs": "Estaciónate en el carril de devoluciones y deja la llave en el buzón."
+    },
+    "deposit": {
+      "credit": 50000,
+      "debitAccepted": "yes",
+      "debit": 100000
+    },
     "localRenter": {
       "description": "Florida residents or anyone renting with a Florida driver's license.",
       "creditOnly": true,
       "deposit": 100000,
-      "milesPerDay": 150
+      "milesPerDay": 150,
+      "descriptionEs": "Residentes de Florida o cualquier persona que rente con licencia de Florida."
     },
     "minAge": 21,
     "youngDriverFeePerDay": 2500,
     "additionalDriverFeePerDay": 1300,
-    "languages": ["English", "Spanish"],
+    "languages": [
+      "English",
+      "Spanish"
+    ],
     "counterCharges": [
-      { "name": "Customer facility charge", "basis": "per-day", "amount": 450, "always": true, "appliesWhen": "Airport pickups", "tsdCode": "CFC" },
-      { "name": "Toll service fee", "basis": "per-rental", "amount": 1500, "always": false, "appliesWhen": "Only if you drive through a toll without a toll pass", "tsdCode": null }
+      {
+        "name": "Customer facility charge",
+        "basis": "per-day",
+        "amount": 450,
+        "always": true,
+        "appliesWhen": "Airport pickups",
+        "tsdCode": "CFC",
+        "nameEs": "Cargo por instalaciones del aeropuerto",
+        "appliesWhenEs": "Entregas en el aeropuerto"
+      },
+      {
+        "name": "Toll service fee",
+        "basis": "per-rental",
+        "amount": 1500,
+        "always": false,
+        "appliesWhen": "Only if you drive through a toll without a toll pass",
+        "tsdCode": null,
+        "nameEs": "Cargo por servicio de peaje",
+        "appliesWhenEs": "Solo si pasas un peaje sin pase de peaje"
+      }
     ],
     "protection": [
       {
@@ -30,7 +61,9 @@
         "per": "day",
         "deductible": 0,
         "covers": "Damage to or theft of the rental car.",
-        "tsdCode": "CDW"
+        "tsdCode": "CDW",
+        "nameEs": "Exención de daños por colisión",
+        "coversEs": "Daños o robo del auto rentado."
       },
       {
         "name": "Supplemental liability",
@@ -38,9 +71,12 @@
         "amount": 1499,
         "per": "day",
         "covers": "Injury and damage to other people and their property.",
-        "tsdCode": "SLI"
+        "tsdCode": "SLI",
+        "nameEs": "Responsabilidad civil suplementaria",
+        "coversEs": "Lesiones y daños a otras personas y sus bienes."
       }
-    ]
+    ],
+    "directionsEs": "Después de reclamar equipaje, sigue las señales a Transporte Terrestre y toma el shuttle de Advantage."
   },
   {
     "id": "CUN",
@@ -48,11 +84,24 @@
     "operator": "Advantage affiliate, Cancún",
     "confirmationPrefix": "WCU",
     "directions": "Exit the terminal and look for the Advantage representative at the rental car meeting point.",
-    "deposit": { "credit": 50000, "debitAccepted": "no" },
+    "deposit": {
+      "credit": 50000,
+      "debitAccepted": "no"
+    },
     "minAge": 21,
-    "languages": ["Spanish", "English"],
+    "languages": [
+      "Spanish",
+      "English"
+    ],
     "counterCharges": [
-      { "name": "Mexico third-party liability (required by law)", "basis": "per-day", "amount": 1200, "always": true, "tsdCode": "TPL" }
+      {
+        "name": "Mexico third-party liability (required by law)",
+        "basis": "per-day",
+        "amount": 1200,
+        "always": true,
+        "tsdCode": "TPL",
+        "nameEs": "Seguro de responsabilidad civil de México (obligatorio por ley)"
+      }
     ],
     "protection": [
       {
@@ -62,8 +111,11 @@
         "per": "day",
         "requiredByLaw": true,
         "covers": "Injury and damage to others, required by Mexican law. Does not cover this car.",
-        "tsdCode": "TPL"
+        "tsdCode": "TPL",
+        "nameEs": "Responsabilidad civil de México",
+        "coversEs": "Lesiones y daños a terceros, obligatorio por la ley mexicana. No cubre este auto."
       }
-    ]
+    ],
+    "directionsEs": "Sal de la terminal y busca al representante de Advantage en el punto de encuentro de autos de renta."
   }
 ]

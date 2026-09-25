@@ -12,14 +12,21 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 const LOGO = "/brand/advantage-logo.jpg";
 
-export const metadata: Metadata = {
-  title: { default: "Advantage Rent A Car", template: "%s · Advantage Rent A Car" },
-  description: "Airport car rental with every counter charge shown before you book. Pay at pickup.",
-  // Pre-launch: keep every page out of search engines.
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  const t = translator(isLocale(lang) ? lang : "en");
+  return {
+    title: { default: "Advantage Rent A Car", template: "%s · Advantage Rent A Car" },
+    description: t("hero.lead"),
+    // Pre-launch: keep every page out of search engines.
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+// Only /en and /es exist: any other first segment (e.g. /fr) is a 404 without running the layout.
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
@@ -53,21 +60,22 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
             book: t("nav.book"),
             theme: t("misc.theme"),
             menu: t("misc.menu"),
-            home: "Advantage home",
+            home: t("misc.home"),
+            language: t("misc.language"),
           }}
         />
         <main id="main">{children}</main>
         <footer className="foot">
           <div className="wrap">
             <div>
-              <Link className="logo" style={{ marginBottom: 12 }} href={`/${lang}`} aria-label="Advantage home">
+              <Link className="logo" style={{ marginBottom: 12 }} href={`/${lang}`} aria-label={t("misc.home")}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
                 <img src={LOGO} alt="Advantage Car Rental" width={75} height={24} />
               </Link>
               <p style={{ maxWidth: "34ch" }}>{t("foot.tag")}</p>
             </div>
             <div>
-              <h5>{t("foot.rent")}</h5>
+              <h2 className="foot-h">{t("foot.rent")}</h2>
               <ul>
                 <li>
                   <Link href={`/${lang}`}>{t("nav.rent")}</Link>
@@ -78,7 +86,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
               </ul>
             </div>
             <div>
-              <h5>{t("foot.support")}</h5>
+              <h2 className="foot-h">{t("foot.support")}</h2>
               <ul>
                 <li>
                   <Link href={`/${lang}/manage`}>{t("nav.manage")}</Link>
@@ -86,14 +94,6 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
                 <li>
                   <a href="tel:18007775500">1-800-777-5500</a>
                 </li>
-              </ul>
-            </div>
-            <div>
-              <h5>{t("foot.company")}</h5>
-              <ul>
-                <li>{t("affil.cta")}</li>
-                <li>{t("foot.terms")}</li>
-                <li>{t("foot.privacy")}</li>
               </ul>
             </div>
           </div>

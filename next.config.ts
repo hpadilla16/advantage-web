@@ -15,7 +15,11 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   async redirects() {
-    return [{ source: "/", destination: "/en", permanent: false }];
+    return [
+      // Visitors whose browser prefers Spanish land on /es.
+      { source: "/", has: [{ type: "header", key: "accept-language", value: "es.*" }], destination: "/es", permanent: false },
+      { source: "/", destination: "/en", permanent: false },
+    ];
   },
   async rewrites() {
     return [{ source: "/prototype", destination: "/prototype/index.html" }];

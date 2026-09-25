@@ -1,6 +1,11 @@
-import { addDays } from "@/lib/hours";
 import type { AirportPosition, HoursSeason, Location } from "@/lib/domain/types";
+import { timeZoneOf } from "@/lib/geo";
+import { addDays } from "@/lib/hours";
 import { countryLabel } from "@/lib/text";
+import type { SearchDefaults } from "./params";
+
+export type { SearchDefaults } from "./params";
+export { isFlorida } from "@/lib/geo";
 
 /** What the search widget needs about a location: nothing more crosses to the browser. */
 export interface WidgetLocation {
@@ -16,9 +21,17 @@ export interface WidgetLocation {
   hours: HoursSeason[];
   pickup24h: boolean;
   dropoff24h: boolean;
+  /** IANA zone: "today" and "now" at the location. */
+  timeZone: string;
+  /** Shortest notice TSD accepts for a booking here, in minutes. */
+  leadMinutes: number;
 }
 
+/** Without a TSD advance-booking rule, don't offer pickups in the next hour. */
+const DEFAULT_LEAD_MINUTES = 60;
+
 export function toWidgetLocation(l: Location, lang: "en" | "es"): WidgetLocation {
+  const advance = Object.values(l.advanceBookingHours);
   return {
     id: l.id,
     name: l.name,
@@ -32,24 +45,9 @@ export function toWidgetLocation(l: Location, lang: "en" | "es"): WidgetLocation
     hours: l.hours,
     pickup24h: l.pickup24h,
     dropoff24h: l.dropoff24h,
+    timeZone: timeZoneOf({ ...l.address, utcOffsetMinutes: l.utcOffsetMinutes }),
+    leadMinutes: advance.length ? Math.max(DEFAULT_LEAD_MINUTES, Math.min(...advance) * 60) : DEFAULT_LEAD_MINUTES,
   };
-}
-
-export function isFlorida(l: Pick<WidgetLocation, "country" | "state"> | undefined): boolean {
-  return !!l && (l.country === "US" || l.country === "USA") && l.state === "FL";
-}
-
-export interface SearchDefaults {
-  location: string;
-  returnLocation?: string;
-  pickupDate: string;
-  pickupTime: string;
-  dropoffDate: string;
-  dropoffTime: string;
-  age: "21-24" | "25-29" | "30";
-  residence: string;
-  floridaLocal: "0" | "1";
-  discountCode?: string;
 }
 
 /** A week out, three days, 10:00: a sensible first search. */

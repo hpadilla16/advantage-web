@@ -1,84 +1,107 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { Icon } from "@/components/icons";
 import { ResultsView } from "@/components/ResultsView";
 import { SearchWidget } from "@/components/SearchWidget";
-import type { Location } from "@/lib/domain/types";
-import { formatDate, formatTime, isLocale, translator } from "@/lib/i18n";
-import { parseSearch } from "@/lib/search/query";
+import { formatDate, formatTime, hasMessage, isLocale, messagesFor, translator } from "@/lib/i18n";
+import { RESULTS_MESSAGES, WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
+import { contextFromHeaders } from "@/lib/request";
+import { activeLocations, defaultLocationId } from "@/lib/search/locations";
+import { searchToParams } from "@/lib/search/params";
+import { parseSearch, type SearchQuery } from "@/lib/search/query";
 import { searchResults } from "@/lib/search/results";
 import { defaultSearch, todayInOrlando, toWidgetLocation } from "@/lib/search/widget";
-import { getTsd } from "@/lib/tsd";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = { title: "Cars" };
-
-function region(l: Location): "FL" | "MX" | "CR" | "other" {
-  const c = l.address.country;
-  if ((c === "US" || c === "USA") && l.address.state === "FL") return "FL";
-  if (c === "MX" || c === "MEX") return "MX";
-  if (c === "CR" || c === "CRI") return "CR";
-  return "other";
+export async function generateMetadata({ params }: PageProps<"/[lang]/results">): Promise<Metadata> {
+  const { lang } = await params;
+  return { title: translator(isLocale(lang) ? lang : "en")("title.results") };
 }
 
 export default async function Results({ params, searchParams }: PageProps<"/[lang]/results">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
+  const sp = await searchParams;
+  // A bare /results (no search yet) goes to the search form.
+  if (Object.keys(sp).length === 0) redirect(`/${lang}#search`);
+
   const t = translator(lang);
   const today = todayInOrlando();
-  const parsed = parseSearch(await searchParams);
-
-  let locations: Location[] = [];
-  try {
-    locations = (await getTsd().locations()).filter((l) => l.status === "active");
-  } catch {
-    /* handled below as "unavailable" */
-  }
+  const locations = await activeLocations();
   const widgetLocations = locations.map((l) => toWidgetLocation(l, lang));
+  const widgetMessages = messagesFor(lang, WIDGET_MESSAGES);
+  const parsed = parseSearch(sp);
 
-  const editor = (defaults = defaultSearch(today, locations[0]?.id ?? "")) => (
+  const editor = (defaults: Parameters<typeof SearchWidget>[0]["defaults"], key: string) => (
     <div className="widget" style={{ marginTop: 0 }}>
-      <SearchWidget lang={lang} today={today} locations={widgetLocations} defaults={defaults} />
+      <SearchWidget key={key} lang={lang} messages={widgetMessages} today={today} locations={widgetLocations} defaults={defaults} />
     </div>
+  );
+  const callLink = (
+    <a className="btn btn-ghost btn-sm" href="tel:18007775500">
+      <Icon.phone style={{ width: 16, height: 16 }} /> {t("misc.call")}
+    </a>
   );
 
   if (!parsed.success) {
     return (
       <div className="wrap" style={{ paddingBlock: "32px 60px" }}>
-        <div className="panel err-panel">
-          <h2>{t("err.title")}</h2>
-          <p className="consequence">{t("err.invalid")}</p>
+        <div className="panel err-panel" role="alert">
+          <h1 className="panel-h1">{t("err.title")}</h1>
+          <p className="err-reason">{t("err.invalid")}</p>
+          <div className="hero-actions">
+            <a className="btn btn-primary btn-sm" href="#edit">
+              {t("err.again")}
+            </a>
+            {callLink}
+          </div>
         </div>
-        {editor()}
+        <div id="edit">{editor(defaultSearch(today, defaultLocationId(locations)), "invalid")}</div>
       </div>
     );
   }
 
-  const q = parsed.data;
-  const h = await headers();
-  const ip = h.get("x-real-ip")?.trim();
-  const outcome = await searchResults(q, { remoteAddress: ip && /^[0-9a-fA-F:.]{3,45}$/.test(ip) ? ip : undefined });
-  const defaults = { ...q, returnLocation: q.returnLocation };
+  const q: SearchQuery = parsed.data;
+  const key = searchToParams(q).toString();
+  const outcome = await searchResults(q, lang, contextFromHeaders(await headers()));
+  const defaults = {
+    location: q.location,
+    returnLocation: q.returnLocation,
+    pickupDate: q.pickupDate,
+    pickupTime: q.pickupTime,
+    dropoffDate: q.dropoffDate,
+    dropoffTime: q.dropoffTime,
+    age: q.age,
+    residence: q.residence,
+    floridaLocal: q.floridaLocal,
+    discountCode: q.discountCode,
+  };
+  const days = outcome.ok ? outcome.offers.find((o) => o.estimate)?.estimate?.rentalDays : undefined;
 
   const trip = (
     <div className="sumbar">
       <div className="wrap">
-        <div className="trip">
+        <p className="trip">
           <span>
             {q.location}
             {q.returnLocation && q.returnLocation !== q.location ? ` → ${q.returnLocation}` : ""}
           </span>
-          <span className="sep">·</span>
+          <span className="sep"> · </span>
           <span>
             {formatDate(q.pickupDate, lang)} {formatTime(q.pickupTime, lang)} → {formatDate(q.dropoffDate, lang)}{" "}
             {formatTime(q.dropoffTime, lang)}
           </span>
-          <span className="sep">·</span>
+          {days ? (
+            <>
+              <span className="sep"> · </span>
+              <span>{t("trip.days", { n: days })}</span>
+            </>
+          ) : null}
+          <span className="sep"> · </span>
           <span>
             {t("w.age")} {q.age === "30" ? "30+" : q.age}
           </span>
-        </div>
+        </p>
         <span className="spacer" />
         <a className="btn btn-ghost btn-sm" href="#edit">
           {t("res.edit")}
@@ -87,54 +110,52 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
     </div>
   );
 
-  const steps = (
-    <ol className="steps">
-      {[t("step.search"), t("step.vehicle"), t("step.extras"), t("step.review")].map((s, i) => (
-        <li key={s} aria-current={i === 1 ? "step" : undefined} className={i === 0 ? "done" : undefined}>
-          <span className="n">{i === 0 ? "✓" : i + 1}</span>
-          {s}
-        </li>
-      ))}
-    </ol>
-  );
-
   if (!outcome.ok) {
+    const reasonKey = `err.${outcome.error}`;
     return (
       <>
         {trip}
         <div className="wrap" style={{ paddingBlock: "24px 60px" }}>
           <div className="panel err-panel" role="alert">
-            <h2>{t("err.title")}</h2>
-            <p className="consequence">{t(`err.${outcome.error}`) === `err.${outcome.error}` ? t("err.generic") : t(`err.${outcome.error}`)}</p>
-            <p className="muted" style={{ fontSize: 14 }}>
-              {t("err.again")} ↓
-            </p>
+            <h1 className="panel-h1">{t("err.title")}</h1>
+            <p className="err-reason">{hasMessage(reasonKey) ? t(reasonKey) : t("err.generic")}</p>
+            <div className="hero-actions">
+              <a className="btn btn-primary btn-sm" href="#edit">
+                {t("err.again")}
+              </a>
+              {callLink}
+            </div>
           </div>
-          <div id="edit">{editor(defaults)}</div>
+          <div id="edit">{editor(defaults, key)}</div>
         </div>
       </>
     );
   }
 
-  const pickupType = outcome.location.airport === "in" ? "terminal" : "shuttle";
-
   return (
     <>
       {trip}
-      <div className="wrap">
-        {steps}
+      <div className="wrap" style={{ paddingTop: 18 }}>
+        {outcome.sample ? (
+          <div className="banner sample">
+            <Icon.info style={{ width: 18, height: 18, flex: "none" }} />
+            <span>{t("sample.notice")}</span>
+          </div>
+        ) : null}
         <ResultsView
+          key={key}
           lang={lang}
+          messages={messagesFor(lang, RESULTS_MESSAGES)}
           offers={outcome.offers}
           currency={outcome.currency}
-          region={region(outcome.location)}
-          pickupType={pickupType}
+          region={outcome.region}
+          pickupType={outcome.pickupType}
           rules={outcome.rules}
           locationCode={outcome.location.id}
         />
         <section id="edit" style={{ paddingBlock: "32px 60px" }}>
           <h2 style={{ fontSize: 20, marginBottom: 12 }}>{t("res.edit")}</h2>
-          {editor(defaults)}
+          {editor(defaults, key)}
         </section>
       </div>
     </>

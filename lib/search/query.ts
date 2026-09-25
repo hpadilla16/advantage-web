@@ -49,13 +49,4 @@ export function dropoffOf(q: SearchQuery): LocalDateTime {
   return { date: q.dropoffDate, time: q.dropoffTime };
 }
 
-/** Back to URL params, dropping defaults so links stay short. */
-export function searchToParams(q: Partial<SearchQuery>): URLSearchParams {
-  const p = new URLSearchParams();
-  for (const [k, v] of Object.entries(q)) {
-    if (v === undefined || v === "") continue;
-    if ((k === "age" && v === "30") || (k === "residence" && v === "US") || (k === "floridaLocal" && v === "0")) continue;
-    p.set(k, String(v));
-  }
-  return p;
-}
+export { searchToParams } from "./params";

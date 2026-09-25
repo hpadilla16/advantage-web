@@ -26,6 +26,8 @@ describe("hours", () => {
     expect(intervalsOn(src, "2026-12-15")).toEqual(day(540, 1020)); // Tuesday, winter wraps
     expect(intervalsOn(src, "2026-10-18")).toEqual([]); // Sunday closed
     expect(intervalsOn({ hours: [], allDay: true }, "2026-10-18")).toEqual([{ open: 0, close: 1439 }]);
+    // No hours from TSD: don't block any time (TSD validates the booking).
+    expect(intervalsOn({ hours: [] }, "2026-10-18")).toEqual([{ open: 0, close: 1439 }]);
   });
 
   it("builds half-hour slots inside opening hours", () => {

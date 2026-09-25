@@ -1,18 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { classInfo } from "@/lib/fleet/acriss";
-import { formatMoney, translator, type Locale } from "@/lib/i18n";
+import type { Region } from "@/lib/geo";
+import { createT, formatMoney, type Locale, type Messages } from "@/lib/i18n/format";
 import type { DriverRules, OfferView } from "@/lib/search/results";
-import { EstimateBreakdown } from "./EstimateBreakdown";
+import { EstimateBreakdown, estimateIsComplete } from "./EstimateBreakdown";
 import { CarFrame, Icon } from "./icons";
 
-type Region = "FL" | "MX" | "CR" | "other";
 type Sort = "priceAsc" | "priceDesc" | "size" | "mpg";
 type Chip = "all" | "economy" | "compact" | "suvs" | "vans" | "special";
 
 export interface ResultsProps {
   lang: Locale;
+  /** Texts for this component (RESULTS_MESSAGES), sliced on the server. */
+  messages: Messages;
   offers: OfferView[];
   currency: string;
   region: Region;
@@ -30,10 +32,11 @@ const CHIPS: { id: Chip; key: string; match: (o: OfferView) => boolean }[] = [
   { id: "special", key: "chip.special", match: (o) => o.special },
 ];
 
+const PHONE_HREF = "tel:18007775500";
 const total = (o: OfferView) => o.estimate?.total ?? Number.POSITIVE_INFINITY;
 
 export function ResultsView(p: ResultsProps) {
-  const t = translator(p.lang);
+  const t = createT(p.messages);
   const money = (c: number, whole = false) => formatMoney(c, p.currency, p.lang, whole);
   const [disp, setDisp] = useState<"total" | "day">("total");
   const [sort, setSort] = useState<Sort>("priceAsc");
@@ -45,13 +48,13 @@ export function ResultsView(p: ResultsProps) {
   const [details, setDetails] = useState<Record<string, boolean>>({});
   const [compare, setCompare] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
+  const compareBtn = useRef<HTMLButtonElement>(null);
 
   const anyGroup = Object.values(groups).some(Boolean);
+  const filtered = chip !== "all" || anyGroup || seats7;
   const list = useMemo(() => {
     const chipMatch = CHIPS.find((c) => c.id === chip)!.match;
-    const out = p.offers.filter(
-      (o) => chipMatch(o) && (!anyGroup || groups[o.group]) && (!seats7 || (o.passengers ?? 0) >= 7),
-    );
+    const out = p.offers.filter((o) => chipMatch(o) && (!anyGroup || groups[o.group]) && (!seats7 || (o.passengers ?? 0) >= 7));
     return out.sort((a, b) => {
       if (sort === "priceDesc") return total(b) - total(a);
       if (sort === "size") return b.sizeRank - a.sizeRank || total(a) - total(b);
@@ -64,6 +67,11 @@ export function ResultsView(p: ResultsProps) {
     const totals = p.offers.filter(pred).map(total).filter(Number.isFinite);
     return totals.length ? Math.min(...totals) : undefined;
   };
+  const clearFilters = () => {
+    setGroups({});
+    setSeats7(false);
+    setChip("all");
+  };
 
   const insuranceKey = p.region === "FL" ? "ins.FL" : p.region === "MX" ? "ins.MX" : p.region === "CR" ? "ins.CR" : "ins.none";
   const ruleText = (r: DriverRules["notes"][number]) =>
@@ -75,6 +83,7 @@ export function ResultsView(p: ResultsProps) {
 
   const groupOption = (g: "cars" | "suvs" | "vans", key: string) => {
     const n = p.offers.filter((o) => o.group === g).length;
+    if (!n) return null;
     const from = minFor((o) => o.group === g);
     return (
       <label className="fopt" key={g}>
@@ -87,7 +96,13 @@ export function ResultsView(p: ResultsProps) {
     );
   };
 
-  const comparing3 = compare.map((id) => p.offers.find((o) => o.rateId === id)!).filter(Boolean);
+  const compared = compare.map((id) => p.offers.find((o) => o.offerId === id)).filter((o): o is OfferView => !!o);
+  const openOffer = p.offers.find((o) => o.offerId === open);
+  const closeCompare = () => {
+    setComparing(false);
+    compareBtn.current?.focus();
+  };
+  const name = (o: OfferView) => (o.special ? t("card.ourChoice") : (o.model ?? classInfo(o.classCode).label[p.lang]));
 
   return (
     <div className="res-layout">
@@ -102,15 +117,7 @@ export function ResultsView(p: ResultsProps) {
           <span className="c">{p.offers.filter((o) => (o.passengers ?? 0) >= 7).length}</span>
         </label>
         <div style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            className="btn-link"
-            onClick={() => {
-              setGroups({});
-              setSeats7(false);
-              setChip("all");
-            }}
-          >
+          <button type="button" className="btn-link" onClick={clearFilters}>
             {t("f.clear")}
           </button>
         </div>
@@ -118,14 +125,10 @@ export function ResultsView(p: ResultsProps) {
 
       <div>
         <div className="toolbar">
-          <h2 aria-live="polite">{t("res.count", { n: list.length, loc: p.locationCode })}</h2>
-          <button
-            type="button"
-            className="chip filt-btn"
-            aria-controls="rail"
-            aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen((o) => !o)}
-          >
+          <h1 className="res-title" aria-live="polite">
+            {filtered ? t("res.showing", { n: list.length, t: p.offers.length }) : t("res.count", { n: list.length, loc: p.locationCode })}
+          </h1>
+          <button type="button" className="chip filt-btn" aria-controls="rail" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
             {t("res.filters")}
           </button>
           <div className="seg2" role="group" aria-label={`${t("res.total")} / ${t("res.perDay")}`}>
@@ -173,27 +176,36 @@ export function ResultsView(p: ResultsProps) {
           </div>
         ) : null}
 
-        {list.length === 0 ? <p className="muted" style={{ padding: "30px 0" }}>{t("res.none")}</p> : null}
+        {p.offers.length === 0 ? <p className="err-reason">{t("err.no_rates")}</p> : null}
+        {p.offers.length > 0 && list.length === 0 ? (
+          <div style={{ padding: "24px 0" }}>
+            <p className="muted">{t("res.none")}</p>
+            <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={clearFilters}>
+              {t("f.clear")}
+            </button>
+          </div>
+        ) : null}
 
         {list.map((o) => {
           const info = classInfo(o.classCode);
           const e = o.estimate;
-          const isOpen = open === o.rateId;
-          const showDetails = !!details[o.rateId];
+          const isOpen = open === o.offerId;
+          const showDetails = !!details[o.offerId] && !isOpen;
           const perDay = e && e.rentalDays > 0 ? Math.round(e.total / e.rentalDays) : undefined;
-          const name = o.special ? t("card.ourChoice") : (o.model ?? info.label[p.lang]);
+          const tooYoung = o.minAge !== undefined && o.minAge > p.rules.driverMinAge;
+          const miles = o.freeMiles ? t("rate.milesFree", { n: o.freeMiles }) : t("rate.milesUnlimited");
           return (
-            <article className={`vcard${isOpen ? " open" : ""}`} key={o.rateId}>
+            <article className={`vcard${isOpen ? " open" : ""}`} key={o.offerId}>
               <div className="vrow">
-                <CarFrame group={o.group} caption={t("photo")} />
+                <CarFrame group={o.group} caption={t("photo")} decorative />
                 <div className="vinfo">
                   <div className="cls">
                     {info.label[p.lang]} · {o.classCode}
                   </div>
-                  <h3>
-                    {name}
+                  <h2 className="vname">
+                    {name(o)}
                     {o.special ? null : <small>{t("card.orSimilar")}</small>}
-                  </h3>
+                  </h2>
                   {o.special ? <p className="muted" style={{ fontSize: 13.5 }}>{t("card.ourChoiceD")}</p> : null}
                   <div className="specs">
                     {o.passengers ? (
@@ -218,7 +230,7 @@ export function ResultsView(p: ResultsProps) {
                         {t("card.mpg", { n: o.mpg.highway })}
                       </span>
                     ) : null}
-                    {o.minAge ? (
+                    {o.minAge && !tooYoung ? (
                       <span>
                         <Icon.user />
                         {t("card.minAge", { n: o.minAge })}
@@ -240,16 +252,13 @@ export function ResultsView(p: ResultsProps) {
                         {t("card.deposit", { v: money(p.rules.deposit, true) })}
                       </span>
                     ) : null}
-                    {p.rules.creditCardOnly ? (
-                      <span className="badge warn">{p.rules.notes.includes("florida-local") ? t("req.creditOnly") : t("req.intl")}</span>
-                    ) : !o.debitAllowed ? (
-                      <span className="badge warn">{t("card.debitNo")}</span>
-                    ) : null}
+                    {tooYoung ? <span className="badge warn">{t("card.ageBlocked", { n: o.minAge! })}</span> : null}
+                    {!p.rules.creditCardOnly && !o.debitAllowed ? <span className="badge warn">{t("card.debitNo")}</span> : null}
                   </div>
                   <p className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>
                     <Icon.shield style={{ width: 14, height: 14, verticalAlign: -2, color: "var(--teal-text)" }} /> {t(insuranceKey)}
                   </p>
-                  {showDetails && !isOpen && e ? <EstimateBreakdown estimate={e} lang={p.lang} /> : null}
+                  {showDetails && e ? <EstimateBreakdown estimate={e} lang={p.lang} t={t} /> : null}
                 </div>
                 <div className="vprice">
                   <div>
@@ -273,12 +282,27 @@ export function ResultsView(p: ResultsProps) {
                           </div>
                         </>
                       )
+                    ) : (
+                      <div className="alt">{t("card.priceByPhone")}</div>
+                    )}
+                    {e ? (
+                      estimateIsComplete(e) ? (
+                        <div className="incl">{t("card.incl")}</div>
+                      ) : (
+                        <div className="incl" style={{ color: "var(--warn)" }}>
+                          {t("card.inclPartial")}
+                        </div>
+                      )
                     ) : null}
-                    <div className="incl">{t("card.incl")}</div>
                   </div>
                   <div className="actions">
                     {e ? (
-                      <button type="button" className="btn-link" aria-expanded={showDetails} onClick={() => setDetails((d) => ({ ...d, [o.rateId]: !d[o.rateId] }))}>
+                      <button
+                        type="button"
+                        className="btn-link"
+                        aria-expanded={showDetails}
+                        onClick={() => setDetails((d) => ({ ...d, [o.offerId]: !d[o.offerId] }))}
+                      >
                         {showDetails ? t("card.hideBreak") : t("card.breakdown")}
                       </button>
                     ) : null}
@@ -286,19 +310,17 @@ export function ResultsView(p: ResultsProps) {
                       type="button"
                       className={`btn ${isOpen ? "btn-ghost" : "btn-primary"} btn-sm`}
                       aria-expanded={isOpen}
-                      onClick={() => setOpen(isOpen ? null : o.rateId)}
+                      onClick={() => setOpen(isOpen ? null : o.offerId)}
                     >
                       {isOpen ? t("card.close") : t("card.choose")}
-                      <span className="sr"> {name}</span>
+                      <span className="sr"> {name(o)}</span>
                     </button>
                     <label className="cmp">
                       <input
                         type="checkbox"
-                        checked={compare.includes(o.rateId)}
-                        disabled={!compare.includes(o.rateId) && compare.length >= 3}
-                        onChange={(ev) =>
-                          setCompare((c) => (ev.target.checked ? [...c, o.rateId] : c.filter((x) => x !== o.rateId)))
-                        }
+                        checked={compare.includes(o.offerId)}
+                        disabled={!compare.includes(o.offerId) && compare.length >= 3}
+                        onChange={(ev) => setCompare((c) => (ev.target.checked ? [...c, o.offerId] : c.filter((x) => x !== o.offerId)))}
                       />{" "}
                       {t("card.compare")}
                     </label>
@@ -308,7 +330,7 @@ export function ResultsView(p: ResultsProps) {
               {isOpen ? (
                 <div className="expand">
                   <div>
-                    <h4>{t("rate.title")}</h4>
+                    <h3 className="exp-h">{t("rate.title")}</h3>
                     <div className="rate" style={{ cursor: "default", borderColor: "var(--teal)" }}>
                       <span className="ic" style={{ flex: "none" }}>
                         <Icon.card />
@@ -320,12 +342,12 @@ export function ResultsView(p: ResultsProps) {
                       </span>
                       {e ? <span className="p tnum">{money(e.total)}</span> : null}
                     </div>
-                    {e ? <EstimateBreakdown estimate={e} lang={p.lang} /> : null}
+                    {e ? <EstimateBreakdown estimate={e} lang={p.lang} t={t} showPaidNote={false} /> : null}
                   </div>
                   <div>
-                    <h4>{t("rate.whats")}</h4>
+                    <h3 className="exp-h">{t("rate.whats")}</h3>
                     <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 8, fontSize: 14 }}>
-                      {[p.rules.milesPerDay ? t("rate.incLocal") : t("rate.inc1"), t("rate.inc2"), t("rate.inc3")].map((x) => (
+                      {[p.rules.milesPerDay ? t("rate.incLocal") : miles, t("rate.inc3")].map((x) => (
                         <li key={x}>
                           <Icon.check style={{ width: 16, height: 16, color: "var(--ok)", verticalAlign: -3 }} /> {x}
                         </li>
@@ -333,10 +355,10 @@ export function ResultsView(p: ResultsProps) {
                     </ul>
                   </div>
                   <div className="exp-foot">
-                    <span className="muted" style={{ fontSize: 13 }}>
-                      {t("res.bookingSoon")}
+                    <span className="muted" style={{ fontSize: 13, maxWidth: "52ch" }}>
+                      {t("res.bookingSoon", { code: o.classCode })}
                     </span>
-                    <a className="btn btn-primary" href="tel:18007775500">
+                    <a className="btn btn-primary" href={PHONE_HREF}>
                       <Icon.phone style={{ width: 18, height: 18 }} /> {t("res.reserve")}
                     </a>
                   </div>
@@ -347,6 +369,18 @@ export function ResultsView(p: ResultsProps) {
         })}
       </div>
 
+      {openOffer ? (
+        <div className="mbar">
+          <div className="t">
+            {name(openOffer)}
+            {openOffer.estimate ? <b className="tnum">{money(openOffer.estimate.total)}</b> : null}
+          </div>
+          <a className="btn btn-primary btn-sm" href={PHONE_HREF}>
+            <Icon.phone style={{ width: 16, height: 16 }} /> {t("misc.call")}
+          </a>
+        </div>
+      ) : null}
+
       {compare.length ? (
         <div className="ctray">
           <span>
@@ -355,15 +389,15 @@ export function ResultsView(p: ResultsProps) {
           <button type="button" className="btn-link" style={{ color: "#fff" }} onClick={() => setCompare([])}>
             {t("cmp.clear")}
           </button>
-          <button type="button" className="btn btn-primary btn-sm" disabled={compare.length < 2} onClick={() => setComparing(true)}>
+          <button ref={compareBtn} type="button" className="btn btn-primary btn-sm" disabled={compare.length < 2} onClick={() => setComparing(true)}>
             {t("cmp.btn", { n: compare.length })}
           </button>
         </div>
       ) : null}
 
       {comparing ? (
-        <div className="modal" onKeyDown={(e) => e.key === "Escape" && setComparing(false)}>
-          <div className="scrim" onClick={() => setComparing(false)} />
+        <div className="modal" onKeyDown={(e) => e.key === "Escape" && closeCompare()}>
+          <div className="scrim" onClick={closeCompare} />
           <div className="card" role="dialog" aria-modal="true" aria-labelledby="cmp-title" style={{ position: "relative", zIndex: 1 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <h2 id="cmp-title" style={{ fontSize: 22 }}>
@@ -375,7 +409,7 @@ export function ResultsView(p: ResultsProps) {
                 style={{ color: "var(--ink)", borderColor: "var(--line)" }}
                 aria-label={t("misc.close")}
                 autoFocus
-                onClick={() => setComparing(false)}
+                onClick={closeCompare}
               >
                 <Icon.close />
               </button>
@@ -384,19 +418,19 @@ export function ResultsView(p: ResultsProps) {
               <table className="ctable">
                 <tbody>
                   <tr>
-                    <th />
-                    {comparing3.map((o) => (
-                      <td key={o.rateId}>
-                        <b>{o.special ? t("card.ourChoice") : (o.model ?? o.classCode)}</b>
+                    <th scope="row" />
+                    {compared.map((o) => (
+                      <td key={o.offerId}>
+                        <b>{name(o)}</b>
                         <br />
                         <span className="muted">{classInfo(o.classCode).label[p.lang]}</span>
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <th>{t("res.total")}</th>
-                    {comparing3.map((o) => (
-                      <td key={o.rateId}>
+                    <th scope="row">{t("res.total")}</th>
+                    {compared.map((o) => (
+                      <td key={o.offerId}>
                         <b className="tnum" style={{ color: "var(--teal-text)" }}>
                           {o.estimate ? money(o.estimate.total) : "—"}
                         </b>
@@ -404,21 +438,21 @@ export function ResultsView(p: ResultsProps) {
                     ))}
                   </tr>
                   <tr>
-                    <th>{t("f.seats")}</th>
-                    {comparing3.map((o) => (
-                      <td key={o.rateId}>{o.passengers ?? "—"}</td>
+                    <th scope="row">{t("f.seats")}</th>
+                    {compared.map((o) => (
+                      <td key={o.offerId}>{o.passengers ?? "—"}</td>
                     ))}
                   </tr>
                   <tr>
-                    <th>MPG</th>
-                    {comparing3.map((o) => (
-                      <td key={o.rateId}>{o.mpg?.highway ?? "—"}</td>
+                    <th scope="row">MPG</th>
+                    {compared.map((o) => (
+                      <td key={o.offerId}>{o.mpg?.highway ?? "—"}</td>
                     ))}
                   </tr>
                   <tr>
-                    <th>{t("loc.deposit")}</th>
-                    {comparing3.map((o) => (
-                      <td key={o.rateId}>{p.rules.deposit ? money(p.rules.deposit, true) : "—"}</td>
+                    <th scope="row">{t("loc.deposit")}</th>
+                    {compared.map((o) => (
+                      <td key={o.offerId}>{p.rules.deposit ? money(p.rules.deposit, true) : "—"}</td>
                     ))}
                   </tr>
                 </tbody>

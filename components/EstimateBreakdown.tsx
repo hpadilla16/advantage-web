@@ -1,8 +1,8 @@
-import { formatMoney, translator, type Locale } from "@/lib/i18n";
+import { formatMoney, type Locale, type Translate } from "@/lib/i18n/format";
 import type { Estimate, EstimateLine } from "@/lib/pricing/estimate";
 import { sentenceCase } from "@/lib/text";
 
-function lineLabel(l: EstimateLine, t: ReturnType<typeof translator>, days: number): string {
+function lineLabel(l: EstimateLine, t: Translate, days: number): string {
   switch (l.kind) {
     case "rate":
       return `${t("est.base")} (${days} ${t(days === 1 ? "misc.day" : "misc.days")})`;
@@ -21,9 +21,22 @@ function lineLabel(l: EstimateLine, t: ReturnType<typeof translator>, days: numb
   }
 }
 
-/** The itemized, pay-at-pickup estimate, with every caveat the data carries. */
-export function EstimateBreakdown({ estimate, lang }: { estimate: Estimate; lang: Locale }) {
-  const t = translator(lang);
+/**
+ * The itemized, pay-at-pickup estimate. Warnings sit above the total so they're read before
+ * the number; "may apply" charges are listed apart, clearly outside the total.
+ */
+export function EstimateBreakdown({
+  estimate,
+  lang,
+  t,
+  showPaidNote = true,
+}: {
+  estimate: Estimate;
+  lang: Locale;
+  t: Translate;
+  /** Off where the surrounding panel already says it (the expanded card's "How you pay"). */
+  showPaidNote?: boolean;
+}) {
   const money = (c: number) => formatMoney(c, estimate.currency, lang);
   return (
     <div className="breakdown">
@@ -33,23 +46,37 @@ export function EstimateBreakdown({ estimate, lang }: { estimate: Estimate; lang
           <span className="tnum">{money(l.amount)}</span>
         </div>
       ))}
+      {estimate.locationCharges === "unknown" ? <p className="est-note warn">{t("est.unknownCharges")}</p> : null}
+      {!estimate.complete ? <p className="est-note warn">{t("est.incomplete")}</p> : null}
+      {estimate.locationFeesExcludeTax ? <p className="est-note">{t("est.excludeTax")}</p> : null}
       <div className="bl tot">
         <span>{t("fee.total")}</span>
         <span className="tnum">{money(estimate.total)}</span>
       </div>
-      {estimate.conditional.map((c) => (
-        <div className="bl maybe" key={c.name}>
-          <span>
-            {t("est.mayApply")}: {sentenceCase(c.name)}
-            {c.appliesWhen ? ` (${c.appliesWhen})` : ""}
-          </span>
-          <span className="tnum">{money(c.amount)}</span>
-        </div>
-      ))}
-      <p className="est-note">{t("est.paidAtPickup")}</p>
-      {estimate.locationFeesExcludeTax ? <p className="est-note">{t("est.excludeTax")}</p> : null}
-      {estimate.locationCharges === "unknown" ? <p className="est-note warn">{t("est.unknownCharges")}</p> : null}
-      {!estimate.complete ? <p className="est-note warn">{t("est.incomplete")}</p> : null}
+      {estimate.conditional.length ? (
+        <>
+          <p className="est-sub">{t("est.notInTotal")}</p>
+          {estimate.conditional.map((c) => (
+            <div className="bl maybe" key={c.name}>
+              <span>
+                {sentenceCase(c.name)}
+                {c.appliesWhen ? ` (${c.appliesWhen})` : ""}
+              </span>
+              <span className="tnum">+{money(c.amount)}</span>
+            </div>
+          ))}
+        </>
+      ) : null}
+      {showPaidNote ? <p className="est-note">{t("est.paidAtPickup")}</p> : null}
     </div>
   );
+}
+
+/**
+ * Whether "taxes & airport fees included" is honest for this estimate: the location's counter
+ * charges are confirmed and everything could be priced. (Tax on location fees is explained
+ * inside the breakdown.)
+ */
+export function estimateIsComplete(e: Estimate | undefined): boolean {
+  return !!e && e.locationCharges === "known" && e.complete;
 }

@@ -13,6 +13,7 @@ import type {
   VehicleOffer,
   Weekday,
 } from "@/lib/domain/types";
+import { toIso2 } from "@/lib/geo";
 import { fromTsdDateTime, parseHours } from "./dates";
 import { asArray, asRecord, bool, cents, int, num, str } from "./xml";
 
@@ -83,7 +84,7 @@ export function mapLocation(n: Node): Location {
       state: str(n.AddressState),
       stateName: str(n.AddressStateName),
       postalCode: str(n.AddressZipCode),
-      country: str(n.AddressCountry),
+      country: toIso2(str(n.AddressCountry)),
       countryName: str(n.AddressCountryName),
     },
     geo: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
@@ -91,6 +92,7 @@ export function mapLocation(n: Node): Location {
     altPhone: str(n.AltPhoneNumber),
     email: str(n.RentalLocationEmail),
     currency: str(n.RentalLocationCurrency) ?? "USD",
+    utcOffsetMinutes: num(n.TimeZoneDiff),
     airport: AIRPORT[str(n.AirportIndicator) ?? "0"] ?? "none",
     shuttle:
       shuttleMinutes || shuttleDistance ? { minutes: shuttleMinutes || undefined, distance: shuttleDistance || undefined } : undefined,

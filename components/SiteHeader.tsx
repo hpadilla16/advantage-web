@@ -15,6 +15,7 @@ export interface HeaderText {
   theme: string;
   menu: string;
   home: string;
+  language: string;
 }
 
 export function openHelp() {
@@ -51,7 +52,7 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
   ];
 
   const langSwitch = (
-    <div className="seg" role="group" aria-label="Language">
+    <div className="seg" role="group" aria-label={text.language}>
       {(["en", "es"] as const).map((l) => (
         <button key={l} type="button" aria-pressed={l === lang} onClick={() => l !== lang && swapTo(l)}>
           {l.toUpperCase()}
