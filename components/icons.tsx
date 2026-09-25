@@ -1,4 +1,6 @@
+import Image from "next/image";
 import type { SVGProps } from "react";
+import type { ClassPhoto } from "@/lib/fleet/photos";
 
 type P = SVGProps<SVGSVGElement>;
 
@@ -132,19 +134,43 @@ export const Icon = {
   ),
 };
 
-/** Neutral car silhouette on a dark frame, standing in for fleet photography. */
+/**
+ * The class's photo on a light plate, or a neutral car silhouette on a dark frame when there
+ * is none. `caption` labels either: "Representative photo" under a photo, "Fleet photo" on the drawing.
+ */
 export function CarFrame({
   group,
   caption,
   tag,
+  photo,
+  eager = false,
   decorative = false,
 }: {
   group: string;
   caption: string;
   tag?: string;
-  /** Next to the car's name: hide the placeholder from screen readers. */
+  photo?: ClassPhoto;
+  /** Above the fold: load now, not lazily (it is often the largest paint on phones). */
+  eager?: boolean;
+  /** Next to the car's name: hide the frame from screen readers. */
   decorative?: boolean;
 }) {
+  const a11y = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": caption };
+  if (photo) {
+    return (
+      <div className={`frame photo ${photo.kind}`} {...a11y}>
+        <Image
+          src={photo.src}
+          alt=""
+          fill
+          sizes="(max-width: 760px) 100vw, (max-width: 1060px) 220px, 260px"
+          {...(eager ? ({ loading: "eager", fetchPriority: "high" } as const) : {})}
+        />
+        <span className="cap">{caption}</span>
+        {tag ? <span className="tag">{tag}</span> : null}
+      </div>
+    );
+  }
   const path =
     group === "suvs"
       ? "M14 40 L20 40 M100 40 L106 40 M20 40 Q18 28 30 27 L44 27 L54 15 L86 15 L96 27 L100 27 Q102 27 102 32 L102 40 M20 40 L102 40"
@@ -152,7 +178,7 @@ export function CarFrame({
         ? "M14 40 L20 40 M100 40 L106 40 M20 40 Q18 26 28 25 L52 25 L58 13 L92 13 L98 25 L100 25 Q102 26 102 32 L102 40 M20 40 L102 40"
         : "M12 41 L20 41 M100 41 L108 41 M20 41 Q18 32 34 30 L48 30 L58 19 L82 19 L92 30 L104 31 Q106 32 106 38 L106 41 M20 41 L106 41";
   return (
-    <div className="frame" {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": caption })}>
+    <div className="frame" {...a11y}>
       <svg viewBox="0 0 120 56" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d={path} />
         <circle cx="38" cy="44" r="8" />

@@ -2,6 +2,7 @@ import "server-only";
 import { counterChargesFor, locationContent } from "@/lib/content/locations";
 import type { Cents, Location } from "@/lib/domain/types";
 import { classInfo, debitAllowed, sizeRank, type BodyGroup } from "@/lib/fleet/acriss";
+import { classPhoto, type ClassPhoto } from "@/lib/fleet/photos";
 import { isUsLocation, regionOf, type Region } from "@/lib/geo";
 import { translator, type Locale } from "@/lib/i18n";
 import { buildEstimate, type CounterCharge, type Estimate } from "@/lib/pricing/estimate";
@@ -28,6 +29,8 @@ export interface OfferView {
   /** Free miles per day from the rate; undefined or 0 = unlimited. */
   freeMiles?: number;
   debitAllowed: boolean;
+  /** Undefined = drawn placeholder. */
+  photo?: ClassPhoto;
   estimate?: Estimate;
 }
 
@@ -151,6 +154,7 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
         minAge: o.minAge,
         freeMiles: o.freeMiles,
         debitAllowed: debitAllowed(o.classCode),
+        photo: classPhoto(o.classCode),
         estimate: o.pricing ? withYoungFee(buildEstimate({ pricing: o.pricing, currency: o.currency, counterCharges }), youngFeeUnknown) : undefined,
       };
     });

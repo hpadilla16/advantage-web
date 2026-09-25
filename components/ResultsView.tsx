@@ -198,7 +198,7 @@ export function ResultsView(p: ResultsProps) {
           </div>
         ) : null}
 
-        {list.map((o) => {
+        {list.map((o, i) => {
           const info = classInfo(o.classCode);
           const e = o.estimate;
           const isOpen = open === o.offerId;
@@ -209,7 +209,7 @@ export function ResultsView(p: ResultsProps) {
           return (
             <article className={`vcard${isOpen ? " open" : ""}`} key={o.offerId}>
               <div className="vrow">
-                <CarFrame group={o.group} caption={t("photo")} decorative />
+                <CarFrame group={o.group} photo={o.photo} eager={i < 2} caption={t(o.photo ? "photo.sample" : "photo")} decorative />
                 <div className="vinfo">
                   <div className="cls">
                     {info.label[p.lang]} · {o.classCode}
