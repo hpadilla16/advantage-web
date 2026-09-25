@@ -27,13 +27,19 @@ export function createT(messages: Messages): Translate {
 const tag = (l: Locale) => (l === "es" ? "es-MX" : "en-US");
 export const intlLocale = tag;
 
-/** Cents → "$43.93" in the location's currency. */
+/**
+ * Cents → "$43.93". The amount is in the location's currency (whatever TSD prices in), but it
+ * is always shown with a plain "$", as advantage.com does today: Advantage's choice
+ * (2026-09-25), knowing Toronto/Vancouver (CAD), Australia (AUD) and Tirana/Zakynthos (EUR)
+ * will read as dollars. `currency` is kept so that choice can be reversed in one place.
+ */
 export function formatMoney(cents: number, currency: string, locale: Locale, whole = false): string {
+  void currency;
   return new Intl.NumberFormat(tag(locale), {
     style: "currency",
-    currency,
-    // es-MX would print "USD 57.43"; "$57.43" is what customers expect for dollars.
-    currencyDisplay: currency === "USD" ? "narrowSymbol" : "symbol",
+    currency: "USD",
+    // es-MX would print "USD 57.43"; "$57.43" is what customers expect.
+    currencyDisplay: "narrowSymbol",
     minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: whole ? 0 : 2,
   }).format(cents / 100);
