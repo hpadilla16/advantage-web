@@ -21,7 +21,7 @@ export interface MockLocation {
   airport: number;
   shuttleMinutes: number;
   shuttleDistance: number;
-  /** HHMM-HHMM, every day */
+  /** HHMM-HHMM, every day. Empty: closed, sent without business hours (how live TSD shows it). */
   hours: string;
   /** This location's own TSD account (returned by REQLOC with ChainCode). */
   customerNumber: string;
@@ -107,7 +107,35 @@ export const MOCK_LOCATIONS: MockLocation[] = [
     prefix: "WCU",
     region: "MX",
   },
+  {
+    // Closed: still Active in the chain, but no business hours (like live TPAADV).
+    id: "TPA",
+    name: "Tampa International Airport",
+    type: 1,
+    city: "Tampa",
+    state: "FL",
+    stateName: "Florida",
+    zip: "33607",
+    country: "US",
+    countryName: "UNITED STATES",
+    lat: "27.9755",
+    lng: "-82.5332",
+    phone: "1-800-777-5500",
+    email: "tpa@example.com",
+    currency: "USD",
+    airport: 3,
+    shuttleMinutes: 10,
+    shuttleDistance: 2,
+    hours: "",
+    customerNumber: "41004",
+    passcode: "mock-tpa",
+    prefix: "WTP",
+    region: "FL",
+  },
 ];
+
+/** Company numbers the mock knows per location (live: ADWEB exists at most, not all). */
+export const MOCK_COMPANIES: Record<string, string[]> = { MCO: ["ADWEB", "ACME01"], MIA: ["ADWEB"], CUN: [], TPA: ["ADWEB"] };
 
 export interface MockClass {
   code: string;

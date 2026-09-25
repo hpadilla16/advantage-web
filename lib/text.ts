@@ -44,3 +44,13 @@ export function countryLabel(code: string | undefined, fallback: string | undefi
     .toLowerCase()
     .replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 }
+
+/**
+ * TSD model texts often end in their own "or similar" (live MCO data: "Nissan Versa or similar",
+ * "Nissan Altima or simliar"). The site adds its own translated label, so strip TSD's.
+ */
+export function modelName(s: string | undefined): string | undefined {
+  // English and Spanish ("o similar"), with typos ("simliar") and brackets ("(or similar)").
+  const m = s?.replace(/\s*[,(\-\u2013]?\s*\b(?:or|o|ou)\s+sim[il]{1,3}ar\b\.?\)?\s*$/i, "").trim();
+  return m || undefined;
+}

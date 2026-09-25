@@ -24,6 +24,15 @@ describe("credential directory", () => {
     expect(loadChain).toHaveBeenCalledTimes(2);
   });
 
+  it("says which locations are offered, but still resolves any chain account for existing bookings", async () => {
+    const d = createDirectory({ master, loadChain: async () => [mco, mia], allow: (id) => id === "MCO" });
+    expect(await d.allows("mco")).toBe(true);
+    expect(await d.allows("MIA")).toBe(false);
+    // A booking made at MIA before it left the fleet master must stay reachable.
+    expect((await d.forLocation("MIA")).customerNumber).toBe("2");
+    expect(await createDirectory({ master }).allows("ANY")).toBe(true);
+  });
+
   it("never falls back to the master account for an unknown location", async () => {
     const d = createDirectory({ master, loadChain: async () => [mco] });
     await expect(d.forLocation("ZZZ")).rejects.toMatchObject({ kind: "location_unavailable" });

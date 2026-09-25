@@ -43,4 +43,9 @@ next-env.d.ts
 # local tooling
 .claude/
 
+# Advantage's fleet master and other spreadsheets carry live TSD passcodes: never commit them.
+*.xlsx
+*.xls
+*.csv
+
 !.env.example

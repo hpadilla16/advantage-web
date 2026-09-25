@@ -13,6 +13,8 @@ export interface CredentialDirectory {
   forLocation(locationId: string): Promise<TsdCustomer>;
   /** The location that issued a confirmation number, from its prefix. */
   locationForConfirmation(confirmation: string): string | undefined;
+  /** Whether the site offers the location for new business (search, quote, booking). */
+  allows(locationId: string): Promise<boolean>;
 }
 
 export interface ChainLocationCredential {
@@ -26,6 +28,13 @@ export interface DirectoryOptions {
   loadChain?: () => Promise<ChainLocationCredential[]>;
   /** Confirmation prefix → location id, from Advantage's prefix list. */
   prefixes?: Record<string, string>;
+  /**
+   * Locations the site offers for new business: those open in TSD's hours. TSD keeps closed
+   * affiliate accounts Active, so an account in the chain isn't necessarily a location
+   * Advantage offers. Existing reservations still resolve through the chain, so a booking at
+   * a location that later closes can be looked up and cancelled.
+   */
+  allow?: (locationId: string) => boolean | Promise<boolean>;
   ttlMs?: number;
   /** Minimum gap between refreshes triggered by an unknown location. */
   missRefreshMs?: number;
@@ -87,6 +96,7 @@ export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
       if (!found) throw new TsdError("DIRECTORY", "CAR COMPANY NOT AT LOCATION");
       return found;
     },
+    allows: async (locationId) => !opts.allow || (await opts.allow(locationId.toUpperCase())),
     locationForConfirmation(confirmation) {
       const c = confirmation.trim().toUpperCase();
       return prefixes.find(([p]) => c.startsWith(p))?.[1];

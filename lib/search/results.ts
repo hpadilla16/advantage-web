@@ -5,6 +5,7 @@ import { classInfo, debitAllowed, sizeRank, type BodyGroup } from "@/lib/fleet/a
 import { classPhoto, type ClassPhoto } from "@/lib/fleet/photos";
 import { isUsLocation, regionOf, type Region } from "@/lib/geo";
 import { translator, type Locale } from "@/lib/i18n";
+import { modelName } from "@/lib/text";
 import { buildEstimate, type CounterCharge, type Estimate } from "@/lib/pricing/estimate";
 import { getTsd } from "@/lib/tsd";
 import type { RequestContext } from "@/lib/tsd/envelope";
@@ -114,6 +115,9 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
   }
   const location = locations.find((l) => l.id === q.location && l.status === "active");
   if (!location) return { ok: false, error: "unknown-location" };
+  if (q.returnLocation && !locations.some((l) => l.id === q.returnLocation && l.status === "active")) {
+    return { ok: false, error: "unknown-location", location };
+  }
 
   try {
     const [rates, classes] = await Promise.all([
@@ -146,7 +150,7 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
         classCode: o.classCode,
         group: info.group,
         sizeRank: sizeRank(o.classCode),
-        model: o.model ?? cls?.similar,
+        model: modelName(o.model) ?? modelName(cls?.similar),
         special: info.category === "X",
         passengers: o.passengers ?? cls?.passengers,
         luggage: o.luggage ?? cls?.luggage,
