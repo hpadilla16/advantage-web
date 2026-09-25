@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { parseSearch } from "./query";
+import { searchResults } from "./results";
+
+/** Runs a search on the built-in mock TSD (TSD_MODE defaults to mock) with sample content. */
+async function search(params: Record<string, string>) {
+  const parsed = parseSearch({ pickupDate: "2026-10-17", pickupTime: "10:00", dropoffDate: "2026-10-20", dropoffTime: "10:00", ...params });
+  if (!parsed.success) throw new Error("bad test search");
+  const r = await searchResults(parsed.data, "en");
+  if (!r.ok) throw new Error(`search failed: ${r.error}`);
+  return r;
+}
+
+const versa = (r: Awaited<ReturnType<typeof search>>) => r.offers.find((o) => o.classCode === "ECAR")!;
+const sum = (lines: { amount: number }[]) => lines.reduce((s, l) => s + l.amount, 0);
+
+describe("searchResults: money", () => {
+  it("MCO, 30+: TSD bill + the location's facility charge, toll fee only as 'may apply'", async () => {
+    const e = versa(await search({ location: "MCO" })).estimate!;
+    expect(e.locationCharges).toBe("known");
+    expect(e.complete).toBe(true);
+    expect(e.total).toBe(sum(e.lines));
+    expect(e.lines.find((l) => l.label === "Customer facility charge")?.amount).toBe(450 * 3);
+    expect(e.conditional.map((c) => c.amount)).toEqual([1500]);
+    expect(e.lines.some((l) => /toll/i.test(l.label))).toBe(false);
+  });
+
+  it("MCO, 21–24: adds the young-driver fee from the location's sheet", async () => {
+    const base = versa(await search({ location: "MCO" })).estimate!;
+    const young = versa(await search({ location: "MCO", age: "21-24" })).estimate!;
+    expect(young.total - base.total).toBe(2500 * 3);
+    expect(young.complete).toBe(true);
+  });
+
+  it("CUN, 21–24: no fee on file, so the estimate is marked incomplete", async () => {
+    const e = versa(await search({ location: "CUN", age: "21-24" })).estimate!;
+    expect(e.complete).toBe(false);
+  });
+
+  it("MIA: no charge sheet, so the location's charges are unknown", async () => {
+    const r = await search({ location: "MIA" });
+    expect(r.chargesKnown).toBe(false);
+    expect(versa(r).estimate!.locationCharges).toBe("unknown");
+  });
+});
+
+describe("searchResults: driver rules", () => {
+  it("Florida local at MCO: credit card only, $1,000 deposit, 150 miles a day", async () => {
+    const r = await search({ location: "MCO", floridaLocal: "1" });
+    expect(r.rules).toMatchObject({ creditCardOnly: true, deposit: 100000, milesPerDay: 150, notes: ["florida-local"] });
+  });
+
+  it("the Florida-local answer is ignored outside Florida", async () => {
+    const r = await search({ location: "CUN", floridaLocal: "1" });
+    expect(r.rules.notes).not.toContain("florida-local");
+    expect(r.rules.milesPerDay).toBeUndefined();
+  });
+
+  it("international renter at a US location: credit card required", async () => {
+    const r = await search({ location: "MCO", residence: "MX" });
+    expect(r.rules).toMatchObject({ creditCardOnly: true, notes: ["international"] });
+  });
+
+  it("a location that takes no debit cards says so", async () => {
+    const r = await search({ location: "CUN" });
+    expect(r.rules.creditCardOnly).toBe(true);
+    expect(r.rules.notes).toContain("no-debit");
+  });
+
+  it("MCO default: debit allowed, per-class debit limits apply", async () => {
+    const r = await search({ location: "MCO" });
+    expect(r.rules.creditCardOnly).toBe(false);
+    expect(r.offers.find((o) => o.classCode === "ECAR")?.debitAllowed).toBe(true);
+    expect(r.offers.find((o) => o.classCode === "MVAR")?.debitAllowed).toBe(false);
+  });
+});

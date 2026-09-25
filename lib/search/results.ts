@@ -1,0 +1,173 @@
+import "server-only";
+import { counterChargesFor, locationContent } from "@/lib/content/locations";
+import type { Cents, Location } from "@/lib/domain/types";
+import { classInfo, debitAllowed, sizeRank, type BodyGroup } from "@/lib/fleet/acriss";
+import { isUsLocation, regionOf, type Region } from "@/lib/geo";
+import { translator, type Locale } from "@/lib/i18n";
+import { buildEstimate, type CounterCharge, type Estimate } from "@/lib/pricing/estimate";
+import { getTsd } from "@/lib/tsd";
+import type { RequestContext } from "@/lib/tsd/envelope";
+import { TsdError, type TsdErrorKind } from "@/lib/tsd/errors";
+import { logTsdFailure } from "@/lib/tsd/log";
+import { dropoffOf, pickupOf, type SearchQuery } from "./query";
+
+/** One car as the results page shows it. Built on the server; no TSD internals. */
+export interface OfferView {
+  /** Unique per offer: TSD's RateID may repeat across classes. */
+  offerId: string;
+  rateId: string;
+  classCode: string;
+  group: BodyGroup;
+  sizeRank: number;
+  model?: string;
+  special: boolean;
+  passengers?: number;
+  luggage?: number;
+  mpg?: { city?: number; highway?: number };
+  minAge?: number;
+  /** Free miles per day from the rate; undefined or 0 = unlimited. */
+  freeMiles?: number;
+  debitAllowed: boolean;
+  estimate?: Estimate;
+}
+
+export interface DriverRules {
+  /** What the counter will hold on the card, given the driver's answers. */
+  deposit?: Cents;
+  creditCardOnly: boolean;
+  /** Free miles per day for Florida locals; undefined = unlimited / not stated. */
+  milesPerDay?: number;
+  /** Specific rules for this driver, shown at the top of results and on review. */
+  notes: ("florida-local" | "international" | "no-debit" | "min-age")[];
+  /** Youngest age in the driver's band, to flag cars with a higher minimum age. */
+  driverMinAge: number;
+  /** The location's own minimum age, when the driver's band is below it. */
+  locationMinAge?: number;
+}
+
+export type ResultsOutcome =
+  | {
+      ok: true;
+      location: Location;
+      region: Region;
+      pickupType: "shuttle" | "terminal";
+      currency: string;
+      offers: OfferView[];
+      rules: DriverRules;
+      /** False when we have no confirmed counter-charge sheet for the location. */
+      chargesKnown: boolean;
+      /** True while the site runs on sample data (mock TSD / sample content). */
+      sample: boolean;
+    }
+  | { ok: false; error: TsdErrorKind | "unavailable" | "unknown-location"; location?: Location };
+
+const AGE_FLOOR: Record<SearchQuery["age"], number> = { "21-24": 21, "25-29": 25, "30": 30 };
+
+function driverRules(location: Location, q: SearchQuery, includeSample: boolean): DriverRules {
+  const content = locationContent(location.id, { includeSample });
+  const local = regionOf(location.address) === "FL" && q.floridaLocal === "1";
+  const international = isUsLocation(location.address) && q.residence !== "US";
+  const noDebit = content?.deposit.debitAccepted === "no";
+  const tooYoung = content !== undefined && AGE_FLOOR[q.age] < content.minAge;
+  const notes: DriverRules["notes"] = [];
+  if (local) notes.push("florida-local");
+  if (international) notes.push("international");
+  if (noDebit && !local && !international) notes.push("no-debit");
+  if (tooYoung) notes.push("min-age");
+  return {
+    deposit: local ? (content?.localRenter?.deposit ?? content?.deposit.credit) : content?.deposit.credit,
+    creditCardOnly: (local ? (content?.localRenter?.creditOnly ?? true) : international) || noDebit,
+    milesPerDay: local ? content?.localRenter?.milesPerDay : undefined,
+    notes,
+    driverMinAge: AGE_FLOOR[q.age],
+    locationMinAge: tooYoung ? content.minAge : undefined,
+  };
+}
+
+/** The location's counter charges plus the young-driver fee when it applies and is known. */
+function chargesFor(location: Location, q: SearchQuery, lang: Locale, includeSample: boolean): CounterCharge[] | undefined {
+  const charges = counterChargesFor(location.id, { includeSample, lang });
+  if (!charges) return undefined;
+  const fee = locationContent(location.id, { includeSample })?.youngDriverFeePerDay;
+  if (q.age === "21-24" && fee) {
+    return [...charges, { name: translator(lang)("fee.young"), basis: "per-day", amount: fee, always: true, tsdCode: null }];
+  }
+  return charges;
+}
+
+function withYoungFee(e: Estimate, feeUnknown: boolean): Estimate {
+  return feeUnknown ? { ...e, complete: false } : e;
+}
+
+export async function searchResults(q: SearchQuery, lang: Locale, context?: RequestContext): Promise<ResultsOutcome> {
+  const tsd = getTsd();
+  const includeSample = tsd.mode === "mock";
+  let locations: Location[];
+  try {
+    locations = await tsd.locations();
+  } catch (err) {
+    logTsdFailure("results", err);
+    return { ok: false, error: "unavailable" };
+  }
+  const location = locations.find((l) => l.id === q.location && l.status === "active");
+  if (!location) return { ok: false, error: "unknown-location" };
+
+  try {
+    const [rates, classes] = await Promise.all([
+      tsd.client.searchRates(
+        {
+          locationId: q.location,
+          returnLocationId: q.returnLocation,
+          pickup: pickupOf(q),
+          dropoff: dropoffOf(q),
+          discountCode: q.discountCode,
+          companyNumber: q.companyNumber,
+        },
+        context,
+      ),
+      // Class details (MPG) are a nice-to-have: results still render without them.
+      tsd.classes(q.location).catch(() => []),
+    ]);
+    const counterCharges = chargesFor(location, q, lang, includeSample);
+    // A 21–24 driver where the location hasn't confirmed its young-driver fee: the counter will
+    // add one, so the estimate can't claim to be complete.
+    const youngFeeUnknown =
+      q.age === "21-24" && !locationContent(location.id, { includeSample })?.youngDriverFeePerDay;
+    const byCode = new Map(classes.map((c) => [c.code, c]));
+    const offers: OfferView[] = rates.offers.map((o) => {
+      const cls = byCode.get(o.classCode);
+      const info = classInfo(o.classCode);
+      return {
+        offerId: `${o.rateId}|${o.classCode}`,
+        rateId: o.rateId,
+        classCode: o.classCode,
+        group: info.group,
+        sizeRank: sizeRank(o.classCode),
+        model: o.model ?? cls?.similar,
+        special: info.category === "X",
+        passengers: o.passengers ?? cls?.passengers,
+        luggage: o.luggage ?? cls?.luggage,
+        mpg: cls?.mpgCity || cls?.mpgHighway ? { city: cls?.mpgCity, highway: cls?.mpgHighway } : undefined,
+        minAge: o.minAge,
+        freeMiles: o.freeMiles,
+        debitAllowed: debitAllowed(o.classCode),
+        estimate: o.pricing ? withYoungFee(buildEstimate({ pricing: o.pricing, currency: o.currency, counterCharges }), youngFeeUnknown) : undefined,
+      };
+    });
+    return {
+      ok: true,
+      location,
+      region: regionOf(location.address),
+      pickupType: location.airport === "in" ? "terminal" : "shuttle",
+      currency: rates.offers[0]?.currency ?? location.currency,
+      offers,
+      rules: driverRules(location, q, includeSample),
+      chargesKnown: counterCharges !== undefined,
+      sample: includeSample,
+    };
+  } catch (err) {
+    const cls = logTsdFailure("results", err);
+    if (err instanceof TsdError && cls === "customer") return { ok: false, error: err.kind, location };
+    return { ok: false, error: "unavailable", location };
+  }
+}

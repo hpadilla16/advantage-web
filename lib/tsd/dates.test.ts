@@ -30,6 +30,7 @@ describe("TSD date-times", () => {
       { open: 0, close: 60 },
       { open: 300, close: 1439 },
     ]);
+    expect(parseHours("0800-2400")).toEqual([{ open: 480, close: 1439 }]);
     expect(parseHours("garbage")).toEqual([]);
     expect(parseHours(undefined)).toEqual([]);
   });

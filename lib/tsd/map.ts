@@ -13,6 +13,7 @@ import type {
   VehicleOffer,
   Weekday,
 } from "@/lib/domain/types";
+import { toIso2 } from "@/lib/geo";
 import { fromTsdDateTime, parseHours } from "./dates";
 import { asArray, asRecord, bool, cents, int, num, str } from "./xml";
 
@@ -80,10 +81,10 @@ export function mapLocation(n: Node): Location {
       line1: str(n.AddressLine1),
       line2: str(n.AddressLine2),
       city: str(n.AddressCity),
-      state: str(n.AddressState),
+      state: str(n.AddressState)?.toUpperCase(),
       stateName: str(n.AddressStateName),
       postalCode: str(n.AddressZipCode),
-      country: str(n.AddressCountry),
+      country: toIso2(str(n.AddressCountry)),
       countryName: str(n.AddressCountryName),
     },
     geo: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
@@ -91,6 +92,7 @@ export function mapLocation(n: Node): Location {
     altPhone: str(n.AltPhoneNumber),
     email: str(n.RentalLocationEmail),
     currency: str(n.RentalLocationCurrency) ?? "USD",
+    utcOffsetMinutes: num(n.TimeZoneDiff),
     airport: AIRPORT[str(n.AirportIndicator) ?? "0"] ?? "none",
     shuttle:
       shuttleMinutes || shuttleDistance ? { minutes: shuttleMinutes || undefined, distance: shuttleDistance || undefined } : undefined,
@@ -291,7 +293,7 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
       phone: str(vendor.PhoneNumber),
       email: str(vendor.VendorEmailAddress),
       city: str(vendor.AddressCity),
-      country: str(vendor.AddressCountry),
+      country: toIso2(str(vendor.AddressCountry)),
     },
     classCode: str(p.ClassCode),
     className: str(p.ClassDesc),

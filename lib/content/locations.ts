@@ -17,6 +17,8 @@ const counterCharge = z
     percent: z.number().min(0).max(100).optional(),
     always: z.boolean(),
     appliesWhen: z.string().optional(),
+    nameEs: z.string().optional(),
+    appliesWhenEs: z.string().optional(),
     /** Required: the TSD extra code for the same charge, or null if it isn't set up in TSD. */
     tsdCode: z.string().min(1).nullable(),
   })
@@ -47,6 +49,8 @@ const protection = z.object({
   deductible: cents.optional(),
   deposit: cents.optional(),
   covers: z.string().min(1),
+  nameEs: z.string().optional(),
+  coversEs: z.string().optional(),
   tsdCode: z.string().optional(),
 });
 
@@ -57,15 +61,24 @@ export const locationContentSchema = z.object({
   operator: z.string().optional(),
   confirmationPrefix: z.string().optional(),
   directions: z.string().optional(),
+  directionsEs: z.string().optional(),
   shuttleEveryMinutes: z.number().int().positive().optional(),
-  afterHoursReturns: z.object({ allowed: z.boolean(), how: z.string().optional(), fee: cents.optional() }).optional(),
+  afterHoursReturns: z
+    .object({ allowed: z.boolean(), how: z.string().optional(), howEs: z.string().optional(), fee: cents.optional() })
+    .optional(),
   deposit: z.object({
     credit: cents,
     debitAccepted: z.enum(["yes", "no", "some"]),
     debit: cents.optional(),
   }),
   localRenter: z
-    .object({ description: z.string(), creditOnly: z.boolean(), deposit: cents.optional(), milesPerDay: z.number().int().optional() })
+    .object({
+      description: z.string(),
+      descriptionEs: z.string().optional(),
+      creditOnly: z.boolean(),
+      deposit: cents.optional(),
+      milesPerDay: z.number().int().optional(),
+    })
     .optional(),
   minAge: z.number().int().min(16).max(30),
   youngDriverFeePerDay: cents.optional(),
@@ -84,6 +97,21 @@ let cache: Map<string, LocationContent> | undefined;
 export interface ContentOptions {
   /** Include entries still marked `sample` (placeholder values). Only in mock mode. */
   includeSample: boolean;
+  /** Language for the customer-facing texts; Spanish falls back to English where missing. */
+  lang?: "en" | "es";
+}
+
+/** The entry with every customer-facing text in the requested language. */
+function localize(e: LocationContent, lang: "en" | "es"): LocationContent {
+  if (lang === "en") return e;
+  return {
+    ...e,
+    directions: e.directionsEs ?? e.directions,
+    afterHoursReturns: e.afterHoursReturns && { ...e.afterHoursReturns, how: e.afterHoursReturns.howEs ?? e.afterHoursReturns.how },
+    localRenter: e.localRenter && { ...e.localRenter, description: e.localRenter.descriptionEs ?? e.localRenter.description },
+    counterCharges: e.counterCharges.map((c) => ({ ...c, name: c.nameEs ?? c.name, appliesWhen: c.appliesWhenEs ?? c.appliesWhen })),
+    protection: e.protection.map((p) => ({ ...p, name: p.nameEs ?? p.name, covers: p.coversEs ?? p.covers })),
+  };
 }
 
 /** Parses once; a malformed file fails loudly at first use rather than rendering wrong prices. */
@@ -100,7 +128,7 @@ function all(): Map<string, LocationContent> {
 
 export function locationContent(id: string, opts: ContentOptions): LocationContent | undefined {
   const entry = all().get(id.toUpperCase());
-  return entry && (opts.includeSample || !entry.sample) ? entry : undefined;
+  return entry && (opts.includeSample || !entry.sample) ? localize(entry, opts.lang ?? "en") : undefined;
 }
 
 /**

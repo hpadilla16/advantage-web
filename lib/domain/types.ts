@@ -31,6 +31,8 @@ export interface Location {
     countryName?: string;
   };
   geo?: { lat: number; lng: number };
+  /** TSD's TimeZoneDiff (minutes from GMT, no daylight saving): fallback for the time zone. */
+  utcOffsetMinutes?: number;
   phone?: string;
   altPhone?: string;
   email?: string;

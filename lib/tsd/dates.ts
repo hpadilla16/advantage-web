@@ -41,8 +41,9 @@ export function parseHours(s: string | undefined): Interval[] {
     const m = /^(\d{2})(\d{2})-(\d{2})(\d{2})$/.exec(part.trim());
     if (!m) continue;
     const open = Number(m[1]) * 60 + Number(m[2]);
-    const close = Number(m[3]) * 60 + Number(m[4]);
-    if (open < 24 * 60 && close <= 24 * 60 && close > open) out.push({ open, close });
+    // "2400" means midnight: keep it as the last minute of the day.
+    const close = Math.min(Number(m[3]) * 60 + Number(m[4]), 24 * 60 - 1);
+    if (open < 24 * 60 && Number(m[3]) * 60 + Number(m[4]) <= 24 * 60 && close > open) out.push({ open, close });
   }
   return out;
 }
