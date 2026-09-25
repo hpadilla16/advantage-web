@@ -92,6 +92,7 @@ button{font-family:inherit}
 /* search widget */
 .widget{position:relative;z-index:5;margin-top:26px;background:var(--glass-light);color:var(--ink);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:14px;backdrop-filter:blur(18px)}
 .wgrid{display:grid;grid-template-columns:1.5fr 1.7fr .75fr .95fr auto;gap:8px}
+.wgrid>*{min-width:0}
 .fld{position:relative;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r-md);padding:8px 12px;display:flex;flex-direction:column;justify-content:center;min-height:58px}
 .fld:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-glow)}
 .fld label,.fld .lbl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -119,6 +120,7 @@ button{font-family:inherit}
 .ta-prev h4{font-size:17px;margin-bottom:6px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:var(--r-pill);background:var(--surface-3);color:var(--ink)}
+.badge svg{width:14px;height:14px;flex:none}
 .badge.ok{background:var(--ok-tint);color:var(--ok)}
 .badge.warn{background:var(--warn-tint);color:var(--warn)}
 .badge.teal{background:var(--teal-tint);color:var(--teal-text)}
@@ -153,11 +155,14 @@ button{font-family:inherit}
 .tile h3{font-size:18px;margin:10px 0 6px}
 .tile p{color:var(--muted);font-size:14.5px}
 .ic{width:40px;height:40px;border-radius:10px;background:var(--teal-tint);color:var(--teal-text);display:grid;place-items:center}
-.loc-card{display:block;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--shadow-1);transition:transform .15s var(--ease)}
+.loc-card{display:block;width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--shadow-1);transition:transform .15s var(--ease)}
 .loc-card:hover{transform:translateY(-2px)}
 .loc-card .code{font:800 12px var(--body);background:var(--navy);color:#fff;border-radius:5px;padding:3px 7px}
 .loc-card h3{font-size:16px;margin:10px 0 4px}
 .loc-card p{font-size:13px;color:var(--muted)}
+.loc-meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.loc-meta span{display:inline-flex;align-items:center;gap:6px}
+.loc-meta svg{width:15px;height:15px;flex:none;color:var(--teal-text)}
 .fleet-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-1)}
 .fleet-card .b{padding:14px 16px}
 .fleet-card .cls{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -188,6 +193,8 @@ button{font-family:inherit}
 .sumbar .trip .sep{color:var(--faint)}
 .sumbar .spacer{flex:1}
 .res-layout{display:grid;grid-template-columns:250px 1fr;gap:22px;align-items:start}
+.res-layout>*{min-width:0}
+.filt-btn{display:none}
 .rail{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;position:sticky;top:136px}
 .rail h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
 .rail h4:first-child{margin-top:0}
@@ -370,6 +377,13 @@ body.show-src [data-src="illustrative"]::after{background:#9aa3b6;color:#111}
 }
 @media (max-width:760px){
   .wrap{padding-inline:16px}
+  .demo{display:none}
+  .wfoot{padding-bottom:6px}
+  .filt-btn{display:inline-flex}
+  .rail{display:none}
+  .rail.open{display:block;margin-bottom:12px}
+  .toolbar h2{flex-basis:100%}
+  .fld .val{white-space:normal;overflow:visible;text-overflow:clip}
   .nav-links{display:none}
   .menu-btn{display:grid}
   .nav-right .seg,.nav-right .book{display:none}
@@ -473,6 +487,7 @@ body.show-src [data-src="illustrative"]::after{background:#9aa3b6;color:#111}
         <div>
           <div class="toolbar">
             <h2 id="resCount"></h2>
+            <button class="chip filt-btn" id="filtBtn" aria-controls="rail" aria-expanded="false" data-i18n="res.filters">Filters</button>
             <div class="seg2" role="group" id="dispSeg"><button data-disp="total" aria-pressed="true" data-i18n="res.total">Total</button><button data-disp="day" aria-pressed="false" data-i18n="res.perDay">Per day</button></div>
             <label class="sr" for="sortSel" data-i18n="res.sort">Sort</label>
             <select id="sortSel"></select>
@@ -600,7 +615,7 @@ en:{
 'sum.title':'Your trip','sum.today':'Charged online','sum.pickup':'Estimated at pickup','sum.deposit':'Refundable deposit (held)','sum.total':'Estimated total','sum.change':'Change','sum.pickupAt':'Pick-up','sum.returnAt':'Return','sum.operated':'Operated by {o}',
 'conf.ey':'Booking confirmed','conf.title':'You’re all set','conf.sub':'A confirmation is on its way to {e}.','conf.ref':'Confirmation','conf.lock':'Price-Lock ID','conf.next':'What happens next','conf.n1':'Bring your driver’s license and the card you’ll use for the deposit.','conf.n2':'At MCO, take the Advantage shuttle from the terminal.','conf.n3':'Change dates, location or car, or cancel, from Manage booking.','conf.manage':'Manage this booking','conf.location':'Location details',
 'man.ey':'Your booking','man.title':'Manage booking','man.sub':'Look up any Advantage reservation, whichever location or affiliate operates it.','man.ref':'Confirmation number','man.last':'Last name','man.find':'Find booking','man.demo':'Try a demo booking','man.notFound':'We couldn’t find that booking. Check the number or call 1-800-777-5500.','man.status':'Confirmed','man.channel':'Booked on','man.direct':'advantage.com (direct)','man.dates':'Change dates or location','man.car':'Change car','man.cancel':'Cancel booking','man.refund':'If you cancel now','man.refundLater':'Nothing to refund: you haven’t been charged. Cancelling is free up to 24 hours before pickup; later cancellations may carry a fee.','man.refundFull':'Full refund of {v}.','man.refundNone':'No refund within 24 h of pickup ({v} kept).','man.confirmCancel':'Cancel booking','man.keep':'Keep booking','man.cancelled':'Booking cancelled. A confirmation email is on its way.','man.ota':'Booked through Expedia, Priceline or another site?','man.otaD':'Changes and cancellations go through the site you booked with. Your Advantage location can still answer pickup questions.','man.contact':'Location contact','man.src':'Reservation lookup, modify and cancel run on TSD for every affiliate location.','man.modNote':'Changes are re-priced. You see the new estimate before you confirm.','man.again':'Look up another booking',
-'loc.ey':'Location','loc.pickup':'How to find us','loc.hours':'Opening hours','loc.returns':'Returns','loc.bring':'What to bring','loc.deposit':'Deposit','loc.insurance':'Insurance','loc.contact':'Contact','loc.book':'Book at this location','loc.fleet':'Cars at this location','loc.today':'Today','loc.afterHours':'After-hours returns (3:00–7:59 AM) incur a $25 fee.','loc.bring1':'Valid driver’s license held for at least 1 year','loc.bring2':'Credit or debit card in the driver’s name','loc.bring3':'Your confirmation number','loc.dep1':'Credit card: up to {v}, released after return.','loc.dep2':'Debit card: {d} plus proof of a return ticket (non-local renters).','loc.depFL':'Florida residents: credit card only, deposit up to $1,000.','loc.operated':'Operated by','loc.detailsNote':'Sample content — each field loads from TSD location data.','loc.other':'Other locations',
+'loc.ey':'Location','loc.metaShuttle':'Shuttle from terminal','loc.metaTerminal':'Counter in terminal','loc.pickup':'How to find us','loc.hours':'Opening hours','loc.returns':'Returns','loc.bring':'What to bring','loc.deposit':'Deposit','loc.insurance':'Insurance','loc.contact':'Contact','loc.book':'Book at this location','loc.fleet':'Cars at this location','loc.today':'Today','loc.afterHours':'After-hours returns (3:00–7:59 AM) incur a $25 fee.','loc.bring1':'Valid driver’s license held for at least 1 year','loc.bring2':'Credit or debit card in the driver’s name','loc.bring3':'Your confirmation number','loc.dep1':'Credit card: up to {v}, released after return.','loc.dep2':'Debit card: {d} plus proof of a return ticket (non-local renters).','loc.depFL':'Florida residents: credit card only, deposit up to $1,000.','loc.operated':'Operated by','loc.detailsNote':'Sample content — each field loads from TSD location data.','loc.other':'Other locations',
 'help.title':'How can we help?','help.search':'Search questions','help.none':'No matching answer. Our team can help by phone.','help.more':'Other questions? Talk to our reservations team.','help.callSub':'Call reservations',
 'foot.tag':'Airport car rental with the price you see and the price you pay being the same thing.','foot.rent':'Rent','foot.support':'Support','foot.company':'Company','foot.terms':'Rental terms','foot.privacy':'Privacy','foot.note':'Concept prototype by RideFleet. Vehicles and a sample of daily rates were captured from Advantage’s live MCO booking flow (Oct 17–20, 2026); live rates change during the day. All reservations are pay at pickup. Deposit, insurance and after-hours rules come from Advantage’s published rental terms. Fee lines, protection and extra prices are illustrative until mapped to the TSD rate response. Vehicle images are placeholders for real fleet photography.',
 'cmp.btn':'Compare {n}','cmp.title':'Compare cars','cmp.clear':'Clear','cmp.max':'Up to 3 cars',
@@ -634,7 +649,7 @@ es:{
 'sum.title':'Tu viaje','sum.today':'Cobrado en línea','sum.pickup':'Estimado al recoger','sum.deposit':'Depósito reembolsable (retenido)','sum.total':'Total estimado','sum.change':'Cambiar','sum.pickupAt':'Entrega','sum.returnAt':'Devolución','sum.operated':'Operado por {o}',
 'conf.ey':'Reserva confirmada','conf.title':'Todo listo','conf.sub':'Te enviamos la confirmación a {e}.','conf.ref':'Confirmación','conf.lock':'ID de Price-Lock','conf.next':'Qué sigue','conf.n1':'Trae tu licencia y la tarjeta para el depósito.','conf.n2':'En MCO, toma el shuttle de Advantage desde la terminal.','conf.n3':'Cambia fechas, ubicación o auto, o cancela, en Administrar reserva.','conf.manage':'Administrar esta reserva','conf.location':'Detalles de la ubicación',
 'man.ey':'Tu reserva','man.title':'Administrar reserva','man.sub':'Busca cualquier reserva de Advantage, sin importar qué ubicación o afiliado la opera.','man.ref':'Número de confirmación','man.last':'Apellido','man.find':'Buscar reserva','man.demo':'Probar una reserva demo','man.notFound':'No encontramos esa reserva. Revisa el número o llama al 1-800-777-5500.','man.status':'Confirmada','man.channel':'Reservado en','man.direct':'advantage.com (directo)','man.dates':'Cambiar fechas o ubicación','man.car':'Cambiar auto','man.cancel':'Cancelar reserva','man.refund':'Si cancelas ahora','man.refundLater':'Nada que reembolsar: no se te ha cobrado. Cancelar es gratis hasta 24 horas antes de la entrega; después puede aplicar un cargo.','man.refundFull':'Reembolso total de {v}.','man.refundNone':'Sin reembolso dentro de 24 h de la entrega ({v} retenido).','man.confirmCancel':'Cancelar reserva','man.keep':'Mantener reserva','man.cancelled':'Reserva cancelada. Te enviamos la confirmación por correo.','man.ota':'¿Reservaste en Expedia, Priceline u otro sitio?','man.otaD':'Los cambios y cancelaciones se hacen en el sitio donde reservaste. Tu ubicación Advantage igual puede resolver dudas de entrega.','man.contact':'Contacto de la ubicación','man.src':'La búsqueda, modificación y cancelación funcionan sobre TSD para cada ubicación afiliada.','man.modNote':'Los cambios se recalculan. Ves el nuevo estimado antes de confirmar.','man.again':'Buscar otra reserva',
-'loc.ey':'Ubicación','loc.pickup':'Cómo llegar','loc.hours':'Horario','loc.returns':'Devoluciones','loc.bring':'Qué traer','loc.deposit':'Depósito','loc.insurance':'Seguro','loc.contact':'Contacto','loc.book':'Reservar en esta ubicación','loc.fleet':'Autos en esta ubicación','loc.today':'Hoy','loc.afterHours':'Devoluciones fuera de horario (3:00–7:59 AM) tienen un cargo de $25.','loc.bring1':'Licencia de conducir vigente con al menos 1 año','loc.bring2':'Tarjeta de crédito o débito a nombre del conductor','loc.bring3':'Tu número de confirmación','loc.dep1':'Tarjeta de crédito: hasta {v}, liberado al devolver.','loc.dep2':'Tarjeta de débito: {d} y boleto de regreso (no residentes locales).','loc.depFL':'Residentes de Florida: solo tarjeta de crédito, depósito de hasta $1,000.','loc.operated':'Operado por','loc.detailsNote':'Contenido de ejemplo: cada dato se carga de la información de ubicación en TSD.','loc.other':'Otras ubicaciones',
+'loc.ey':'Ubicación','loc.metaShuttle':'Shuttle desde la terminal','loc.metaTerminal':'Mostrador en la terminal','loc.pickup':'Cómo llegar','loc.hours':'Horario','loc.returns':'Devoluciones','loc.bring':'Qué traer','loc.deposit':'Depósito','loc.insurance':'Seguro','loc.contact':'Contacto','loc.book':'Reservar en esta ubicación','loc.fleet':'Autos en esta ubicación','loc.today':'Hoy','loc.afterHours':'Devoluciones fuera de horario (3:00–7:59 AM) tienen un cargo de $25.','loc.bring1':'Licencia de conducir vigente con al menos 1 año','loc.bring2':'Tarjeta de crédito o débito a nombre del conductor','loc.bring3':'Tu número de confirmación','loc.dep1':'Tarjeta de crédito: hasta {v}, liberado al devolver.','loc.dep2':'Tarjeta de débito: {d} y boleto de regreso (no residentes locales).','loc.depFL':'Residentes de Florida: solo tarjeta de crédito, depósito de hasta $1,000.','loc.operated':'Operado por','loc.detailsNote':'Contenido de ejemplo: cada dato se carga de la información de ubicación en TSD.','loc.other':'Otras ubicaciones',
 'help.title':'¿Cómo podemos ayudarte?','help.search':'Buscar preguntas','help.none':'Sin respuesta. Nuestro equipo te ayuda por teléfono.','help.more':'¿Otras preguntas? Habla con reservaciones.','help.callSub':'Llama a reservaciones',
 'foot.tag':'Renta de autos en aeropuertos donde el precio que ves y el que pagas son el mismo.','foot.rent':'Rentar','foot.support':'Soporte','foot.company':'Empresa','foot.terms':'Términos de renta','foot.privacy':'Privacidad','foot.note':'Prototipo conceptual de RideFleet. Vehículos y una muestra de tarifas diarias tomados del flujo real de Advantage en MCO (17–20 oct 2026); las tarifas reales cambian durante el día. Todas las reservas se pagan al recoger. Depósitos, seguro y cargos fuera de horario vienen de los términos publicados por Advantage. Los conceptos de cargos, protección y extras son ilustrativos hasta mapearlos a la respuesta de tarifas de TSD. Las imágenes son marcadores para fotografía real de la flota.',
 'cmp.btn':'Comparar {n}','cmp.title':'Comparar autos','cmp.clear':'Borrar','cmp.max':'Hasta 3 autos',
@@ -872,7 +887,7 @@ function applyStatic(){$$('[data-i18n]').forEach(function(el){el.textContent=t(e
 function renderHome(){
   mountWidget($('#homeWidget'),'hw');
   var pops=['MCO','MIA','FLL','CUN','SJO','LCA'];
-  $('#popLocs').innerHTML=pops.map(function(c){var l=loc(c);return '<button class="loc-card" data-locpage="'+c+'" data-src="tsd"><span class="code">'+c+'</span><h3>'+esc(l.name)+'</h3><p>'+esc(l.city+' · '+CNAME[l.cc][state.lang==='es'?1:0])+'</p><div class="badges"><span class="badge">'+IC.bus+' '+esc(l.pickup==='shuttle'?t('card.shuttle'):t('card.terminal'))+'</span><span class="badge ok">'+esc(fmtMin(l.open)+'–'+fmtMin(l.close))+'</span></div></button>';}).join('');
+  $('#popLocs').innerHTML=pops.map(function(c){var l=loc(c);return '<button class="loc-card" data-locpage="'+c+'" data-src="tsd"><span class="code">'+c+'</span><h3>'+esc(l.name)+'</h3><p>'+esc(l.city+' · '+CNAME[l.cc][state.lang==='es'?1:0])+'</p><div class="loc-meta"><span>'+(l.pickup==='shuttle'?IC.bus:IC.pin)+esc(l.pickup==='shuttle'?t('loc.metaShuttle'):t('loc.metaTerminal'))+'</span><span>'+IC.clock+esc(fmtMin(l.open)+' – '+fmtMin(l.close))+'</span></div></button>';}).join('');
   var saveLoc=state.loc;state.loc='MCO';
   $('#fleetSub').textContent=t('home.fleetSub',{d:days()});
   var picks=[FLEET[0],FLEET[2],FLEET[6],FLEET[10]];
@@ -1064,6 +1079,7 @@ document.addEventListener('click',function(e){
   if((el=e.target.closest('[data-edit]'))){go('home');setTimeout(function(){var i=$('#hw-loc');if(i)i.focus();},60);return;}
   if((el=e.target.closest('[data-disp]'))){state.disp=el.dataset.disp;renderResults();return;}
   if((el=e.target.closest('[data-chip]'))){state.chip=el.dataset.chip;renderResults();return;}
+  if(e.target.closest('#filtBtn')){var rl=$('#rail'),o=!rl.classList.contains('open');rl.classList.toggle('open',o);$('#filtBtn').setAttribute('aria-expanded',String(o));return;}
   if(e.target.closest('[data-clearf]')){state.filters={cars:false,suvs:false,vans:false,s5:false,s7:false};state.chip='all';renderResults();return;}
   if((el=e.target.closest('[data-break]'))){var id=el.dataset.break;state.openBreak[id]=!state.openBreak[id];renderResults();var b=$('[data-break="'+id+'"]');if(b)b.focus();return;}
   if((el=e.target.closest('[data-choose]'))){var cid=el.dataset.choose;state.openCard=state.openCard===cid?null:cid;state.rate='later';renderResults();var c=$('#card-'+cid);if(c&&state.openCard)c.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'nearest'});var btn=$('[data-choose="'+cid+'"]');if(btn)btn.focus();return;}
