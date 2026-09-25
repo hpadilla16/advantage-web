@@ -83,3 +83,12 @@ describe("searchResults: driver rules", () => {
     expect(r.offers.find((o) => o.classCode === "MVAR")?.debitAllowed).toBe(false);
   });
 });
+
+describe("searchResults: locations", () => {
+  it("refuses a return location the site doesn't offer", async () => {
+    const parsed = parseSearch({ location: "MCO", returnLocation: "ZZZ", pickupDate: "2026-10-17", pickupTime: "10:00", dropoffDate: "2026-10-20", dropoffTime: "10:00" });
+    if (!parsed.success) throw new Error("bad test search");
+    const r = await searchResults(parsed.data, "en");
+    expect(r).toMatchObject({ ok: false, error: "unknown-location" });
+  });
+});

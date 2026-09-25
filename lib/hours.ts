@@ -46,6 +46,24 @@ export function nearestSlot(slots: string[], time: string): string | undefined {
   return slots.reduce((best, s) => (Math.abs(m(s) - t) < Math.abs(m(best) - t) ? s : best));
 }
 
+/**
+ * Open on at least one day from `from` ("YYYY-MM-DD", the location's local date) for `days`
+ * days. Strict, unlike intervalsOn: no hours at all, or a date no season covers, counts as
+ * closed. Advantage closes a location in TSD by removing its hours, so this is how the site
+ * tells a real location from one TSD still lists as Active.
+ */
+export function openWithin(src: HoursSource, from: string, days: number): boolean {
+  if (src.allDay) return true;
+  for (let i = 0; i < days; i++) {
+    const date = addDays(from, i);
+    const [y, m, d] = date.split("-").map(Number);
+    const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+    const season = src.hours.find((s) => inSeason(s, date.slice(5, 7) + date.slice(8, 10)));
+    if (season?.days[weekday]?.length) return true;
+  }
+  return false;
+}
+
 /** "YYYY-MM-DD" + n days. */
 export function addDays(date: string, n: number): string {
   const [y, m, d] = date.split("-").map(Number);

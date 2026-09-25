@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sentenceCase } from "./text";
+import { modelName, sentenceCase } from "./text";
 
 describe("sentenceCase", () => {
   it("turns TSD capitals into sentence case", () => {
@@ -27,5 +27,22 @@ describe("countryLabel", () => {
     expect(countryLabel("USA", "UNITED STATES", "es")).toBe("Estados Unidos");
     expect(countryLabel(undefined, "UNITED STATES", "en")).toBe("United States");
     expect(countryLabel("", undefined, "en")).toBe("");
+  });
+});
+
+describe("modelName", () => {
+  it("drops TSD's own 'or similar', typos included", () => {
+    expect(modelName("Nissan Versa or similar")).toBe("Nissan Versa");
+    expect(modelName("Nissan Altima or simliar")).toBe("Nissan Altima");
+    expect(modelName("Nissan Rogue or Similar")).toBe("Nissan Rogue");
+    expect(modelName("Volkswagon Jetta or simliar")).toBe("Volkswagon Jetta");
+    expect(modelName("Toyota RAV 4")).toBe("Toyota RAV 4");
+    expect(modelName("Nissan Versa o similar")).toBe("Nissan Versa");
+    expect(modelName("Nissan Versa (or similar)")).toBe("Nissan Versa");
+    expect(modelName("Kia Rio, or similar.")).toBe("Kia Rio");
+    // Not a trailing "or similar": leave it alone.
+    expect(modelName("Similar Motors Roadster")).toBe("Similar Motors Roadster");
+    expect(modelName(" or similar")).toBeUndefined();
+    expect(modelName(undefined)).toBeUndefined();
   });
 });

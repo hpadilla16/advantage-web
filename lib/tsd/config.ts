@@ -13,6 +13,12 @@ const schema = z.object({
   TSD_CUSTOMER_NUMBER: z.string().optional(),
   TSD_PASSCODE: z.string().optional(),
   TSD_CHAIN_CODE: z.string().optional(),
+  /**
+   * Advantage's company number (ADWEB), sent with rate searches and quotes unless the customer
+   * entered their own. Not sent on bookings until Advantage confirms: per the spec, a
+   * CompanyNumber on ADDREZ may mark a split-bill reservation.
+   */
+  TSD_COMPANY_NUMBER: z.string().max(20).optional(),
   /** "true" only for a setup where one TSD account really owns every location. */
   TSD_SINGLE_ACCOUNT: z.enum(["true", "false"]).optional(),
   TSD_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),

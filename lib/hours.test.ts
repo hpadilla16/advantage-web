@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HoursSeason } from "@/lib/domain/types";
-import { addDays, intervalsOn, nearestSlot, timeSlots } from "./hours";
+import { addDays, intervalsOn, nearestSlot, openWithin, timeSlots } from "./hours";
 
 const day = (open: number, close: number) => [{ open, close }];
 const week = (open: number, close: number): HoursSeason["days"] => ({
@@ -46,5 +46,38 @@ describe("hours", () => {
   it("adds days across month and year ends", () => {
     expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
     expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+  });
+});
+
+describe("openWithin", () => {
+  const every = (open: number, close: number) => ({ sun: day(open, close), mon: day(open, close), tue: day(open, close), wed: day(open, close), thu: day(open, close), fri: day(open, close), sat: day(open, close) });
+  const none = { sun: [], mon: [], tue: [], wed: [], thu: [], fri: [], sat: [] };
+  const season = (from: string, to: string, days: HoursSeason["days"]): HoursSeason => ({ from, to, days });
+
+  it("treats no hours at all as closed (live TSD: TPAADV, LAX, DFW)", () => {
+    expect(openWithin({ hours: [] }, "2026-09-25", 60)).toBe(false);
+    expect(openWithin({ hours: [], allDay: true }, "2026-09-25", 60)).toBe(true);
+  });
+
+  it("follows a season that ends (live TSD: Dominican Republic closed after April 3)", () => {
+    const dr = { hours: [season("0101", "0402", every(480, 1200)), season("0403", "1231", none)] };
+    expect(openWithin(dr, "2026-09-25", 60)).toBe(false);
+    expect(openWithin(dr, "2026-03-20", 60)).toBe(true);
+  });
+
+  it("stays open until the last open day (live TSD: Peru closes October 15)", () => {
+    const pe = { hours: [season("0101", "1015", every(420, 1380)), season("1016", "1231", none)] };
+    expect(openWithin(pe, "2026-09-25", 60)).toBe(true);
+    expect(openWithin(pe, "2026-10-16", 60)).toBe(false);
+  });
+
+  it("doesn't borrow another season for dates no season covers", () => {
+    expect(openWithin({ hours: [season("0101", "0402", every(480, 1200))] }, "2026-09-25", 60)).toBe(false);
+  });
+
+  it("handles seasons that wrap the year end and closed weekdays", () => {
+    const winter = { hours: [season("1101", "0228", { ...none, mon: day(480, 1020) })] };
+    expect(openWithin(winter, "2026-12-30", 3)).toBe(false); // Wed to Fri: all closed
+    expect(openWithin(winter, "2026-12-30", 7)).toBe(true); // reaches Monday Jan 4
   });
 });

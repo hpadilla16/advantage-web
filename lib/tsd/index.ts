@@ -2,6 +2,8 @@ import "server-only";
 import { confirmationPrefixes } from "@/lib/content/locations";
 import { ttlCache } from "@/lib/cache";
 import type { Location, Policy, VehicleClass } from "@/lib/domain/types";
+import { nowIn, timeZoneOf } from "@/lib/geo";
+import { openWithin } from "@/lib/hours";
 import { TsdClient, type TsdLogEvent } from "./client";
 import { readTsdConfig } from "./config";
 import { createDirectory, type CredentialDirectory } from "./directory";
@@ -26,6 +28,20 @@ function logEvent(e: TsdLogEvent) {
 }
 
 const LOCATIONS_TTL_MS = 5 * 60 * 1000;
+/** A location is offered when TSD shows it open on some day in this window. */
+export const OPEN_WITHIN_DAYS = 60;
+
+/**
+ * The locations the site offers. TSD keeps closed affiliate accounts Active; Advantage closes a
+ * location by removing its hours (or ending its season), so "open soon" is the real signal.
+ */
+export function offeredLocations(all: Location[], now = new Date()): Location[] {
+  return all.filter((l) => {
+    if (l.status !== "active") return false;
+    const today = nowIn(timeZoneOf({ ...l.address, utcOffsetMinutes: l.utcOffsetMinutes }), now).date;
+    return openWithin({ hours: l.hours, allDay: l.pickup24h }, today, OPEN_WITHIN_DAYS);
+  });
+}
 const REFERENCE_TTL_MS = 60 * 60 * 1000;
 
 /** Wires the client, transport and credential directory from the environment. */
@@ -38,6 +54,10 @@ export function createTsd(
   const transport: TsdTransport = overrides.transport ?? (live
     ? httpTransport({ endpoint: c.TSD_ENDPOINT, timeoutMs: c.TSD_TIMEOUT_MS })
     : createMockTsd());
+  if (live && !c.TSD_COMPANY_NUMBER) {
+    // Not fatal: searches still work, but TSD may price them differently than Advantage expects.
+    console.warn(JSON.stringify({ at: "tsd", warning: "company_number_not_set" }));
+  }
   const master = live ? { customerNumber: c.TSD_CUSTOMER_NUMBER!, passcode: c.TSD_PASSCODE! } : MOCK_MASTER;
   const chainCode = live ? c.TSD_CHAIN_CODE : MOCK_CHAIN_CODE;
   const base = {
@@ -45,6 +65,7 @@ export function createTsd(
     senderId: live ? c.TSD_SENDER_ID! : "MOCK1",
     tradingPartner: c.TSD_TRADING_PARTNER,
     chainCode,
+    companyNumber: live ? c.TSD_COMPANY_NUMBER : undefined,
     log: logEvent,
   };
   // The chain listing is fetched with the master account; the directory then serves
@@ -54,6 +75,8 @@ export function createTsd(
     master,
     loadChain: chainCode ? () => bootstrap.chainCredentials() : undefined,
     prefixes: { ...confirmationPrefixes({ includeSample: !live }), ...(live ? {} : MOCK_PREFIXES) },
+    // Only locations open in TSD's hours take new business; see offeredLocations.
+    allow: async (id) => (await tsdLocations()).some((l) => l.id === id),
     onStale: (err) =>
       console.warn(JSON.stringify({ at: "tsd", warning: "chain_refresh_failed_serving_stale", detail: String(err) })),
   });
@@ -61,7 +84,13 @@ export function createTsd(
 
   const staleWarning = (what: string) => (key: string, err: unknown) =>
     console.warn(JSON.stringify({ at: "tsd", warning: `${what}_refresh_failed_serving_stale`, key, detail: String(err) }));
-  const locations = ttlCache(() => client.listLocations(), { ttlMs: LOCATIONS_TTL_MS, onStaleError: staleWarning("locations") });
+  const locations = ttlCache(async () => offeredLocations(await client.listLocations()), {
+    ttlMs: LOCATIONS_TTL_MS,
+    onStaleError: staleWarning("locations"),
+  });
+  function tsdLocations() {
+    return locations("all");
+  }
   const classes = ttlCache((id) => client.getClasses(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("classes") });
   const policies = ttlCache((id) => client.getPolicies(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("policies") });
   const cards = ttlCache((id) => client.getAcceptedCards(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("cards") });

@@ -23,6 +23,13 @@ describe("classifyReject", () => {
     ["PICKUP TIME HAS PASSED", "pickup_passed"],
     ["RESERVATION NOT FOUND", "not_found"],
     ["INVALID CUSTOMER NUMBER OR PASSCODE", "auth"],
+    ["Cannot Validate Sender Profile", "auth"],
+    ["LOCATION NOT OFFERED: TPAADV", "location_unavailable"],
+    // Live TSD wording, 2026-09-25.
+    ["REQRAT - No rates found.", "no_rates"],
+    ["ERROR: PICKUP DATE HOURS: CLOSED.", "closed"],
+    ["ERROR: RETURN DATE HOURS: CLOSED.", "closed"],
+    ["Company Not Found", "invalid_code"],
     ["SOMETHING NEW FROM TSD", "unknown"],
   ])("%s → %s", (reason, kind) => {
     expect(classifyReject(reason)).toBe(kind);

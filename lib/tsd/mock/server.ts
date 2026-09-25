@@ -7,6 +7,7 @@ import {
   MOCK_CHAIN_CODE,
   MOCK_CLASSES,
   MOCK_EXTRAS,
+  MOCK_COMPANIES,
   MOCK_LOCATIONS,
   MOCK_MASTER,
   MOCK_POLICIES,
@@ -69,7 +70,7 @@ function minutes(time: string) {
 
 function withinHours(loc: MockLocation, dt: string) {
   const v = fromTsdDateTime(dt);
-  if (!v) return false;
+  if (!v || !loc.hours) return false;
   const [o, c] = loc.hours.split("-");
   const t = minutes(v.time);
   return t >= Number(o.slice(0, 2)) * 60 + Number(o.slice(2)) && t <= Number(c.slice(0, 2)) * 60 + Number(c.slice(2));
@@ -143,16 +144,18 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
   const requests: MockTsd["requests"] = [];
 
   // Demo bookings for the manage-booking screens: active, already picked up, unknown status.
-  const seeds: { confirmation: string; openedIntoAgreement: boolean; status?: StoredReservation["status"] }[] = [
+  const seeds: { confirmation: string; openedIntoAgreement: boolean; status?: StoredReservation["status"]; locationId?: string }[] = [
     { confirmation: "WMC0000001", openedIntoAgreement: false },
     { confirmation: "WMC0000002", openedIntoAgreement: true },
     { confirmation: "WMC0000003", openedIntoAgreement: false, status: "OPEN" },
+    // Booked before Tampa closed: must stay reachable.
+    { confirmation: "WTP0000001", openedIntoAgreement: false, locationId: "TPA" },
   ];
   for (const r of seeds) {
     reservations.set(r.confirmation, {
       confirmation: r.confirmation,
-      locationId: "MCO",
-      returnLocationId: "MCO",
+      locationId: r.locationId ?? "MCO",
+      returnLocationId: r.locationId ?? "MCO",
       pickup: "10172026 10:00 AM",
       dropoff: "10202026 10:00 AM",
       classCode: "CFAR",
@@ -215,7 +218,7 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
             ShuttleTime: l.shuttleMinutes,
             MandatoryFields: chain ? undefined : { LastName: "Y", FirstName: "Y", EmailAddress: "Y", HomePhone: "N", FlightInfo: "N" },
             BusinessHours:
-              s(p.BusinessHours) === "1"
+              s(p.BusinessHours) === "1" && l.hours
                 ? {
                     FromDate: "0101",
                     ToDate: "1231",
@@ -240,8 +243,11 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
         if (ret.region !== loc.region) return reject("ONE WAY NOT ALLOWED");
         const days = rentalDays(s(p.PickupDateTime), s(p.ReturnDateTime));
         if (!days) return reject("INVALID DATES OR TIMES RECEIVED");
-        if (!withinHours(loc, s(p.PickupDateTime))) return reject("CLOSED ON PICKUP DATE OR TIME");
-        if (!withinHours(ret, s(p.ReturnDateTime))) return reject("CLOSED ON RETURN DATE OR TIME ");
+        const company = s(p.CompanyNumber).toUpperCase();
+        if (company && !(MOCK_COMPANIES[loc.id] ?? []).includes(company)) return reject("Company Not Found");
+        // Live TSD's wording (2026-09-25).
+        if (!withinHours(loc, s(p.PickupDateTime))) return reject("ERROR: PICKUP DATE HOURS: CLOSED.");
+        if (!withinHours(ret, s(p.ReturnDateTime))) return reject("ERROR: RETURN DATE HOURS: CLOSED.");
         const requested = (p.ExtraCode as string[] | undefined) ?? [];
         const oneWay = ret.id !== loc.id;
 

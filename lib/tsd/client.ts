@@ -41,6 +41,11 @@ export interface TsdClientOptions {
   tradingPartner: string;
   directory: CredentialDirectory;
   chainCode?: string;
+  /**
+   * Sent as CompanyNumber on rate searches and quotes when the caller gives none. Bookings only
+   * carry a company number the caller passes: on ADDREZ it may mark a split-bill reservation.
+   */
+  companyNumber?: string;
   log?: (e: TsdLogEvent) => void;
 }
 
@@ -140,6 +145,28 @@ export class TsdClient {
     return this.opts.directory.forLocation(locationId);
   }
 
+  /** New business (search, quote, booking) only at offered locations: pickup and return. */
+  private async offered(...locationIds: (string | undefined)[]) {
+    for (const id of locationIds) {
+      if (id && !(await this.opts.directory.allows(id))) throw new TsdError("DIRECTORY", `LOCATION NOT OFFERED: ${id}`);
+    }
+  }
+
+  /**
+   * Runs a search or quote with Advantage's default company number, and once more without it
+   * if the location doesn't have that company set up (live TSD: "Company Not Found"). A code
+   * the customer typed is never dropped: its rejection is theirs to see.
+   */
+  private async withCompany<T>(customerCode: string | undefined, run: (company: string | undefined) => Promise<T>): Promise<T> {
+    const fallback = customerCode ? undefined : this.opts.companyNumber;
+    try {
+      return await run(customerCode || fallback);
+    } catch (err) {
+      if (fallback && err instanceof TsdError && err.kind === "invalid_code") return run(undefined);
+      throw err;
+    }
+  }
+
   // ---- locations ---------------------------------------------------------------------
 
   /** Every location in the chain (or the single account), with business hours. */
@@ -177,23 +204,27 @@ export class TsdClient {
 
   /** Available rates with TSD's estimated bill. "No rates" is an empty result, not an error. */
   async searchRates(q: RateQuery, context?: RequestContext): Promise<RateSearchResult> {
+    await this.offered(q.locationId, q.returnLocationId);
+    const customer = await this.customerFor(q.locationId);
     let res: TsdResponse;
     try {
-      res = await this.call(
-        "REQRAT",
-        await this.customerFor(q.locationId),
-        {
-          RentalLocationID: q.locationId,
-          ReturnLocationID: q.returnLocationId ?? q.locationId,
-          PickupDateTime: toTsdDateTime(q.pickup),
-          ReturnDateTime: toTsdDateTime(q.dropoff),
-          ClassCode: q.classCodes?.length ? q.classCodes.join("|") : undefined,
-          DiscountCode: fit(q.discountCode, 10, "DiscountCode"),
-          CompanyNumber: fit(q.companyNumber, 20, "CompanyNumber"),
-          TotalPricing: 1,
-          ExtraCode: q.extraCodes,
-        },
-        { locationId: q.locationId, context },
+      res = await this.withCompany(q.companyNumber, (company) =>
+        this.call(
+          "REQRAT",
+          customer,
+          {
+            RentalLocationID: q.locationId,
+            ReturnLocationID: q.returnLocationId ?? q.locationId,
+            PickupDateTime: toTsdDateTime(q.pickup),
+            ReturnDateTime: toTsdDateTime(q.dropoff),
+            ClassCode: q.classCodes?.length ? q.classCodes.join("|") : undefined,
+            DiscountCode: fit(q.discountCode, 10, "DiscountCode"),
+            CompanyNumber: fit(company, 20, "CompanyNumber"),
+            TotalPricing: 1,
+            ExtraCode: q.extraCodes,
+          },
+          { locationId: q.locationId, context },
+        ),
       );
     } catch (err) {
       if (err instanceof TsdError && err.kind === "no_rates") return { offers: [], pickupHours: [], returnHours: [] };
@@ -211,22 +242,26 @@ export class TsdClient {
     q: RateQuery & { rateId: string; classCode: string; confirmation?: string },
     context?: RequestContext,
   ): Promise<TsdPricing | undefined> {
-    const res = await this.call(
-      "REQBIL",
-      await this.customerFor(q.locationId),
-      {
-        RentalLocationID: q.locationId,
-        ReturnLocationID: q.returnLocationId ?? q.locationId,
-        PickupDateTime: toTsdDateTime(q.pickup),
-        ReturnDateTime: toTsdDateTime(q.dropoff),
-        RateID: q.rateId,
-        ClassCode: q.classCode,
-        ExtraCode: q.extraCodes,
-        DiscountCode: fit(q.discountCode, 50, "DiscountCode"),
-        CompanyNumber: fit(q.companyNumber, 20, "CompanyNumber"),
-        ConfirmNum: q.confirmation,
-      },
-      { locationId: q.locationId, context },
+    await this.offered(q.locationId, q.returnLocationId);
+    const customer = await this.customerFor(q.locationId);
+    const res = await this.withCompany(q.companyNumber, (company) =>
+      this.call(
+        "REQBIL",
+        customer,
+        {
+          RentalLocationID: q.locationId,
+          ReturnLocationID: q.returnLocationId ?? q.locationId,
+          PickupDateTime: toTsdDateTime(q.pickup),
+          ReturnDateTime: toTsdDateTime(q.dropoff),
+          RateID: q.rateId,
+          ClassCode: q.classCode,
+          ExtraCode: q.extraCodes,
+          DiscountCode: fit(q.discountCode, 50, "DiscountCode"),
+          CompanyNumber: fit(company, 20, "CompanyNumber"),
+          ConfirmNum: q.confirmation,
+        },
+        { locationId: q.locationId, context },
+      ),
     );
     // RSPBIL carries the pricing fields directly in the payload.
     return mapPricing(res.payload);
@@ -298,6 +333,7 @@ export class TsdClient {
 
   /** Creates a pay-at-pickup reservation. Returns the confirmation number. */
   async createReservation(r: ReservationInput, context?: RequestContext): Promise<string> {
+    await this.offered(r.locationId, r.returnLocationId);
     const res = await this.call("ADDREZ", await this.customerFor(r.locationId), this.reservationPayload(r), {
       locationId: r.locationId,
       context,
@@ -315,6 +351,9 @@ export class TsdClient {
     r: ModifyInput,
     context?: RequestContext,
   ): Promise<string> {
+    // The new pickup and return must be offered; the owner account may belong to a location
+    // that has since closed, and still has to serve its own reservation.
+    await this.offered(r.locationId, r.returnLocationId);
     const res = await this.call(
       "ADDREZ",
       await this.customerFor(ownerLocationId),

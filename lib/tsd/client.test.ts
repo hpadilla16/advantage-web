@@ -32,7 +32,8 @@ describe("TsdClient against the mock REZ Central", () => {
     const { client } = setup();
     const locs = await client.listLocations();
     const mco = locs.find((l) => l.id === "MCO")!;
-    expect(locs.map((l) => l.id)).toEqual(["MCO", "MIA", "CUN"]);
+    // The raw chain list, closed TPA included: filtering to open locations happens in createTsd.
+    expect(locs.map((l) => l.id)).toEqual(["MCO", "MIA", "CUN", "TPA"]);
     expect(mco.type).toBe("corporate");
     expect(locs.find((l) => l.id === "MIA")!.type).toBe("affiliate");
     expect(mco.airport).toBe("off");
