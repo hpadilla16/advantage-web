@@ -12,8 +12,15 @@ deployments sit behind Vercel Authentication.
 
 | Path | What it is |
 | --- | --- |
-| `/` | Redirects to the prototype until the Phase A app replaces it. |
-| `/prototype` | The v6 clickable prototype (static HTML in `public/prototype/`). |
+| `/` | Redirects to `/en`. |
+| `/en`, `/es` | Home: search widget (locations, hours-aware dates, driver details). |
+| `/[lang]/results` | Cars with the pay-at-pickup estimate, filters, sort, total/per-day, compare. |
+| `/[lang]/locations`, `/[lang]/locations/[code]` | Location list and pages: hours, directions, deposit, counter charges, protection, policies, cards. |
+| `/[lang]/manage` | Placeholder until the manage-booking release (lookup/change/cancel ships with rate limiting). |
+| `/prototype` | The approved v6.3 clickable prototype (static HTML in `public/prototype/`). |
+
+Pages are built from the prototype's styles (`app/site.css`) and texts (`lib/i18n/*.json`, EN/ES).
+Car classes are read from their ACRISS code (`lib/fleet/acriss.ts`), which also carries Advantage's debit-card rule.
 
 The prototype is generated. Edit `mockup/v6/src.html` in the project workspace and
 run `python mockup/v6/build.py <artifact-out>`, which refreshes

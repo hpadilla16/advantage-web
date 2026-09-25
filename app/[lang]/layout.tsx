@@ -1,0 +1,116 @@
+import type { Metadata, Viewport } from "next";
+import { Archivo, Inter } from "next/font/google";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { HelpDrawer } from "@/components/HelpDrawer";
+import { SiteHeader } from "@/components/SiteHeader";
+import { faqFor, isLocale, LOCALES, translator } from "@/lib/i18n";
+import "../site.css";
+
+const archivo = Archivo({ subsets: ["latin"], weight: ["600", "700", "800", "900"], variable: "--font-archivo" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+
+const LOGO = "/brand/advantage-logo.jpg";
+
+export const metadata: Metadata = {
+  title: { default: "Advantage Rent A Car", template: "%s · Advantage Rent A Car" },
+  description: "Airport car rental with every counter charge shown before you book. Pay at pickup.",
+  // Pre-launch: keep every page out of search engines.
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+export function generateStaticParams() {
+  return LOCALES.map((lang) => ({ lang }));
+}
+
+// Applies the saved light/dark choice before first paint (no flash).
+const THEME_SCRIPT = `try{var t=localStorage.getItem("adv-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+
+export default async function LangLayout({ children, params }: LayoutProps<"/[lang]">) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  const t = translator(lang);
+
+  return (
+    <html lang={lang} className={`${archivo.variable} ${inter.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>
+        <a className="skip" href="#main">
+          {t("misc.skip")}
+        </a>
+        <SiteHeader
+          lang={lang}
+          logo={LOGO}
+          text={{
+            rent: t("nav.rent"),
+            locations: t("nav.locations"),
+            manage: t("nav.manage"),
+            help: t("nav.help"),
+            book: t("nav.book"),
+            theme: t("misc.theme"),
+            menu: t("misc.menu"),
+            home: "Advantage home",
+          }}
+        />
+        <main id="main">{children}</main>
+        <footer className="foot">
+          <div className="wrap">
+            <div>
+              <Link className="logo" style={{ marginBottom: 12 }} href={`/${lang}`} aria-label="Advantage home">
+                {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
+                <img src={LOGO} alt="Advantage Car Rental" width={75} height={24} />
+              </Link>
+              <p style={{ maxWidth: "34ch" }}>{t("foot.tag")}</p>
+            </div>
+            <div>
+              <h5>{t("foot.rent")}</h5>
+              <ul>
+                <li>
+                  <Link href={`/${lang}`}>{t("nav.rent")}</Link>
+                </li>
+                <li>
+                  <Link href={`/${lang}/locations`}>{t("nav.locations")}</Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h5>{t("foot.support")}</h5>
+              <ul>
+                <li>
+                  <Link href={`/${lang}/manage`}>{t("nav.manage")}</Link>
+                </li>
+                <li>
+                  <a href="tel:18007775500">1-800-777-5500</a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h5>{t("foot.company")}</h5>
+              <ul>
+                <li>{t("affil.cta")}</li>
+                <li>{t("foot.terms")}</li>
+                <li>{t("foot.privacy")}</li>
+              </ul>
+            </div>
+          </div>
+        </footer>
+        <HelpDrawer
+          faq={faqFor(lang)}
+          text={{
+            title: t("help.title"),
+            search: t("help.search"),
+            none: t("help.none"),
+            more: t("help.more"),
+            callSub: t("help.callSub"),
+            close: t("misc.close"),
+            open: t("help.open"),
+          }}
+        />
+      </body>
+    </html>
+  );
+}

@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async redirects() {
+    return [{ source: "/", destination: "/en", permanent: false }];
+  },
   async rewrites() {
     return [{ source: "/prototype", destination: "/prototype/index.html" }];
   },

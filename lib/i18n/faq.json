@@ -1,0 +1,134 @@
+[
+  {
+    "k": "bring",
+    "en": [
+      "What do I need to pick up my car?",
+      "A valid driver’s license, a credit or debit card in the driver’s name, and your confirmation number. Additional drivers must be present and meet the same age rules."
+    ],
+    "es": [
+      "¿Qué necesito para recoger mi auto?",
+      "Licencia vigente, tarjeta de crédito o débito a nombre del conductor y tu número de confirmación. Los conductores adicionales deben presentarse y cumplir la misma edad mínima."
+    ]
+  },
+  {
+    "k": "deposit",
+    "en": [
+      "How much is the deposit?",
+      "Credit card: up to $500, held and released after return. Florida residents: credit card only, up to $1,000. Debit card: $1,000 plus proof of a return airline, train or cruise ticket for non-local renters. Your deposit is shown on every car and in your summary before you book."
+    ],
+    "es": [
+      "¿De cuánto es el depósito?",
+      "Tarjeta de crédito: hasta $500, retenido y liberado al devolver. Residentes de Florida: solo tarjeta de crédito, hasta $1,000. Tarjeta de débito: $1,000 y comprobante de boleto de regreso para no residentes. El depósito se muestra en cada auto y en tu resumen antes de reservar."
+    ]
+  },
+  {
+    "k": "insurance",
+    "en": [
+      "Can I use my own insurance?",
+      "Yes. Florida requires liability coverage. Bring your insurance card and the declarations page showing liability and collision. Credit-card coverage does not include liability. Without proof, the counter will require protection."
+    ],
+    "es": [
+      "¿Puedo usar mi propio seguro?",
+      "Sí. Florida exige responsabilidad civil. Trae tu tarjeta de seguro y la hoja de declaraciones con responsabilidad y colisión. La cobertura de tarjetas de crédito no incluye responsabilidad civil. Sin comprobante, el mostrador exigirá protección."
+    ]
+  },
+  {
+    "k": "age",
+    "en": [
+      "Is there a young-driver fee?",
+      "Renters must be at least 21. Drivers aged 21–24 pay a young-driver fee, which is added to your total when you choose your age in search."
+    ],
+    "es": [
+      "¿Hay cargo por conductor joven?",
+      "La edad mínima es 21. De 21 a 24 años se paga un cargo que se suma a tu total cuando eliges tu edad en la búsqueda."
+    ]
+  },
+  {
+    "k": "shuttle",
+    "en": [
+      "How do I get to the counter at MCO?",
+      "After baggage claim, follow signs to Ground Transportation and take the Advantage shuttle. Each location page shows its own pickup instructions."
+    ],
+    "es": [
+      "¿Cómo llego al mostrador en MCO?",
+      "Después de reclamar equipaje, sigue las señales a Transporte Terrestre y toma el shuttle de Advantage. Cada página de ubicación muestra sus instrucciones."
+    ]
+  },
+  {
+    "k": "cancel",
+    "en": [
+      "Can I cancel for free?",
+      "Yes, up to 24 hours before pickup. Nothing is charged online, so there is nothing to refund; cancellations within 24 hours may carry a fee. Booked on another site? Cancel there."
+    ],
+    "es": [
+      "¿Puedo cancelar gratis?",
+      "Sí, hasta 24 horas antes de la entrega. No se cobra nada en línea, así que no hay nada que reembolsar; cancelar dentro de 24 horas puede tener un cargo. ¿Reservaste en otro sitio? Cancela ahí."
+    ]
+  },
+  {
+    "k": "afterhours",
+    "en": [
+      "Can I return the car after hours?",
+      "Yes. Returns between 3:00 and 7:59 AM incur a $25 after-hours fee."
+    ],
+    "es": [
+      "¿Puedo devolver fuera de horario?",
+      "Sí. Las devoluciones entre 3:00 y 7:59 AM tienen un cargo de $25."
+    ]
+  },
+  {
+    "k": "tolls",
+    "en": [
+      "How do tolls work?",
+      "Add a toll pass to use Florida toll lanes without stopping; tolls are billed at cost. Without it, tolls you pass through may be billed with a service fee."
+    ],
+    "es": [
+      "¿Cómo funcionan los peajes?",
+      "Agrega un pase de peaje para usar los carriles de Florida sin detenerte; los peajes se cobran al costo. Sin él, los peajes pueden cobrarse con un cargo de servicio."
+    ]
+  },
+  {
+    "k": "miles",
+    "en": [
+      "Is mileage unlimited?",
+      "Yes for most renters. Local renters are limited to 150 free miles per day."
+    ],
+    "es": [
+      "¿El millaje es ilimitado?",
+      "Sí para la mayoría. Los residentes locales tienen 150 millas gratis por día."
+    ]
+  },
+  {
+    "k": "pay",
+    "en": [
+      "Do I pay anything online?",
+      "No. Every reservation is pay at pickup. Your estimate shows the rate, taxes and airport fees you will pay at the counter, and a refundable deposit is held on your card."
+    ],
+    "es": [
+      "¿Pago algo en línea?",
+      "No. Todas las reservas se pagan al recoger. Tu estimado muestra la tarifa, impuestos y cargos de aeropuerto que pagarás en el mostrador, y se retiene un depósito reembolsable en tu tarjeta."
+    ]
+  },
+  {
+    "k": "change",
+    "en": [
+      "Can I change my reservation?",
+      "Yes. Open Manage booking with your confirmation number and last name to change dates, location or car. You see the new estimate before you confirm."
+    ],
+    "es": [
+      "¿Puedo cambiar mi reserva?",
+      "Sí. Entra a Administrar reserva con tu número de confirmación y apellido para cambiar fechas, ubicación o auto. Ves el nuevo estimado antes de confirmar."
+    ]
+  },
+  {
+    "k": "border",
+    "en": [
+      "Can I drive to another state or country?",
+      "Rentals must stay within the state where you picked up the car unless your location allows otherwise."
+    ],
+    "es": [
+      "¿Puedo manejar a otro estado o país?",
+      "La renta debe permanecer en el estado donde recogiste el auto, salvo que tu ubicación lo permita."
+    ]
+  }
+]
