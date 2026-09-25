@@ -23,8 +23,6 @@ export interface MockLocation {
   shuttleDistance: number;
   /** HHMM-HHMM, every day. Empty: closed, sent without business hours (how live TSD shows it). */
   hours: string;
-  /** Company numbers set up here; any other CompanyNumber gets "Company Not Found". */
-  companies?: string[];
   /** This location's own TSD account (returned by REQLOC with ChainCode). */
   customerNumber: string;
   passcode: string;

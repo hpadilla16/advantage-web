@@ -25,7 +25,11 @@ describe("classifyReject", () => {
     ["INVALID CUSTOMER NUMBER OR PASSCODE", "auth"],
     ["Cannot Validate Sender Profile", "auth"],
     ["LOCATION NOT OFFERED: TPAADV", "location_unavailable"],
-    // Live TSD wording, 2026-09-25.
+    // Live TSD wording, 2026-09-25, and the spec's phrases behind TSD's prefixes.
+    ["ERROR: BOOKING MUST BE MADE 24 HOURS IN ADVANCE", "lead_time"],
+    ["REQRAT - PICKUP TIME HAS PASSED", "pickup_passed"],
+    ["ADDREZ - DUPLICATE BOOKING FOUND", "duplicate"],
+    ["051 - DECLINE", "card_declined"],
     ["REQRAT - No rates found.", "no_rates"],
     ["ERROR: PICKUP DATE HOURS: CLOSED.", "closed"],
     ["ERROR: RETURN DATE HOURS: CLOSED.", "closed"],

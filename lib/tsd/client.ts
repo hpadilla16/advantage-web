@@ -49,6 +49,9 @@ export interface TsdClientOptions {
   log?: (e: TsdLogEvent) => void;
 }
 
+/** How long to remember that a location doesn't have Advantage's company number. */
+const NO_COMPANY_TTL_MS = 60 * 60 * 1000;
+
 /** A failed read is retried only if it failed within this time. */
 const RETRY_WITHIN_MS = 5000;
 
@@ -157,15 +160,29 @@ export class TsdClient {
    * if the location doesn't have that company set up (live TSD: "Company Not Found"). A code
    * the customer typed is never dropped: its rejection is theirs to see.
    */
-  private async withCompany<T>(customerCode: string | undefined, run: (company: string | undefined) => Promise<T>): Promise<T> {
-    const fallback = customerCode ? undefined : this.opts.companyNumber;
+  private async withCompany<T>(
+    locationId: string,
+    customerCode: string | undefined,
+    run: (company: string | undefined) => Promise<T>,
+  ): Promise<T> {
+    const id = locationId.toUpperCase();
+    const known = this.noCompanyUntil.get(id);
+    const fallback = customerCode || (known && known > Date.now()) ? undefined : this.opts.companyNumber;
     try {
       return await run(customerCode || fallback);
     } catch (err) {
-      if (fallback && err instanceof TsdError && err.kind === "invalid_code") return run(undefined);
+      // Only TSD's company-number rejection: a bad discount code must not cost a second call.
+      if (fallback && err instanceof TsdError && /^(?:.*-\s*)?COMPANY NOT (FOUND|ACTIVE)/i.test(err.description)) {
+        this.noCompanyUntil.set(id, Date.now() + NO_COMPANY_TTL_MS);
+        console.warn(JSON.stringify({ at: "tsd", warning: "company_number_not_set_up", locationId: id }));
+        return run(undefined);
+      }
       throw err;
     }
   }
+
+  /** Locations where Advantage's company number isn't set up, so searches skip it for a while. */
+  private readonly noCompanyUntil = new Map<string, number>();
 
   // ---- locations ---------------------------------------------------------------------
 
@@ -208,7 +225,7 @@ export class TsdClient {
     const customer = await this.customerFor(q.locationId);
     let res: TsdResponse;
     try {
-      res = await this.withCompany(q.companyNumber, (company) =>
+      res = await this.withCompany(q.locationId, q.companyNumber, (company) =>
         this.call(
           "REQRAT",
           customer,
@@ -244,7 +261,7 @@ export class TsdClient {
   ): Promise<TsdPricing | undefined> {
     await this.offered(q.locationId, q.returnLocationId);
     const customer = await this.customerFor(q.locationId);
-    const res = await this.withCompany(q.companyNumber, (company) =>
+    const res = await this.withCompany(q.locationId, q.companyNumber, (company) =>
       this.call(
         "REQBIL",
         customer,

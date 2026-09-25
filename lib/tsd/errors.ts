@@ -24,17 +24,16 @@ export type TsdErrorKind =
 
 const RULES: [RegExp, TsdErrorKind][] = [
   [/^CLOSED ON (PICKUP|RETURN) DATE OR TIME/, "closed"],
-  // Live TSD (2026-09-25) words it "ERROR: PICKUP DATE HOURS: CLOSED."
-  [/(PICKUP|RETURN) DATE HOURS: CLOSED/, "closed"],
+  // Live TSD (2026-09-25): "ERROR: PICKUP DATE HOURS: CLOSED." (prefix stripped below)
+  [/^(PICKUP|RETURN) DATE HOURS: CLOSED/, "closed"],
   [/^BOOKING MUST BE MADE \d+ HOURS IN ADVANCE/, "lead_time"],
   [/^TOO FAR INTO THE FUTURE/, "too_far"],
   [/^PICKUP TIME HAS PASSED/, "pickup_passed"],
   [/^INVALID DATES/, "invalid_dates"],
   [/^MIN\/MAX DAYS VIOLATION/, "min_max_days"],
   [/^ONE WAY NOT ALLOWED/, "one_way_not_allowed"],
+  // Also live TSD's "REQRAT - No rates found." once the prefix is stripped.
   [/^(NO RATES|NO RATE CODES|NO GOV RATES|NO RULES QUALIFY|RATES BLOCKED)/, "no_rates"],
-  // Live TSD: "REQRAT - No rates found."
-  [/NO RATES FOUND/, "no_rates"],
   [/^(CLASS BLOCKED|CLASS NOT VALID)/, "class_unavailable"],
   [/^(RATE CODE INVALID|CID IS NOT VALID|CID NOT ACTIVE|COMPANY NOT ACTIVE)/, "invalid_code"],
   // Live TSD, for a CompanyNumber the location doesn't have set up.
@@ -54,8 +53,15 @@ const RULES: [RegExp, TsdErrorKind][] = [
   [/CUSTOMER NUMBER|PASSCODE|NOT AUTHORI[SZ]ED|INVALID SENDER|SENDER PROFILE|ACCESS DENIED/, "auth"],
 ];
 
+/**
+ * Live TSD puts "ERROR: " or "<message> - " in front of the spec's phrases ("REQRAT - No rates
+ * found.", "ERROR: PICKUP DATE HOURS: CLOSED."). Strip it once so every rule stays anchored.
+ * Only message-type names: card processors' "051 - DECLINE" codes keep their prefix.
+ */
+const PREFIX = /^(?:ERROR:\s*|(?:REQ[A-Z]{3}|ADDREZ)\s*-\s*)+/;
+
 export function classifyReject(description: string): TsdErrorKind {
-  const d = description.trim().toUpperCase();
+  const d = description.trim().toUpperCase().replace(PREFIX, "");
   for (const [re, kind] of RULES) if (re.test(d)) return kind;
   return "unknown";
 }

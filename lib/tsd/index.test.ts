@@ -49,6 +49,14 @@ describe("createTsd", () => {
     expect(mock.requests.some((r) => r.messageId === "REQRAT")).toBe(false);
   });
 
+  it("keeps TSD_HIDDEN_LOCATIONS off the site even while TSD shows them open", async () => {
+    const tsd = createTsd({ ...liveEnv, TSD_HIDDEN_LOCATIONS: " mia , XYZ" }, { transport: createMockTsd() });
+    const ids = (await tsd.locations()).map((l) => l.id);
+    expect(ids).toContain("MCO");
+    expect(ids).not.toContain("MIA");
+    expect(await tsd.directory.allows("MIA")).toBe(false);
+  });
+
   it("falls back from Advantage's company number where a location doesn't have it, never from the customer's", async () => {
     const mock = createMockTsd({ record: true });
     const tsd = createTsd(liveEnv, { transport: mock });

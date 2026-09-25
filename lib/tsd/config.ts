@@ -19,6 +19,11 @@ const schema = z.object({
    * CompanyNumber on ADDREZ may mark a split-bill reservation.
    */
   TSD_COMPANY_NUMBER: z.string().max(20).optional(),
+  /**
+   * Comma-separated location ids kept off the site even while TSD shows them open, e.g. a
+   * seasonal location Advantage has closed for good but whose hours are still in TSD.
+   */
+  TSD_HIDDEN_LOCATIONS: z.string().optional(),
   /** "true" only for a setup where one TSD account really owns every location. */
   TSD_SINGLE_ACCOUNT: z.enum(["true", "false"]).optional(),
   TSD_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),

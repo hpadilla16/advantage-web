@@ -35,9 +35,9 @@ export const OPEN_WITHIN_DAYS = 60;
  * The locations the site offers. TSD keeps closed affiliate accounts Active; Advantage closes a
  * location by removing its hours (or ending its season), so "open soon" is the real signal.
  */
-export function offeredLocations(all: Location[], now = new Date()): Location[] {
+export function offeredLocations(all: Location[], now = new Date(), hidden: ReadonlySet<string> = new Set()): Location[] {
   return all.filter((l) => {
-    if (l.status !== "active") return false;
+    if (l.status !== "active" || hidden.has(l.id.toUpperCase())) return false;
     const today = nowIn(timeZoneOf({ ...l.address, utcOffsetMinutes: l.utcOffsetMinutes }), now).date;
     return openWithin({ hours: l.hours, allDay: l.pickup24h }, today, OPEN_WITHIN_DAYS);
   });
@@ -84,10 +84,20 @@ export function createTsd(
 
   const staleWarning = (what: string) => (key: string, err: unknown) =>
     console.warn(JSON.stringify({ at: "tsd", warning: `${what}_refresh_failed_serving_stale`, key, detail: String(err) }));
-  const locations = ttlCache(async () => offeredLocations(await client.listLocations()), {
-    ttlMs: LOCATIONS_TTL_MS,
-    onStaleError: staleWarning("locations"),
-  });
+  const hidden = new Set((c.TSD_HIDDEN_LOCATIONS ?? "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean));
+  const locations = ttlCache(
+    async () => {
+      const all = await client.listLocations();
+      const offered = offeredLocations(all, new Date(), hidden);
+      // TSD answered but nothing looks open: more likely a bad response than every location
+      // closing at once. Fail the refresh so the last good list keeps being served.
+      if (all.length > 0 && offered.length === 0) throw new Error("TSD location list has no open locations");
+      const ids = new Set(offered.map((l) => l.id));
+      console.info(JSON.stringify({ at: "tsd", locations: { listed: all.length, offered: offered.length, notOffered: all.filter((l) => !ids.has(l.id)).map((l) => l.id) } }));
+      return offered;
+    },
+    { ttlMs: LOCATIONS_TTL_MS, onStaleError: staleWarning("locations") },
+  );
   function tsdLocations() {
     return locations("all");
   }
