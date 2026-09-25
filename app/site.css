@@ -11,17 +11,17 @@
   --shadow-2:0 22px 56px rgba(10,12,20,.22);
   --display:var(--font-archivo),"Archivo",system-ui,sans-serif; --body:var(--font-inter),"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.2,.7,.2,1); --maxw:1200px;
-  --photo-plate:#EFF2F6;
+  --photo-plate:var(--surface-3);
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
   --teal-text:#3FE6CF; --teal-tint:#0E3431; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
-  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#D9DEE7;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#C9CFDA;
 }}
 :root[data-theme="dark"]{
   --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
   --teal-text:#3FE6CF; --teal-tint:#0E3431; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
-  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#D9DEE7;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#C9CFDA;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -169,11 +169,12 @@ button{font-family:inherit}
 .frame svg{position:relative;width:52%;max-width:170px;color:rgba(255,255,255,.62)}
 .frame .cap{position:absolute;bottom:9px;font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.4);font-weight:600}
 .frame .tag{position:absolute;top:10px;left:10px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);background:var(--orange);color:var(--orange-ink)}
-/* studio photos on white: multiply melts the white into the plate */
-.frame.photo{background:var(--photo-plate)}
+/* class photos; interim ones are studio shots on white: multiply melts the white into the plate */
 .frame.photo::before{content:none}
-.frame.photo img{object-fit:contain;padding:6% 7% 11%;mix-blend-mode:multiply}
-.frame.photo .cap{color:rgba(28,33,48,.55)}
+.frame.photo img{object-fit:contain;padding:14px 18px 30px}
+.frame.interim{background:var(--photo-plate);isolation:isolate}
+.frame.interim img{mix-blend-mode:multiply}
+.frame.interim .cap{color:rgba(28,33,48,.75);font-size:10.5px;letter-spacing:.12em;font-weight:700}
 
 /* funnel */
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
@@ -355,6 +356,7 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
   .res-layout{grid-template-columns:1fr}
   .rail{position:static}
   .vrow{grid-template-columns:220px 1fr}
+  .vrow .frame.photo{align-self:start;aspect-ratio:4/3;min-height:0}
   .vprice{grid-column:1/-1;border-left:none;border-top:1px solid var(--line);flex-direction:row;align-items:center;text-align:left}
   .vprice .actions{flex-direction:row;justify-content:flex-end;align-items:center;width:auto}
   .two{grid-template-columns:1fr}
@@ -382,6 +384,7 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
   .grid3,.grid4{grid-template-columns:1fr}
   .vrow{grid-template-columns:1fr}
   .vrow .frame{min-height:0;aspect-ratio:16/9}
+  .vrow .frame.photo{aspect-ratio:16/10}
   .expand{grid-template-columns:1fr}
   .tiers{grid-template-columns:1fr}
   .form,.pay-opts{grid-template-columns:1fr}

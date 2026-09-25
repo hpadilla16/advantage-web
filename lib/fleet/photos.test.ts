@@ -1,25 +1,60 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { classPhoto } from "./photos";
+import robots from "@/app/robots";
+import nextConfig from "@/next.config";
+import { classPhoto, INTERIM_DIR } from "./photos";
+
+const src = (code: string) => classPhoto(code)?.src;
 
 describe("classPhoto", () => {
   it("picks a stand-in by body type and size", () => {
-    for (const c of ["ECAR", "CCAR", "ICAR", "SCAR", "FCAR", "STAR"]) expect(classPhoto(c)).toBe("/fleet/interim/sedan.jpg");
-    expect(classPhoto("CFAR")).toBe("/fleet/interim/small-suv.jpg");
-    expect(classPhoto("IFAR")).toBe("/fleet/interim/suv.jpg");
-    expect(classPhoto("SFAR")).toBe("/fleet/interim/large-suv.jpg");
-    expect(classPhoto("FFAR")).toBe("/fleet/interim/large-suv.jpg");
-    expect(classPhoto("MVAR")).toBe("/fleet/interim/minivan.jpg");
-    expect(classPhoto("FVAR")).toBe("/fleet/interim/passenger-van.jpg");
+    for (const c of ["ECAR", "CCAR", "ICAR", "SCAR", "FCAR", "icar"]) expect(src(c)).toBe("/fleet/interim/sedan.jpg");
+    expect(src("CFAR")).toBe("/fleet/interim/small-suv.jpg");
+    expect(src("IFAR")).toBe("/fleet/interim/suv.jpg");
+    expect(src("SFAR")).toBe("/fleet/interim/large-suv.jpg");
+    expect(src("FFAR")).toBe("/fleet/interim/large-suv.jpg");
+    expect(src("MVAR")).toBe("/fleet/interim/minivan.jpg");
+    expect(src("FVAR")).toBe("/fleet/interim/passenger-van.jpg");
+    expect(classPhoto("ECAR")?.kind).toBe("interim");
   });
 
   it("keeps the placeholder where no photo fits", () => {
-    for (const c of ["XXAR", "PPAR", "FKAR", "", "E"]) expect(classPhoto(c)).toBeUndefined();
+    // Specials, a special SUV, convertible, pickup, commercial van, junk.
+    for (const c of ["XXAR", "XFAR", "STAR", "PPAR", "FKAR", "", "E"]) expect(classPhoto(c)).toBeUndefined();
   });
 
   it("every photo it names exists", () => {
-    const codes = ["ECAR", "CFAR", "IFAR", "SFAR", "MVAR", "FVAR"];
-    for (const c of codes) expect(existsSync(join(process.cwd(), "public", classPhoto(c)!))).toBe(true);
+    for (const c of ["ECAR", "CFAR", "IFAR", "SFAR", "MVAR", "FVAR"]) {
+      expect(existsSync(join(process.cwd(), "public", src(c)!))).toBe(true);
+    }
+  });
+});
+
+/**
+ * The interim photos are not licensed for a public site. While classPhoto can return one,
+ * the site must stay out of search engines. Turning indexing on fails here: replace the
+ * photos in lib/fleet/photos.ts first.
+ */
+describe("interim photos stay behind noindex", () => {
+  const usesInterim = ["ECAR", "CFAR", "MVAR"].some((c) => src(c)?.startsWith(INTERIM_DIR));
+
+  it("robots.txt disallows everything", () => {
+    if (!usesInterim) return;
+    const rules = [robots().rules].flat();
+    expect(rules.some((r) => r?.userAgent === "*" && [r.disallow].flat().includes("/"))).toBe(true);
+  });
+
+  it("every response carries X-Robots-Tag: noindex", async () => {
+    if (!usesInterim) return;
+    const all = (await nextConfig.headers!()).find((h) => h.source === "/:path*");
+    const tag = all?.headers.find((h) => h.key === "X-Robots-Tag")?.value ?? "";
+    expect(tag).toMatch(/noindex/);
+  });
+
+  it("the footer still says the photos are stand-ins", () => {
+    if (!usesInterim) return;
+    const en = JSON.parse(readFileSync(join(process.cwd(), "lib/i18n/en.json"), "utf8"));
+    expect(en["foot.note"]).toMatch(/stand-ins/);
   });
 });

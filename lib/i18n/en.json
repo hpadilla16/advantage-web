@@ -310,7 +310,7 @@
   "cmp.clear": "Clear",
   "cmp.max": "Up to 3 cars",
   "photo": "Fleet photo",
-  "photo.sample": "Sample photo",
+  "photo.sample": "Representative photo",
   "err.title": "We couldn’t show cars for this search",
   "err.closed": "The location is closed at that pickup or return time. Choose a time within its opening hours.",
   "err.lead_time": "That pickup is too soon to book online. Choose a later time, or call 1-800-777-5500.",

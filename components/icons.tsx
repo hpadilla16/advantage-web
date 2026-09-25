@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { SVGProps } from "react";
+import type { ClassPhoto } from "@/lib/fleet/photos";
 
 type P = SVGProps<SVGSVGElement>;
 
@@ -135,27 +136,36 @@ export const Icon = {
 
 /**
  * The class's photo on a light plate, or a neutral car silhouette on a dark frame when there
- * is none. `caption` labels either: "Sample photo" under a photo, "Fleet photo" on the drawing.
+ * is none. `caption` labels either: "Representative photo" under a photo, "Fleet photo" on the drawing.
  */
 export function CarFrame({
   group,
   caption,
   tag,
   photo,
+  eager = false,
   decorative = false,
 }: {
   group: string;
   caption: string;
   tag?: string;
-  photo?: string;
+  photo?: ClassPhoto;
+  /** Above the fold: load now, not lazily (it is often the largest paint on phones). */
+  eager?: boolean;
   /** Next to the car's name: hide the frame from screen readers. */
   decorative?: boolean;
 }) {
   const a11y = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": caption };
   if (photo) {
     return (
-      <div className="frame photo" {...a11y}>
-        <Image src={photo} alt="" fill sizes="(max-width: 760px) 100vw, (max-width: 1060px) 220px, 260px" />
+      <div className={`frame photo ${photo.kind}`} {...a11y}>
+        <Image
+          src={photo.src}
+          alt=""
+          fill
+          sizes="(max-width: 760px) 100vw, (max-width: 1060px) 220px, 260px"
+          {...(eager ? ({ loading: "eager", fetchPriority: "high" } as const) : {})}
+        />
         <span className="cap">{caption}</span>
         {tag ? <span className="tag">{tag}</span> : null}
       </div>

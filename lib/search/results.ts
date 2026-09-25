@@ -2,7 +2,7 @@ import "server-only";
 import { counterChargesFor, locationContent } from "@/lib/content/locations";
 import type { Cents, Location } from "@/lib/domain/types";
 import { classInfo, debitAllowed, sizeRank, type BodyGroup } from "@/lib/fleet/acriss";
-import { classPhoto } from "@/lib/fleet/photos";
+import { classPhoto, type ClassPhoto } from "@/lib/fleet/photos";
 import { isUsLocation, regionOf, type Region } from "@/lib/geo";
 import { translator, type Locale } from "@/lib/i18n";
 import { buildEstimate, type CounterCharge, type Estimate } from "@/lib/pricing/estimate";
@@ -29,8 +29,8 @@ export interface OfferView {
   /** Free miles per day from the rate; undefined or 0 = unlimited. */
   freeMiles?: number;
   debitAllowed: boolean;
-  /** Representative photo (site path); undefined = drawn placeholder. */
-  photo?: string;
+  /** Undefined = drawn placeholder. */
+  photo?: ClassPhoto;
   estimate?: Estimate;
 }
 
