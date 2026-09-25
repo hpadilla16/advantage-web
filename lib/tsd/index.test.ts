@@ -49,6 +49,28 @@ describe("createTsd", () => {
     expect(mock.requests.some((r) => r.messageId === "REQRAT")).toBe(false);
   });
 
+  it("remembers where the company number isn't set up, and never retries a bad rate code", async () => {
+    const mock = createMockTsd({ record: true });
+    const tsd = createTsd(liveEnv, { transport: mock });
+    const trip = { pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } } as const;
+    await tsd.client.searchRates({ locationId: "CUN", ...trip });
+    await tsd.client.searchRates({ locationId: "cun", ...trip });
+    await tsd.client.searchRates({ locationId: "MCO", ...trip });
+    const sent = mock.requests.filter((r) => r.messageId === "REQRAT").map((r) => r.payload.CompanyNumber);
+    // CUN: tried once with ADWEB, then skipped for the hour; MCO still gets it.
+    expect(sent).toEqual(["ADWEB", undefined, undefined, "ADWEB"]);
+    // RATE CODE INVALID is the rate's fault, not the company number's: one call, no retry.
+    await expect(tsd.client.estimateBill({ locationId: "MCO", ...trip, rateId: "999", classCode: "ECAR" })).rejects.toMatchObject({
+      kind: "invalid_code",
+    });
+    expect(mock.requests.filter((r) => r.messageId === "REQBIL")).toHaveLength(1);
+  });
+
+  it("fails the refresh instead of offering nothing when no location looks open", async () => {
+    const tsd = createTsd({ ...liveEnv, TSD_HIDDEN_LOCATIONS: "MCO,MIA,CUN" }, { transport: createMockTsd() });
+    await expect(tsd.locations()).rejects.toThrow(/no open locations/);
+  });
+
   it("keeps TSD_HIDDEN_LOCATIONS off the site even while TSD shows them open", async () => {
     const tsd = createTsd({ ...liveEnv, TSD_HIDDEN_LOCATIONS: " mia , XYZ" }, { transport: createMockTsd() });
     const ids = (await tsd.locations()).map((l) => l.id);
