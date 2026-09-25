@@ -54,15 +54,15 @@ export function nearestSlot(slots: string[], time: string): string | undefined {
  * tells a real location from one TSD still lists as Active.
  */
 export function openWithin(src: HoursSource, from: string, days: number): boolean {
-  // Removing the hours is how a location is closed, so 24-hour pickup doesn't override it:
-  // it only lifts the time-of-day limits on days a season covers.
+  // Removing the hours (or setting every day to none) is how a location is closed, so 24-hour
+  // pickup doesn't override it: it only lifts the time-of-day limits (see intervalsOn).
   if (src.hours.length === 0) return false;
   for (let i = 0; i < days; i++) {
     const date = addDays(from, i);
     const [y, m, d] = date.split("-").map(Number);
     const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
     const season = src.hours.find((s) => inSeason(s, date.slice(5, 7) + date.slice(8, 10)));
-    if (season && (src.allDay || season.days[weekday]?.length)) return true;
+    if (season?.days[weekday]?.length) return true;
   }
   return false;
 }

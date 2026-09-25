@@ -34,6 +34,7 @@ describe("classifyReject", () => {
     ["ERROR: PICKUP DATE HOURS: CLOSED.", "closed"],
     ["ERROR: RETURN DATE HOURS: CLOSED.", "closed"],
     ["Company Not Found", "invalid_code"],
+    ["ERROR: Company Not Found", "invalid_code"],
     ["SOMETHING NEW FROM TSD", "unknown"],
   ])("%s → %s", (reason, kind) => {
     expect(classifyReject(reason)).toBe(kind);

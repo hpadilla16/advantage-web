@@ -12,7 +12,7 @@ import type {
 import { parseHours, toTsdDateTime, type Interval, type LocalDateTime } from "./dates";
 import type { ChainLocationCredential, CredentialDirectory } from "./directory";
 import { buildEnvelope, type RequestContext, type TsdCustomer } from "./envelope";
-import { TsdError, TsdProtocolError, TsdTransportError, type TsdErrorKind } from "./errors";
+import { rejectText, TsdError, type TsdErrorKind, TsdProtocolError, TsdTransportError } from "./errors";
 import {
   mapLocation,
   mapOptionalService,
@@ -172,7 +172,7 @@ export class TsdClient {
       return await run(customerCode || fallback);
     } catch (err) {
       // Only TSD's company-number rejection: a bad discount code must not cost a second call.
-      if (fallback && err instanceof TsdError && /^(?:.*-\s*)?COMPANY NOT (FOUND|ACTIVE)/i.test(err.description)) {
+      if (fallback && err instanceof TsdError && /^COMPANY NOT (FOUND|ACTIVE)/.test(rejectText(err.description))) {
         this.noCompanyUntil.set(id, Date.now() + NO_COMPANY_TTL_MS);
         console.warn(JSON.stringify({ at: "tsd", warning: "company_number_not_set_up", locationId: id }));
         return run(undefined);

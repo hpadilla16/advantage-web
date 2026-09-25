@@ -59,7 +59,9 @@ describe("openWithin", () => {
   it("treats no hours at all as closed (live TSD: TPAADV, LAX, DFW), 24-hour pickup or not", () => {
     expect(openWithin({ hours: [] }, "2026-09-25", 60)).toBe(false);
     expect(openWithin({ hours: [], allDay: true }, "2026-09-25", 60)).toBe(false);
-    expect(openWithin({ hours: [season("0101", "1231", none)], allDay: true }, "2026-09-25", 1)).toBe(true);
+    // Every day "none" is the other closure pattern seen live (CHA, MTY...), 24-hour pickup or not.
+    expect(openWithin({ hours: [season("0101", "1231", none)], allDay: true }, "2026-09-25", 60)).toBe(false);
+    expect(openWithin({ hours: [season("0101", "1231", every(480, 1320))], allDay: true }, "2026-09-25", 1)).toBe(true);
   });
 
   it("follows a season that ends (live TSD: Dominican Republic closed after April 3)", () => {

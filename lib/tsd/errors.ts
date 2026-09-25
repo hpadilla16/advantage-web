@@ -60,8 +60,13 @@ const RULES: [RegExp, TsdErrorKind][] = [
  */
 const PREFIX = /^(?:ERROR:\s*|(?:REQ[A-Z]{3}|ADDREZ)\s*-\s*)+/;
 
+/** TSD's reject text in capitals, without its "ERROR: " / "<message> - " prefix. */
+export function rejectText(description: string): string {
+  return description.trim().toUpperCase().replace(PREFIX, "");
+}
+
 export function classifyReject(description: string): TsdErrorKind {
-  const d = description.trim().toUpperCase().replace(PREFIX, "");
+  const d = rejectText(description);
   for (const [re, kind] of RULES) if (re.test(d)) return kind;
   return "unknown";
 }
