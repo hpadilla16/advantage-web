@@ -44,6 +44,15 @@ describe("searchResults: money", () => {
   });
 });
 
+describe("searchResults: photos", () => {
+  it("every mock class gets a stand-in photo", async () => {
+    const r = await search({ location: "MCO" });
+    expect(r.offers.length).toBeGreaterThan(0);
+    for (const o of r.offers) expect(o.photo).toMatchObject({ kind: "interim", src: expect.stringMatching(/^\/fleet\/interim\//) });
+    expect(r.offers.find((o) => o.classCode === "MVAR")?.photo?.src).toBe("/fleet/interim/minivan.jpg");
+  });
+});
+
 describe("searchResults: driver rules", () => {
   it("Florida local at MCO: credit card only, $1,000 deposit, 150 miles a day", async () => {
     const r = await search({ location: "MCO", floridaLocal: "1" });

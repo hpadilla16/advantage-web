@@ -45,7 +45,9 @@ export function classPhoto(code: string): ClassPhoto | undefined {
   if (group === "vans") {
     // Commercial vans (K) have no stand-in: better the placeholder than a people-mover.
     if (type === "K") return undefined;
-    return category === "M" || type === "M" ? interim("minivan.jpg") : interim("passenger-van.jpg");
+    // Full-size (F/G) V codes are 12–15 seat passenger vans; the rest (MVAR, IVAR, PVAR...)
+    // are minivans in US fleets.
+    return type === "V" && (category === "F" || category === "G") ? interim("passenger-van.jpg") : interim("minivan.jpg");
   }
   return undefined;
 }

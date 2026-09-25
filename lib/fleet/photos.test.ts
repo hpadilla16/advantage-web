@@ -14,8 +14,12 @@ describe("classPhoto", () => {
     expect(src("IFAR")).toBe("/fleet/interim/suv.jpg");
     expect(src("SFAR")).toBe("/fleet/interim/large-suv.jpg");
     expect(src("FFAR")).toBe("/fleet/interim/large-suv.jpg");
-    expect(src("MVAR")).toBe("/fleet/interim/minivan.jpg");
-    expect(src("FVAR")).toBe("/fleet/interim/passenger-van.jpg");
+    for (const c of ["MVAR", "IVAR", "SVAR", "PVAR", "mvar", "FMAR"]) expect(src(c)).toBe("/fleet/interim/minivan.jpg");
+    for (const c of ["FVAR", "GVAR"]) expect(src(c)).toBe("/fleet/interim/passenger-van.jpg");
+    for (const c of ["PCAR", "LCAR", "EC"]) expect(src(c)).toBe("/fleet/interim/sedan.jpg");
+    expect(src("cfar")).toBe("/fleet/interim/small-suv.jpg");
+    expect(src("IJAR")).toBe("/fleet/interim/suv.jpg");
+    expect(src("SGAR")).toBe("/fleet/interim/large-suv.jpg");
     expect(classPhoto("ECAR")?.kind).toBe("interim");
   });
 
