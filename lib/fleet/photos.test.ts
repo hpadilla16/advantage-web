@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import nextConfig from "@/next.config";
-import { classPhoto, INTERIM_DIR } from "./photos";
+import { classPhoto, INTERIM_DIR, modelPhoto } from "./photos";
 
 const src = (code: string) => classPhoto(code)?.src;
 
@@ -21,6 +21,34 @@ describe("classPhoto", () => {
     expect(src("IJAR")).toBe("/fleet/interim/suv.jpg");
     expect(src("SGAR")).toBe("/fleet/interim/large-suv.jpg");
     expect(classPhoto("ECAR")?.kind).toBe("interim");
+  });
+
+  it("matches TSD model names to a model photo, tolerating 'or similar' and misspellings", () => {
+    // As TSD/advantage.com return them (incl. "Volkswagon", "Nissan Kick", "RAV 4").
+    expect(modelPhoto("Nissan Versa or similar")?.src).toBe("/fleet/interim/models/nissan-versa.jpg");
+    expect(modelPhoto("Toyota Yaris or similar")?.src).toBe("/fleet/interim/models/toyota-yaris.jpg");
+    expect(modelPhoto("Toyota Corolla")?.src).toBe("/fleet/interim/models/toyota-corolla.jpg");
+    expect(modelPhoto("Volkswagon Jetta or simliar")?.src).toBe("/fleet/interim/models/volkswagen-jetta.jpg");
+    expect(modelPhoto("Nissan Altima or simliar")?.src).toBe("/fleet/interim/models/nissan-altima.jpg");
+    expect(modelPhoto("Nissan Kick or similar")?.src).toBe("/fleet/interim/models/nissan-kicks.jpg");
+    expect(modelPhoto("Nissan Kicks")?.src).toBe("/fleet/interim/models/nissan-kicks.jpg");
+    expect(modelPhoto("Toyota RAV 4 or similar")?.src).toBe("/fleet/interim/models/toyota-rav4.jpg");
+    expect(modelPhoto("Toyota Highlander")?.src).toBe("/fleet/interim/models/toyota-highlander.jpg");
+    expect(modelPhoto("Chrysler Voyager")?.src).toBe("/fleet/interim/models/chrysler-voyager.jpg");
+    expect(modelPhoto("Nissan Versa")?.kind).toBe("interim");
+  });
+
+  it("falls back (undefined) for models we have no photo of, and for junk", () => {
+    // Nissan Rogue (SFAR) and the special have no model photo → body-type / placeholder handles them.
+    for (const m of ["Nissan Rogue", "Compact or Larger, Car Selected by Advantage", "", undefined, "Kia"]) {
+      expect(modelPhoto(m)).toBeUndefined();
+    }
+  });
+
+  it("every model photo it names exists", () => {
+    for (const m of ["Nissan Versa", "Toyota Highlander", "Chrysler Voyager", "Volkswagon Jetta", "Toyota RAV 4"]) {
+      expect(existsSync(join(process.cwd(), "public", modelPhoto(m)!.src))).toBe(true);
+    }
   });
 
   it("keeps the placeholder where no photo fits", () => {
