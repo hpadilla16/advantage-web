@@ -22,6 +22,8 @@ export interface ResultsProps {
   pickupType: "shuttle" | "terminal";
   rules: DriverRules;
   locationCode: string;
+  /** Booking page for this search (`/{lang}/book?…`), when online booking is on; else reserve by phone. */
+  bookHref?: string;
 }
 
 const CHIPS: { id: Chip; key: string; match: (o: OfferView) => boolean }[] = [
@@ -115,6 +117,8 @@ export function ResultsView(p: ResultsProps) {
     compareBtn.current?.focus();
   };
   const name = (o: OfferView) => (o.special ? t("card.ourChoice") : (o.model ?? classInfo(o.classCode).label[p.lang]));
+  const bookLink = (o: OfferView) =>
+    p.bookHref ? `${p.bookHref}&rate=${encodeURIComponent(o.rateId)}&cls=${encodeURIComponent(o.classCode)}` : undefined;
 
   return (
     <div className="res-layout">
@@ -365,12 +369,31 @@ export function ResultsView(p: ResultsProps) {
                     </ul>
                   </div>
                   <div className="exp-foot">
-                    <span className="muted" style={{ fontSize: 13, maxWidth: "52ch" }}>
-                      {t("res.bookingSoon", { code: o.classCode })}
-                    </span>
-                    <a className="btn btn-primary" href={PHONE_HREF}>
-                      <Icon.phone style={{ width: 18, height: 18 }} /> {t("res.reserve")}
-                    </a>
+                    {bookLink(o) ? (
+                      <>
+                        <span className="lock">
+                          <Icon.card /> {t("rate.later")}
+                        </span>
+                        <a className="btn btn-primary" href={bookLink(o)}>
+                          {t("rate.continue")}
+                          {e ? (
+                            <>
+                              {" · "}
+                              <span className="tnum">{money(e.total)}</span>
+                            </>
+                          ) : null}
+                        </a>
+                      </>
+                    ) : (
+                      <>
+                        <span className="muted" style={{ fontSize: 13, maxWidth: "52ch" }}>
+                          {t("res.bookingSoon", { code: o.classCode })}
+                        </span>
+                        <a className="btn btn-primary" href={PHONE_HREF}>
+                          <Icon.phone style={{ width: 18, height: 18 }} /> {t("res.reserve")}
+                        </a>
+                      </>
+                    )}
                   </div>
                 </div>
               ) : null}
@@ -385,9 +408,15 @@ export function ResultsView(p: ResultsProps) {
             {name(openOffer)}
             {openOffer.estimate ? <b className="tnum">{money(openOffer.estimate.total)}</b> : null}
           </div>
-          <a className="btn btn-primary btn-sm" href={PHONE_HREF}>
-            <Icon.phone style={{ width: 16, height: 16 }} /> {t("misc.call")}
-          </a>
+          {bookLink(openOffer) ? (
+            <a className="btn btn-primary btn-sm" href={bookLink(openOffer)}>
+              {t("rate.continue")}
+            </a>
+          ) : (
+            <a className="btn btn-primary btn-sm" href={PHONE_HREF}>
+              <Icon.phone style={{ width: 16, height: 16 }} /> {t("misc.call")}
+            </a>
+          )}
         </div>
       ) : null}
 

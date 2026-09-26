@@ -290,6 +290,9 @@ button{font-family:inherit}
 .ff input,.ff select{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:500 16px var(--body);padding:0 12px}
 .ff input:focus,.ff select:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px var(--teal-glow)}
 .ff .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.ff input[aria-invalid="true"]{border-color:var(--bad)}
+.field-err{font-size:12.5px;color:var(--bad);font-weight:600;margin-top:4px}
+.check input[aria-invalid="true"]{outline:2px solid var(--bad);outline-offset:2px}
 .pay-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wallets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .wallets span{border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:700;font-size:13.5px;background:var(--surface)}
@@ -448,7 +451,8 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
   .vprice .actions{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;width:100%}
   /* Trip summary: one line, not sticky, on phones. */
   .sumbar{position:static}
-  .sumbar .trip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  .sumbar .trip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;min-width:0;flex:1}
+  .sumbar .trip-car{display:none}
   /* Touch targets of at least 44px. */
   .btn-link,.cmp,.chip,.seg2 button,.seg button{min-height:44px;display:inline-flex;align-items:center}
   /* Keep Help clear of the compare tray. */
@@ -541,4 +545,16 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
   .hp-scrim{background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 62%,#fff 100%)}
   :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,0) 0%,rgba(11,13,19,0) 62%,#0B0D13 100%)}
   body:has(.hero.has-photo) .nav:not(.solid)::before{height:110px}
+}
+
+/* Printing a booking confirmation: page content only, dark text on white. */
+@media print{
+  .nav,.foot,.help-fab,.mbar,.sumbar,.steps,.btn,.banner.sample{display:none!important}
+  body{background:#fff}
+  .hero-min,.refbox div{background:none!important;color:#000!important;border-color:#999!important}
+  .hero-min p{color:#222!important}
+  .refbox small{color:#444!important}
+  .hero-min .eyebrow{color:#000!important}
+  .aside{position:static}
+  .panel{box-shadow:none;break-inside:avoid}
 }
