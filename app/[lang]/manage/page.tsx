@@ -20,7 +20,7 @@ export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
     <>
       <section className="hero-min">
         <div className="wrap">
-          <div className="eyebrow" style={{ color: "var(--teal)" }}>
+          <div className="eyebrow">
             {t("man.ey")}
           </div>
           <h1>{t("man.title")}</h1>

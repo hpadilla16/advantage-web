@@ -293,7 +293,7 @@ export function BookFlow(p: BookProps) {
       <>
         <section className="hero-min">
           <div className="wrap">
-            <div className="eyebrow" style={{ color: "var(--teal)" }}>
+            <div className="eyebrow">
               {t("conf.ey")}
             </div>
             <h1 ref={heading} tabIndex={-1}>
