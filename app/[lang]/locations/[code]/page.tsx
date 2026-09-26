@@ -58,7 +58,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
     <>
       <section className="hero-min">
         <div className="wrap">
-          <div className="eyebrow" style={{ color: "var(--teal)" }}>
+          <div className="eyebrow">
             {t("loc.ey")} · {l.id}
           </div>
           <h1>{l.name}</h1>

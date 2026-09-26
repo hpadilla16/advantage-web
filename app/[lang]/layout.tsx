@@ -32,7 +32,7 @@ export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }));
 }
 
-// Applies the saved light/dark choice before first paint (no flash).
+// Light by default (not the device setting); a saved choice is applied before first paint (no flash).
 const THEME_SCRIPT = `try{var t=localStorage.getItem("adv-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default async function LangLayout({ children, params }: LayoutProps<"/[lang]">) {
@@ -41,7 +41,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
   const t = translator(lang);
 
   return (
-    <html lang={lang} className={`${archivo.variable} ${inter.variable}`} suppressHydrationWarning>
+    <html lang={lang} className={`${archivo.variable} ${inter.variable}`} data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

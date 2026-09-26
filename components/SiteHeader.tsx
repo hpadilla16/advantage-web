@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Locale } from "@/lib/i18n";
 import { Icon } from "./icons";
 
@@ -23,22 +23,55 @@ export function openHelp() {
   window.dispatchEvent(new Event("adv:help"));
 }
 
+/**
+ * Light is the default; the choice is remembered. Going dark on the home page, the banner's
+ * black car "turns its headlights on" (.ignite in site.css) while the page crossfades.
+ * Reduced motion: an instant switch.
+ */
 function toggleTheme() {
   const root = document.documentElement;
-  const current = root.dataset.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  const next = current === "dark" ? "light" : "dark";
-  root.dataset.theme = next;
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
   try {
     localStorage.setItem("adv-theme", next);
   } catch {
     /* private mode: the choice just isn't remembered */
   }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    root.dataset.theme = next;
+    return;
+  }
+  const apply = () => {
+    root.dataset.theme = next;
+    const photos = document.querySelector(".hero-photos");
+    if (photos && next === "dark") {
+      photos.classList.remove("ignite");
+      void (photos as HTMLElement).offsetWidth; // restart the animation
+      photos.classList.add("ignite");
+    }
+  };
+  if (!document.startViewTransition) {
+    apply();
+    return;
+  }
+  root.classList.add("theme-vt");
+  document.startViewTransition(apply).finished.finally(() => root.classList.remove("theme-vt"));
 }
 
 export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderText; logo: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // Over the home banner the bar floats on the photo; past it, it turns solid again. (The
+  // floating style only exists on a page with the banner, so other pages ignore `solid`.)
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const hero = document.querySelector(".hero.has-photo");
+    if (!hero) return;
+    const update = () => setSolid(hero.getBoundingClientRect().bottom < 90);
+    update();
+    addEventListener("scroll", update, { passive: true });
+    return () => removeEventListener("scroll", update);
+  }, [pathname]);
 
   // Same page in the other language, keeping the search.
   const swapTo = (to: Locale) => {
@@ -63,7 +96,7 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
   );
 
   return (
-    <header className="nav">
+    <header className={solid ? "nav solid" : "nav"}>
       <div className="wrap bar">
         <Link className="logo" href={`/${lang}`} aria-label={text.home}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small static logo, no optimization needed */}

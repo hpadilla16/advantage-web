@@ -1,6 +1,13 @@
 /* Ported from the approved v6.3 prototype (mockup/v6/src.html). */
 :root{
-  --teal:#03D8BE; --teal-press:#02BFA8; --teal-text:#0A7A6B; --teal-tint:#E4F8F4; --teal-glow:rgba(3,216,190,.22);
+  /* Accent = Advantage's logo blue (#0033A0). The --teal names are historical. */
+  --teal:#0033A0; --teal-press:#002A85; --teal-text:#0033A0; --teal-tint:#E6ECF8; --teal-glow:rgba(0,51,160,.18);
+  /* On always-dark bands (page headers, footer, compare tray): a brighter button blue and a light text blue. */
+  --accent-on-dark:#8CB0FF; --accent-btn-on-dark:#1F5AE6; --accent-btn-on-dark-press:#174BC4;
+  /* Header bar, light theme */
+  --nav-bg:rgba(255,255,255,.92); --nav-line:#E2E6ED; --nav-ink:#3A4256; --nav-ink-strong:#0B0D13; --nav-hover:rgba(12,16,28,.06);
+  --nav-btn-line:rgba(12,16,28,.16); --nav-seg:rgba(12,16,28,.07); --nav-seg-on-bg:#0B0D13; --nav-seg-on:#fff; --nav-menu-bg:#fff;
+  --nav-shade:rgba(255,255,255,.94);
   --orange:#FFBA68; --orange-ink:#5E3B08;
   --navy:#242838; --navy-2:#2E3652; --graphite:#161923; --void:#0B0D13;
   --ink:#1C2130; --muted:#5A6275; --faint:#8A92A5; --line:#E2E6ED; --surface:#FFFFFF; --surface-2:#F4F6F9; --surface-3:#EBEEF3;
@@ -15,12 +22,20 @@
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
-  --teal-text:#3FE6CF; --teal-tint:#0E3431; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
+  --teal:#1F5AE6; --teal-press:#174BC4; --teal-glow:rgba(31,90,230,.3);
+  --nav-bg:rgba(11,13,19,.92); --nav-line:rgba(255,255,255,.06); --nav-ink:rgba(255,255,255,.78); --nav-ink-strong:#fff; --nav-hover:rgba(255,255,255,.09);
+  --nav-btn-line:rgba(255,255,255,.18); --nav-seg:rgba(255,255,255,.09); --nav-seg-on-bg:#fff; --nav-seg-on:#0B0D13; --nav-menu-bg:#0B0D13;
+  --nav-shade:rgba(0,0,0,.82);
+  --teal-text:#8CB0FF; --teal-tint:#111D38; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
   --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#C9CFDA;
 }}
 :root[data-theme="dark"]{
   --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
-  --teal-text:#3FE6CF; --teal-tint:#0E3431; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
+  --teal:#1F5AE6; --teal-press:#174BC4; --teal-glow:rgba(31,90,230,.3);
+  --nav-bg:rgba(11,13,19,.92); --nav-line:rgba(255,255,255,.06); --nav-ink:rgba(255,255,255,.78); --nav-ink-strong:#fff; --nav-hover:rgba(255,255,255,.09);
+  --nav-btn-line:rgba(255,255,255,.18); --nav-seg:rgba(255,255,255,.09); --nav-seg-on-bg:#fff; --nav-seg-on:#0B0D13; --nav-menu-bg:#0B0D13;
+  --nav-shade:rgba(0,0,0,.82);
+  --teal-text:#8CB0FF; --teal-tint:#111D38; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
   --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#C9CFDA;
 }
 *{box-sizing:border-box}
@@ -42,7 +57,7 @@ button{font-family:inherit}
 
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:var(--r-pill);border:1.5px solid transparent;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;transition:background .15s var(--ease),transform .15s var(--ease),border-color .15s}
-.btn-primary{background:var(--teal);color:#06231F}
+.btn-primary{background:var(--teal);color:#fff}
 .btn-primary:hover{background:var(--teal-press)}
 .btn-primary:active{transform:translateY(1px)}
 .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
@@ -53,19 +68,19 @@ button{font-family:inherit}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
 
 /* header */
-.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;background:rgba(11,13,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;background:var(--nav-bg);backdrop-filter:blur(14px);border-bottom:1px solid var(--nav-line)}
 .nav .bar{display:flex;align-items:center;gap:18px;height:64px}
 .logo{display:inline-flex;align-items:center;background:#fff;border-radius:8px;padding:6px 11px;cursor:pointer;border:none}
 .logo img{height:24px;width:auto;display:block}
 .nav-links{display:flex;gap:4px;margin-left:8px}
-.nav-links button{background:none;border:none;color:rgba(255,255,255,.78);font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;cursor:pointer}
-.nav-links button:hover,.nav-links button[aria-current="page"]{color:#fff;background:var(--glass-regular)}
+.nav-links button{background:none;border:none;color:var(--nav-ink);font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;cursor:pointer}
+.nav-links button:hover,.nav-links button[aria-current="page"]{color:var(--nav-ink-strong);background:var(--nav-hover)}
 .nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
-.seg{display:inline-flex;background:var(--glass-regular);border-radius:var(--r-pill);padding:3px}
-.seg button{background:none;border:none;color:rgba(255,255,255,.7);font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:var(--r-pill);cursor:pointer}
-.seg button[aria-pressed="true"]{background:#fff;color:#0B0D13}
-.icon-btn{width:38px;height:38px;border-radius:var(--r-pill);border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
-.icon-btn:hover{background:var(--glass-regular)}
+.seg{display:inline-flex;background:var(--nav-seg);border-radius:var(--r-pill);padding:3px}
+.seg button{background:none;border:none;color:var(--nav-ink);font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:var(--r-pill);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--nav-seg-on-bg);color:var(--nav-seg-on)}
+.icon-btn{width:38px;height:38px;border-radius:var(--r-pill);border:1px solid var(--nav-btn-line);background:transparent;color:var(--nav-ink-strong);display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover{background:var(--nav-hover)}
 .icon-btn svg,.ic svg{width:18px;height:18px}
 .menu-btn{display:none}
 
@@ -129,7 +144,7 @@ button{font-family:inherit}
 .dp-g button:hover:not([disabled]){background:var(--surface-3)}
 .dp-g button[disabled]{color:var(--faint);opacity:.45;cursor:default}
 .dp-g button.inr{background:var(--teal-tint);border-radius:0}
-.dp-g button.sel{background:var(--teal);color:#06231F}
+.dp-g button.sel{background:var(--teal);color:#fff}
 .dp-times{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .dp-times label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
 .dp-times select{width:100%;min-height:42px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:600 15px var(--body);padding:0 8px}
@@ -165,7 +180,7 @@ button{font-family:inherit}
 
 /* photo frame */
 .frame{position:relative;background:linear-gradient(155deg,#232734,#2D3550 52%,#12141C);display:grid;place-items:center;overflow:hidden;aspect-ratio:16/10}
-.frame::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 95% at 50% 0%,rgba(3,216,190,.16),transparent 58%)}
+.frame::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 95% at 50% 0%,rgba(31,90,230,.18),transparent 58%)}
 .frame svg{position:relative;width:52%;max-width:170px;color:rgba(255,255,255,.62)}
 .frame .cap{position:absolute;bottom:9px;font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.4);font-weight:600}
 .frame .tag{position:absolute;top:10px;left:10px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);background:var(--orange);color:var(--orange-ink)}
@@ -181,7 +196,7 @@ button{font-family:inherit}
 .steps li{list-style:none;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--muted);padding:7px 14px;border-radius:var(--r-pill);background:var(--surface);border:1px solid var(--line)}
 .steps li .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:var(--surface-3)}
 .steps li[aria-current="step"]{background:var(--navy);color:#fff;border-color:var(--navy)}
-.steps li[aria-current="step"] .n{background:var(--teal);color:#06231F}
+.steps li[aria-current="step"] .n{background:var(--teal);color:#fff}
 .steps li.done .n{background:var(--ok);color:#fff}
 .steps{padding:0}
 .sumbar{position:sticky;top:64px;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
@@ -397,14 +412,14 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
   .help-fab span{display:none}
   .help-fab{padding:0;width:48px;justify-content:center}
 }
-.mobile-menu{background:var(--void);border-top:1px solid rgba(255,255,255,.08);padding:10px 16px 14px}
-.mobile-menu button.l{display:block;width:100%;text-align:left;background:none;border:none;color:#fff;font:600 16px var(--body);padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+.mobile-menu{background:var(--nav-menu-bg);border-top:1px solid var(--nav-line);padding:10px 16px 14px}
+.mobile-menu button.l{display:block;width:100%;text-align:left;background:none;border:none;color:var(--nav-ink-strong);font:600 16px var(--body);padding:12px 4px;border-bottom:1px solid var(--nav-line)}
 .mobile-menu .row{display:flex;gap:8px;margin-top:12px}
 
 /* ---- Next.js port: links where the prototype used buttons ---- */
-.nav-links a{color:rgba(255,255,255,.78);font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;text-decoration:none}
-.nav-links a:hover,.nav-links a[aria-current="page"]{color:#fff;background:var(--glass-regular)}
-.mobile-menu .l{display:block;width:100%;text-align:left;background:none;border:none;color:#fff;font:600 16px var(--body);padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.07);text-decoration:none;cursor:pointer}
+.nav-links a{color:var(--nav-ink);font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;text-decoration:none}
+.nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--nav-ink-strong);background:var(--nav-hover)}
+.mobile-menu .l{display:block;width:100%;text-align:left;background:none;border:none;color:var(--nav-ink-strong);font:600 16px var(--body);padding:12px 4px;border-bottom:1px solid var(--nav-line);text-decoration:none;cursor:pointer}
 .logo img{height:24px;width:auto}
 .loc-card{text-decoration:none}
 .foot a{color:inherit;text-decoration:none}
@@ -419,7 +434,10 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 /* ---- Design review fixes (PR #2) ---- */
 /* Focus: teal on white is too faint; use the darker teal on light surfaces, bright teal on dark ones. */
 :focus-visible{outline-color:var(--teal-text)}
-.nav :focus-visible,.hero :focus-visible,.hero-min :focus-visible,.foot :focus-visible,.affil :focus-visible,.ctray :focus-visible{outline-color:var(--teal)}
+.hero-min :focus-visible,.foot :focus-visible,.affil :focus-visible,.ctray :focus-visible{outline-color:var(--accent-on-dark)}
+.hero-min .eyebrow{color:var(--accent-on-dark)}
+.hero-min .btn-primary,.affil .btn-primary,.ctray .btn-primary{background:var(--accent-btn-on-dark)}
+.hero-min .btn-primary:hover,.affil .btn-primary:hover,.ctray .btn-primary:hover{background:var(--accent-btn-on-dark-press)}
 .fld:focus-within{border-color:var(--teal-text)}
 /* Dark mode: the selected chip must stand out from the surface. */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip[aria-pressed="true"]{background:#fff;color:#0B0D13;border-color:#fff}
@@ -463,3 +481,72 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 .panel-h1{font-size:22px;font-weight:800;margin-bottom:6px}
 .tile-h{font-size:18px;margin:10px 0 6px}
 .sumbar .trip{margin:0}
+
+/* ---- Home banner: the white car by day, the black car by night (Sept 2026) ---- */
+.hero.has-photo{background:#fff;color:var(--ink);isolation:isolate;margin-top:-64px}
+.hero.has-photo::before,.hero.has-photo::after{display:none}
+.hero.has-photo .wrap{padding-top:120px}
+.hero.has-photo h1{color:#0B0D13}
+.hero.has-photo h1 .accent,.hero.has-photo .eyebrow{color:var(--teal-text)}
+.hero.has-photo .lead,.hero.has-photo .reassure{color:#3A4256}
+.hero.has-photo .reassure span::before{color:var(--teal-text)}
+:root[data-theme="dark"] .hero.has-photo{background:#0B0D13;color:#fff}
+:root[data-theme="dark"] .hero.has-photo h1{color:#fff}
+:root[data-theme="dark"] .hero.has-photo .lead,:root[data-theme="dark"] .hero.has-photo .reassure{color:rgba(255,255,255,.78)}
+
+.hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden;container-type:size;
+  /* object-position of the night photo, as fractions; the glows follow it */
+  --nx:.72;--ny:.55}
+.hero-photos img{object-fit:cover;transition:opacity .9s ease}
+.hero-photos .hp-day{object-position:100% 50%}
+.hero-photos .hp-night{object-position:calc(var(--nx) * 100%) calc(var(--ny) * 100%);opacity:0}
+:root[data-theme="dark"] .hero-photos .hp-day{opacity:0}
+:root[data-theme="dark"] .hero-photos .hp-night{opacity:1}
+.hp-scrim{position:absolute;inset:0;transition:opacity .9s ease;
+  background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.9) 36%,rgba(255,255,255,0) 60%),linear-gradient(0deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 28%)}
+:root[data-theme="dark"] .hp-scrim{
+  background:linear-gradient(180deg,rgba(11,13,19,.9) 0%,rgba(11,13,19,0) 24%),
+    linear-gradient(90deg,rgba(11,13,19,.94) 0%,rgba(11,13,19,.78) 34%,rgba(11,13,19,.2) 60%,rgba(11,13,19,0) 74%),
+    linear-gradient(0deg,rgba(11,13,19,.92) 0%,rgba(11,13,19,0) 30%)}
+
+/* Headlight glows, mapped onto the object-fit: cover photo (2400×1350) with container units */
+.hp-glow{--w:max(100cqw,calc(100cqh * 2400 / 1350));--h:calc(var(--w) * 1350 / 2400);
+  position:absolute;left:calc((100cqw - var(--w)) * var(--nx) + var(--w) * var(--gx));top:calc((100cqh - var(--h)) * var(--ny) + var(--h) * var(--gy));
+  width:calc(var(--w) * .075);aspect-ratio:1;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:0;
+  background:radial-gradient(circle,rgba(235,245,255,.95) 0%,rgba(170,200,255,.45) 22%,rgba(31,90,230,.14) 48%,transparent 70%)}
+.hp-glow-l{--gx:.532;--gy:.552}
+.hp-glow-r{--gx:.911;--gy:.552}
+:root[data-theme="dark"] .hp-glow{opacity:.28}
+/* "Headlights on": the car starts dark, then the headlights flare and settle */
+.hero-photos.ignite .hp-night{animation:hp-ignite 1.8s ease both}
+.hero-photos.ignite .hp-glow{animation:hp-flare 1.8s ease both}
+@keyframes hp-ignite{0%{filter:brightness(.12)}40%{filter:brightness(.3)}52%{filter:brightness(1.25)}100%{filter:brightness(1)}}
+@keyframes hp-flare{0%,40%{opacity:0;transform:translate(-50%,-50%) scale(.6)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:.28;transform:translate(-50%,-50%) scale(1)}}
+
+/* The theme switch crossfades the page; the photos swap inside it at once */
+::view-transition-new(root){animation:vt-in .6s ease both}
+::view-transition-old(root){animation:none}
+@keyframes vt-in{from{opacity:0}to{opacity:1}}
+html.theme-vt .hero-photos img,html.theme-vt .hp-scrim{transition:none}
+
+/* The bar floats on the photo, with a shade that fades into it; past the banner it's solid again */
+body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,var(--nav-shade) 0%,color-mix(in srgb,var(--nav-shade) 55%,transparent) 45%,transparent 100%)}
+.nav{transition:background .35s ease,border-color .35s ease}
+
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-new(root){animation:none}
+  .hero-photos img,.hp-scrim{transition:none}
+  .hero-photos.ignite .hp-night,.hero-photos.ignite .hp-glow{animation:none}
+}
+
+/* Phones: the car gets its own strip under the bar; the headline starts below it */
+@media (max-width:760px){
+  .hero-photos{bottom:auto;height:300px;--nx:1;--ny:.55}
+  .hero-photos .hp-day{object-position:90% 45%}
+  .hero.has-photo .wrap{padding-top:250px}
+  .hp-scrim{background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 62%,#fff 100%)}
+  :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,0) 0%,rgba(11,13,19,0) 62%,#0B0D13 100%)}
+  body:has(.hero.has-photo) .nav:not(.solid)::before{height:110px}
+}
