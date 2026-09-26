@@ -1,5 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
-import { fromTsdDateTime } from "../dates";
+import { fromTsdDateTime, toTsdDateTime } from "../dates";
 import type { TsdTransport } from "../transport";
 import { toXml, type XmlNode } from "../xml";
 import {
@@ -142,6 +142,15 @@ export interface MockTsd extends TsdTransport {
   readonly requests: { messageId: string; customerNumber: string; payload: Payload }[];
 }
 
+/**
+ * The demo bookings' dates, relative to today: pick-up in three weeks at 10:00, return three days
+ * later. Fixed dates would pass, and tests and the preview demo would break by themselves.
+ */
+export function mockSeedTrip(now = new Date()) {
+  const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  return { pickup: { date: day(21), time: "10:00" }, dropoff: { date: day(24), time: "10:00" } };
+}
+
 export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
   const reservations = new Map<string, StoredReservation>();
   const seq: Record<string, number> = {};
@@ -157,13 +166,14 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
     // Booked before Tampa closed: must stay reachable.
     { confirmation: "WTP0000001", openedIntoAgreement: false, locationId: "TPA" },
   ];
+  const trip = mockSeedTrip();
   for (const r of seeds) {
     reservations.set(r.confirmation, {
       confirmation: r.confirmation,
       locationId: r.locationId ?? "MCO",
       returnLocationId: r.locationId ?? "MCO",
-      pickup: "10172026 10:00 AM",
-      dropoff: "10202026 10:00 AM",
+      pickup: toTsdDateTime(trip.pickup),
+      dropoff: toTsdDateTime(trip.dropoff),
       classCode: "CFAR",
       first: "Ana",
       last: "Rivera",

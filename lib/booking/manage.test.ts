@@ -3,7 +3,7 @@ import { TsdError } from "@/lib/tsd/errors";
 import { TsdClient } from "@/lib/tsd/client";
 import { createDirectory } from "@/lib/tsd/directory";
 import { MOCK_CHAIN_CODE, MOCK_MASTER } from "@/lib/tsd/mock/data";
-import { createMockTsd, MOCK_PREFIXES } from "@/lib/tsd/mock/server";
+import { createMockTsd, MOCK_PREFIXES, mockSeedTrip } from "@/lib/tsd/mock/server";
 import { cancelReservation, lastNameMatches, lookupReservation, normalizeName } from "./manage";
 
 function deps(prefixes: Record<string, string> = MOCK_PREFIXES) {
@@ -126,17 +126,23 @@ describe("cancelReservation: only untouched pay-at-pickup bookings before pick-u
     noCancel(d);
   });
 
+  // The demo bookings pick up at 10:00 local, three weeks from today.
+  const pickupUtc = (hoursOffset: number) => new Date(Date.parse(`${mockSeedTrip().pickup.date}T10:00:00Z`) + hoursOffset * 3600_000);
+
   it("won't cancel once pick-up time has passed at the location", async () => {
-    // WMC0000001 picks up 2026-10-17 10:00 in Orlando.
-    const d = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => new Date("2026-10-17T14:30:00Z") };
+    // In New York 10:00 local is 14:00Z (daylight saving) or 15:00Z; 16:00Z is past either way.
+    const d = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => pickupUtc(6) };
     expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
-    const before = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => new Date("2026-10-17T13:30:00Z") };
+    const before = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => pickupUtc(2) };
     expect(await cancelReservation(before, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
   });
 
   it("with no time zone, assumes the earliest one (never cancels after pick-up anywhere)", async () => {
-    const d = { ...deps(), now: () => new Date("2026-10-16T21:00:00Z") };
+    // 13 hours before 10:00 UTC: already past pick-up at UTC+14.
+    const d = { ...deps(), now: () => pickupUtc(-13) };
     expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    const early = { ...deps(), now: () => pickupUtc(-15) };
+    expect(await cancelReservation(early, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
   });
 
   it("an unknown location from the customer is 'not found', not an outage", async () => {
