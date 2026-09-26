@@ -293,6 +293,11 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
     confirmation,
     status: reservationStatus(str(p.ReservationStatus)),
     noShow: bool(p.NoShow) ?? false,
+    paymentOnFile:
+      !!(str(p.CardNumber) || str(p.CardType)) ||
+      Object.keys(asRecord(p.PaymentDetail)).length > 0 ||
+      Object.keys(asRecord(p.Prepaid)).length > 0 ||
+      (num(p.PrepaidAmount) ?? 0) > 0,
     pickup: pickup ? fromTsdDateTime(pickup) : undefined,
     dropoff: dropoff ? fromTsdDateTime(dropoff) : undefined,
     locationId: str(p.RentalLocationID),

@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { TsdError } from "@/lib/tsd/errors";
 import { TsdClient } from "@/lib/tsd/client";
 import { createDirectory } from "@/lib/tsd/directory";
 import { MOCK_CHAIN_CODE, MOCK_MASTER } from "@/lib/tsd/mock/data";
-import { createMockTsd, MOCK_PREFIXES } from "@/lib/tsd/mock/server";
+import { createMockTsd, MOCK_PREFIXES, mockSeedTrip } from "@/lib/tsd/mock/server";
 import { cancelReservation, lastNameMatches, lookupReservation, normalizeName } from "./manage";
 
 function deps(prefixes: Record<string, string> = MOCK_PREFIXES) {
@@ -85,5 +86,81 @@ describe("cancelReservation", () => {
 
   it("reports a rental already in progress", async () => {
     expect(await cancelReservation(deps(), { confirmation: "WMC0000002", lastName: "Rivera" })).toEqual({ status: "in-progress" });
+  });
+});
+
+describe("lookupReservation: nothing reveals which numbers exist", () => {
+  it("answers an unrecognised TSD rejection like a missing booking, and logs it", async () => {
+    const d = deps();
+    d.client.getReservation = async () => {
+      throw new TsdError("REQREZ", "SOME WORDING WE HAVE NOT SEEN");
+    };
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await lookupReservation(d, { confirmation: "WMC0000009", lastName: "Rivera" })).toEqual({ status: "not-found" });
+    expect(err).toHaveBeenCalledOnce();
+    err.mockRestore();
+  });
+});
+
+describe("cancelReservation: only untouched pay-at-pickup bookings before pick-up", () => {
+  const withReservation = (patch: Record<string, unknown>) => {
+    const d = deps();
+    const real = d.client.getReservation.bind(d.client);
+    d.client.getReservation = async (...args) => {
+      const r = await real(...args);
+      return { ...r, reservation: { ...r.reservation, ...patch } };
+    };
+    return d;
+  };
+  const noCancel = (d: ReturnType<typeof deps>) => expect(d.mock.requests.some((r) => r.messageId === "REQCAN")).toBe(false);
+
+  it("sends bookings with a card or prepayment on file to the location", async () => {
+    const d = deps();
+    expect(await cancelReservation(d, { confirmation: "WMC0000004", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    noCancel(d);
+  });
+
+  it("sends no-shows to the location", async () => {
+    const d = withReservation({ noShow: true });
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    noCancel(d);
+  });
+
+  // The demo bookings pick up at 10:00 local, three weeks from today.
+  const pickupUtc = (hoursOffset: number) => new Date(Date.parse(`${mockSeedTrip().pickup.date}T10:00:00Z`) + hoursOffset * 3600_000);
+
+  it("won't cancel once pick-up time has passed at the location", async () => {
+    // In New York 10:00 local is 14:00Z (daylight saving) or 15:00Z; 16:00Z is past either way.
+    const d = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => pickupUtc(6) };
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    const before = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => pickupUtc(2) };
+    expect(await cancelReservation(before, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
+  });
+
+  it("with no time zone, assumes the earliest one (never cancels after pick-up anywhere)", async () => {
+    // 13 hours before 10:00 UTC: already past pick-up at UTC+14.
+    const d = { ...deps(), now: () => pickupUtc(-13) };
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    const early = { ...deps(), now: () => pickupUtc(-15) };
+    expect(await cancelReservation(early, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
+  });
+
+  it("an unknown location from the customer is 'not found', not an outage", async () => {
+    expect(await lookupReservation(deps({}), { confirmation: "ZZZ0000001", lastName: "Rivera", locationId: "NOPE" })).toEqual({
+      status: "not-found",
+    });
+  });
+});
+
+describe("cancelReservation: bookings from other sites", () => {
+  it("won't cancel a booking made through Expedia or another site", async () => {
+    const d = deps();
+    const real = d.client.getReservation.bind(d.client);
+    d.client.getReservation = async (...args) => {
+      const r = await real(...args);
+      return { ...r, reservation: { ...r.reservation, bookedThroughThirdParty: true } };
+    };
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "third-party" });
+    expect(d.mock.requests.some((r) => r.messageId === "REQCAN")).toBe(false);
   });
 });

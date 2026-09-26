@@ -169,6 +169,11 @@ export interface SafeReservation {
   /** "other": a status we don't recognize (e.g. opened into an agreement). Treated as not changeable online. */
   status: "active" | "cancelled" | "other";
   noShow: boolean;
+  /**
+   * A card, card authorisation or prepayment is on the booking (call-centre, counter or prepaid
+   * bookings). Only the fact, never the data. Online cancel doesn't handle those.
+   */
+  paymentOnFile: boolean;
   pickup?: LocalDateTime;
   dropoff?: LocalDateTime;
   locationId?: string;

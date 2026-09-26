@@ -12,4 +12,6 @@ export const BOOK_MESSAGES = [
   "card.orSimilar", "card.ourChoice", "photo", "sample.notice",
 ];
 
+export const MANAGE_MESSAGES = ["man.", "sum.pickupAt", "sum.returnAt", "fee.total", "misc."];
+
 export const WIDGET_MESSAGES = ["w.", "grp.", "loc.meta", "loc.closed", "loc.24h", "loc.hoursUnknown", "res.finding", "misc."];

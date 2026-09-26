@@ -1,5 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
-import { fromTsdDateTime } from "../dates";
+import { fromTsdDateTime, toTsdDateTime } from "../dates";
 import type { TsdTransport } from "../transport";
 import { toXml, type XmlNode } from "../xml";
 import {
@@ -49,6 +49,8 @@ interface StoredReservation {
   extras: string[];
   status: "ACTIVE" | "CANCELLED" | "OPEN";
   openedIntoAgreement?: boolean;
+  /** A card on file (call-centre or counter booking). Website bookings carry none. */
+  card?: boolean;
 }
 
 const MAX_STORED = 500;
@@ -140,26 +142,38 @@ export interface MockTsd extends TsdTransport {
   readonly requests: { messageId: string; customerNumber: string; payload: Payload }[];
 }
 
+/**
+ * The demo bookings' dates, relative to today: pick-up in three weeks at 10:00, return three days
+ * later. Fixed dates would pass, and tests and the preview demo would break by themselves.
+ */
+export function mockSeedTrip(now = new Date()) {
+  const day = (offset: number) => new Date(now.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  return { pickup: { date: day(21), time: "10:00" }, dropoff: { date: day(24), time: "10:00" } };
+}
+
 export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
   const reservations = new Map<string, StoredReservation>();
   const seq: Record<string, number> = {};
   const requests: MockTsd["requests"] = [];
 
   // Demo bookings for the manage-booking screens: active, already picked up, unknown status.
-  const seeds: { confirmation: string; openedIntoAgreement: boolean; status?: StoredReservation["status"]; locationId?: string }[] = [
+  const seeds: { confirmation: string; openedIntoAgreement: boolean; status?: StoredReservation["status"]; locationId?: string; card?: boolean }[] = [
     { confirmation: "WMC0000001", openedIntoAgreement: false },
     { confirmation: "WMC0000002", openedIntoAgreement: true },
     { confirmation: "WMC0000003", openedIntoAgreement: false, status: "OPEN" },
+    // Made by phone with a card held: can't be cancelled online.
+    { confirmation: "WMC0000004", openedIntoAgreement: false, card: true },
     // Booked before Tampa closed: must stay reachable.
     { confirmation: "WTP0000001", openedIntoAgreement: false, locationId: "TPA" },
   ];
+  const trip = mockSeedTrip();
   for (const r of seeds) {
     reservations.set(r.confirmation, {
       confirmation: r.confirmation,
       locationId: r.locationId ?? "MCO",
       returnLocationId: r.locationId ?? "MCO",
-      pickup: "10172026 10:00 AM",
-      dropoff: "10202026 10:00 AM",
+      pickup: toTsdDateTime(trip.pickup),
+      dropoff: toTsdDateTime(trip.dropoff),
       classCode: "CFAR",
       first: "Ana",
       last: "Rivera",
@@ -170,6 +184,7 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
       extras: [],
       status: r.status ?? "ACTIVE",
       openedIntoAgreement: r.openedIntoAgreement,
+      card: r.card,
     });
   }
 
@@ -426,9 +441,7 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
           ReturnLocationID: r.returnLocationId,
           RateID: rateId(l, r.classCode, false),
           // Sensitive fields REQREZ really returns; our mapper must drop them.
-          CardType: "VI",
-          CardNumber: "4111111111111111",
-          CardExp: "1228",
+          ...(r.card ? { CardType: "VI", CardNumber: "4111111111111111", CardExp: "1228" } : {}),
           ClassCode: r.classCode,
           ClassDesc: cls?.desc,
           ModelDesc: cls?.model,
@@ -443,7 +456,7 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
           RenterLicenseNumber: "R123-456-78-900",
           RenterCellPhone: r.phone,
           InsurancePolicyNumber: "POL-998877",
-          PaymentDetail: { CardNumber: "4111111111111111", CardAuthNumber: "000000" },
+          PaymentDetail: r.card ? { CardNumber: "4111111111111111", CardAuthNumber: "000000" } : undefined,
           DailyExtras: {
             DailyExtra: r.extras.map((code) => {
               const e = MOCK_EXTRAS[l.region].find((x) => x.code === code);
