@@ -99,6 +99,9 @@ function chargesFor(location: Location, q: SearchQuery, lang: Locale, includeSam
   return charges;
 }
 
+/** Rejections that can be about the extra code itself; dates, hours or auth would fail again. */
+const CODE_REJECTIONS = new Set<TsdErrorKind>(["invalid_code", "class_unavailable", "unknown"]);
+
 const incompleteIf = (missing: boolean, e: Estimate): Estimate => (missing ? { ...e, complete: false } : e);
 
 interface UnderageFee {
@@ -170,7 +173,7 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
       } catch (err) {
         // TSD refused the underage code (inactive, not for some classes...): search without it
         // rather than fail every young-driver search here, and don't claim the fee is in.
-        if (!(err instanceof TsdError)) throw err;
+        if (!(err instanceof TsdError) || !CODE_REJECTIONS.has(err.kind)) throw err;
         logTsdFailure("results.underage", err);
         fee.extra = undefined;
         fee.unknown = true;
