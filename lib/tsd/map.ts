@@ -232,11 +232,20 @@ function extraCategory(chargeType: string | undefined): ExtraCategory {
   return "other";
 }
 
+/** Live TSD often types the underage fee as a plain extra (code UAGE, "Underage", "Under Age Driver"). */
+// Kept strict: a false match would hide a real extra and charge it to young drivers
+// (no bare "YOUTH": "Youth seat" is a booster seat).
+const UNDERAGE =
+  /\bUNDER\s*-?\s*AGE|\bUNDER\s*25\b|\bYOUNG(ER)?\s+(DRIVER|RENTER)|\bYOUTHFUL\s+(DRIVER|RENTER)|\bCONDUCTOR(ES)?\s+(JOVEN|MENOR)|\bMENOR(ES)?\s+DE\s+25\b|^U-?AGE$|^U25$/i;
+
 export function mapOptionalService(n: Node): OptionalService {
   const calc = (str(n.ExtraCalcType) ?? "").toUpperCase();
+  const code = str(n.ExtraCode) ?? "";
+  const description = str(n.ExtraDesc) ?? "";
+  const typed = extraCategory(str(n.ExtraChargeType));
   return {
-    code: str(n.ExtraCode) ?? "",
-    description: str(n.ExtraDesc) ?? "",
+    code,
+    description,
     amount: cents(n.ExtraAmount) ?? 0,
     calc:
       calc === "DAILY"
@@ -248,7 +257,7 @@ export function mapOptionalService(n: Node): OptionalService {
             : calc === "RATE TIER"
               ? "rate-tier"
               : "other",
-    category: extraCategory(str(n.ExtraChargeType)),
+    category: typed === "other" && (UNDERAGE.test(description) || UNDERAGE.test(code)) ? "underage" : typed,
     classes: (str(n.Classes) ?? "")
       .split(",")
       .map((s) => s.trim())

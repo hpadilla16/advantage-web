@@ -436,6 +436,7 @@
   "loc.charges": "Cargos de mostrador",
   "loc.affiliate": "Afiliado de Advantage",
   "req.noDebit": "Esta ubicación no acepta tarjetas de débito: trae una tarjeta de crédito",
+  "req.youngFee": "Es posible que se cobre un cargo por conductor joven en el mostrador (menores de 25)",
   "req.minAge": "En esta ubicación la edad mínima es {n} años",
   "card.inclPlusTax": "Cargos incluidos; el impuesto sobre cargos de mostrador se agrega al recoger",
   "loc.bring2Credit": "Tarjeta de crédito a nombre del conductor (sin débito)",
