@@ -31,7 +31,10 @@ describe("POST /api/manage/lookup (mock TSD)", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
     const text = await res.text();
     const body = JSON.parse(text);
-    expect(body).toMatchObject({ status: "found", reservation: { confirmation: "WMC0000001", status: "active", locationId: "MCO", driver: "Ana R.", thirdParty: false } });
+    expect(body).toMatchObject({
+      status: "found",
+      reservation: { confirmation: "WMC0000001", status: "active", locationId: "MCO", driver: "Ana R.", thirdParty: false, cancellable: true },
+    });
     // Card, DOB, licence, insurance and the full last name never leave the server.
     expect(text).not.toMatch(/4111|1980|R123|POL-|Rivera|Main St|ana\.rivera/i);
   });
@@ -91,6 +94,13 @@ describe("POST /api/manage/cancel (mock TSD)", () => {
     expect(await (await call(cancel, { confirmation: "WMC0000001", lastName: "Rivera" })).json()).toEqual({ status: "already-cancelled" });
     const found = await (await call(lookup, { confirmation: "WMC0000001", lastName: "Rivera" })).json();
     expect(found.reservation.status).toBe("cancelled");
+  });
+
+  it("won't cancel a booking with a card on file, and says so in the lookup", async () => {
+    const found = await (await call(lookup, { confirmation: "WMC0000004", lastName: "Rivera" })).json();
+    expect(found.reservation.cancellable).toBe(false);
+    expect(JSON.stringify(found)).not.toMatch(/4111|1228|CardAuth|PaymentDetail/);
+    expect(await (await call(cancel, { confirmation: "WMC0000004", lastName: "Rivera" })).json()).toEqual({ status: "contact-location" });
   });
 
   it("won't cancel a rental that has started or has a status it doesn't know", async () => {

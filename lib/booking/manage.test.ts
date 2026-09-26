@@ -102,6 +102,50 @@ describe("lookupReservation: nothing reveals which numbers exist", () => {
   });
 });
 
+describe("cancelReservation: only untouched pay-at-pickup bookings before pick-up", () => {
+  const withReservation = (patch: Record<string, unknown>) => {
+    const d = deps();
+    const real = d.client.getReservation.bind(d.client);
+    d.client.getReservation = async (...args) => {
+      const r = await real(...args);
+      return { ...r, reservation: { ...r.reservation, ...patch } };
+    };
+    return d;
+  };
+  const noCancel = (d: ReturnType<typeof deps>) => expect(d.mock.requests.some((r) => r.messageId === "REQCAN")).toBe(false);
+
+  it("sends bookings with a card or prepayment on file to the location", async () => {
+    const d = deps();
+    expect(await cancelReservation(d, { confirmation: "WMC0000004", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    noCancel(d);
+  });
+
+  it("sends no-shows to the location", async () => {
+    const d = withReservation({ noShow: true });
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    noCancel(d);
+  });
+
+  it("won't cancel once pick-up time has passed at the location", async () => {
+    // WMC0000001 picks up 2026-10-17 10:00 in Orlando.
+    const d = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => new Date("2026-10-17T14:30:00Z") };
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+    const before = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => new Date("2026-10-17T13:30:00Z") };
+    expect(await cancelReservation(before, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
+  });
+
+  it("with no time zone, assumes the earliest one (never cancels after pick-up anywhere)", async () => {
+    const d = { ...deps(), now: () => new Date("2026-10-16T21:00:00Z") };
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
+  });
+
+  it("an unknown location from the customer is 'not found', not an outage", async () => {
+    expect(await lookupReservation(deps({}), { confirmation: "ZZZ0000001", lastName: "Rivera", locationId: "NOPE" })).toEqual({
+      status: "not-found",
+    });
+  });
+});
+
 describe("cancelReservation: bookings from other sites", () => {
   it("won't cancel a booking made through Expedia or another site", async () => {
     const d = deps();

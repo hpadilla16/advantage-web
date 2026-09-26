@@ -2,9 +2,9 @@ import type { NextRequest } from "next/server";
 import { guardPost, json, withNoStore } from "@/lib/api/guard";
 import { allow } from "@/lib/api/rate-limit";
 import { badRequest, failure } from "@/lib/api/respond";
-import { lookupReservation, toView } from "@/lib/booking/manage";
+import { cancelRefusal, lookupReservation, toView } from "@/lib/booking/manage";
 import { manageRequestSchema, type LookupResponse } from "@/lib/booking/manage-schema";
-import { getTsd } from "@/lib/tsd";
+import { manageDeps } from "@/lib/booking/manage-deps";
 
 export const dynamic = "force-dynamic";
 
@@ -24,10 +24,13 @@ export async function POST(req: NextRequest) {
   // Firewall rate-limit rule is the shared ceiling before go-live).
   if (!allow(`conf:${parsed.data.confirmation}`, PER_BOOKING.max, PER_BOOKING.windowMs)) return json({ error: "limit" }, 429);
   try {
-    const tsd = getTsd();
+    const deps = manageDeps();
     const { confirmation, lastName, location } = parsed.data;
-    const r = await lookupReservation(tsd, { confirmation, lastName, locationId: location }, g.ctx);
-    const body: LookupResponse = r.status === "found" ? { status: "found", reservation: toView(r.reservation) } : { status: r.status };
+    const r = await lookupReservation(deps, { confirmation, lastName, locationId: location }, g.ctx);
+    const body: LookupResponse =
+      r.status === "found"
+        ? { status: "found", reservation: toView(r.reservation, (await cancelRefusal(deps, r.reservation, r.locationId)) === null) }
+        : { status: r.status };
     return json(body);
   } catch (err) {
     return withNoStore(failure(err));

@@ -131,7 +131,9 @@ describe("TsdClient against the mock REZ Central", () => {
 
   it("never lets card, DOB, license, insurance or address data out of the mapper", async () => {
     const { client } = setup();
-    const { reservation } = await client.getReservation("WMC0000001", "MCO");
+    // WMC0000004 carries card and payment data, as a call-centre booking does.
+    const { reservation } = await client.getReservation("WMC0000004", "MCO");
+    expect(reservation.paymentOnFile).toBe(true);
     const json = JSON.stringify(reservation);
     for (const secret of ["4111111111111111", "1228", "01/01/1980", "R123-456-78-900", "POL-998877", "1 Main St", "407-555-0100", "ana.rivera@example.com"]) {
       expect(json).not.toContain(secret);

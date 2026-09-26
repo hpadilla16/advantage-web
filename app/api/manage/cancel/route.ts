@@ -4,7 +4,7 @@ import { allow } from "@/lib/api/rate-limit";
 import { badRequest, failure } from "@/lib/api/respond";
 import { cancelReservation } from "@/lib/booking/manage";
 import { manageRequestSchema, type CancelResponse } from "@/lib/booking/manage-schema";
-import { getTsd } from "@/lib/tsd";
+import { manageDeps } from "@/lib/booking/manage-deps";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (!allow(`conf:${parsed.data.confirmation}`, PER_BOOKING.max, PER_BOOKING.windowMs)) return json({ error: "limit" }, 429);
   try {
     const { confirmation, lastName, location } = parsed.data;
-    const r = await cancelReservation(getTsd(), { confirmation, lastName, locationId: location }, g.ctx);
+    const r = await cancelReservation(manageDeps(), { confirmation, lastName, locationId: location }, g.ctx);
     if (r.status === "cancelled") {
       // One line for operations: which booking, no renter details.
       console.info(JSON.stringify({ at: "manage", outcome: "cancelled", confirmation }));

@@ -49,6 +49,8 @@ interface StoredReservation {
   extras: string[];
   status: "ACTIVE" | "CANCELLED" | "OPEN";
   openedIntoAgreement?: boolean;
+  /** A card on file (call-centre or counter booking). Website bookings carry none. */
+  card?: boolean;
 }
 
 const MAX_STORED = 500;
@@ -146,10 +148,12 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
   const requests: MockTsd["requests"] = [];
 
   // Demo bookings for the manage-booking screens: active, already picked up, unknown status.
-  const seeds: { confirmation: string; openedIntoAgreement: boolean; status?: StoredReservation["status"]; locationId?: string }[] = [
+  const seeds: { confirmation: string; openedIntoAgreement: boolean; status?: StoredReservation["status"]; locationId?: string; card?: boolean }[] = [
     { confirmation: "WMC0000001", openedIntoAgreement: false },
     { confirmation: "WMC0000002", openedIntoAgreement: true },
     { confirmation: "WMC0000003", openedIntoAgreement: false, status: "OPEN" },
+    // Made by phone with a card held: can't be cancelled online.
+    { confirmation: "WMC0000004", openedIntoAgreement: false, card: true },
     // Booked before Tampa closed: must stay reachable.
     { confirmation: "WTP0000001", openedIntoAgreement: false, locationId: "TPA" },
   ];
@@ -170,6 +174,7 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
       extras: [],
       status: r.status ?? "ACTIVE",
       openedIntoAgreement: r.openedIntoAgreement,
+      card: r.card,
     });
   }
 
@@ -426,9 +431,7 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
           ReturnLocationID: r.returnLocationId,
           RateID: rateId(l, r.classCode, false),
           // Sensitive fields REQREZ really returns; our mapper must drop them.
-          CardType: "VI",
-          CardNumber: "4111111111111111",
-          CardExp: "1228",
+          ...(r.card ? { CardType: "VI", CardNumber: "4111111111111111", CardExp: "1228" } : {}),
           ClassCode: r.classCode,
           ClassDesc: cls?.desc,
           ModelDesc: cls?.model,
@@ -443,7 +446,7 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
           RenterLicenseNumber: "R123-456-78-900",
           RenterCellPhone: r.phone,
           InsurancePolicyNumber: "POL-998877",
-          PaymentDetail: { CardNumber: "4111111111111111", CardAuthNumber: "000000" },
+          PaymentDetail: r.card ? { CardNumber: "4111111111111111", CardAuthNumber: "000000" } : undefined,
           DailyExtras: {
             DailyExtra: r.extras.map((code) => {
               const e = MOCK_EXTRAS[l.region].find((x) => x.code === code);

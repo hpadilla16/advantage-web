@@ -40,6 +40,8 @@ export interface ReservationView {
   currency?: string;
   /** Booked through Expedia, Priceline or another site: changes go through them. */
   thirdParty: boolean;
+  /** The server's cancelRefusal found nothing against an online cancel. */
+  cancellable: boolean;
 }
 
 export type LookupResponse =

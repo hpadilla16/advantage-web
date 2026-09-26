@@ -11,7 +11,7 @@ export function logTsdFailure(where: string, err: unknown): FailureClass {
   if (err instanceof TsdError) {
     const ours = err.kind === "auth" || err.kind === "unknown";
     // An unrecognized booking rejection may quote the renter's details back: keep it out of logs.
-    const reason = err.messageId === "ADDREZ" && err.kind === "unknown" ? "[omitted]" : err.description;
+    const reason = ["ADDREZ", "REQREZ", "REQCAN"].includes(err.messageId) && err.kind === "unknown" ? "[omitted]" : err.description;
     const line = JSON.stringify({ at: where, tsd: err.messageId, kind: err.kind, reason });
     if (ours) console.error(line);
     else console.warn(line);

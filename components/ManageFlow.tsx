@@ -55,9 +55,10 @@ export function ManageFlow(p: ManageProps) {
     }
   }
 
-  const show = (key: string) => {
+  /** `focus: false` when focus already sits on the field the message is about. */
+  const show = (key: string, focus = true) => {
     setMessage(key);
-    requestAnimationFrame(() => messageBox.current?.focus());
+    if (focus) requestAnimationFrame(() => messageBox.current?.focus());
   };
 
   async function lookup(ev: FormEvent) {
@@ -70,7 +71,7 @@ export function ManageFlow(p: ManageProps) {
     setMissing(bad);
     if (bad.ref || bad.last) {
       document.getElementById(bad.ref ? "mf-ref" : "mf-last")?.focus();
-      return show("man.enterBoth");
+      return show("man.enterBoth", false);
     }
     if (needLocation && !location) return show("man.needLocation");
     inFlight.current = true;
@@ -142,7 +143,7 @@ export function ManageFlow(p: ManageProps) {
   };
 
   const messageBanner = message ? (
-    <div ref={messageBox} tabIndex={-1} className="banner" role="alert" style={{ marginTop: 12 }}>
+    <div ref={messageBox} id="mf-msg" tabIndex={-1} className="banner" role="alert" style={{ marginTop: 12 }}>
       <Icon.info style={{ width: 18, height: 18, flex: "none" }} />
       <span>
         {t(message)}
@@ -182,6 +183,7 @@ export function ManageFlow(p: ManageProps) {
                   spellCheck={false}
                   maxLength={20}
                   aria-invalid={missing.ref || undefined}
+                  aria-describedby={missing.ref && message ? "mf-msg" : undefined}
                   value={confirmation}
                   onChange={(e) => setConfirmation(e.target.value)}
                 />
@@ -193,6 +195,7 @@ export function ManageFlow(p: ManageProps) {
                   autoComplete="family-name"
                   maxLength={40}
                   aria-invalid={missing.last || undefined}
+                  aria-describedby={missing.last && message ? "mf-msg" : undefined}
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                 />
@@ -237,7 +240,7 @@ export function ManageFlow(p: ManageProps) {
   }
 
   // Any answer from a cancel attempt ends the offer: a refusal says why, a success is final.
-  const canCancel = r.status === "active" && !r.thirdParty && !outcome;
+  const canCancel = r.cancellable && !outcome;
   return (
     <div className="two">
       <div>
@@ -336,6 +339,11 @@ export function ManageFlow(p: ManageProps) {
           {r.thirdParty && r.status === "active" ? (
             <p className="muted" style={{ fontSize: 13.5, marginTop: 12 }}>
               {t("man.otaD")}
+            </p>
+          ) : null}
+          {r.status === "active" && !r.thirdParty && !r.cancellable && !outcome ? (
+            <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>
+              {t("man.contactLocation")}
             </p>
           ) : null}
           {r.status === "active" && !r.thirdParty ? (
