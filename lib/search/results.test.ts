@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseSearch } from "./query";
 import { searchResults } from "./results";
 
@@ -32,15 +32,63 @@ describe("searchResults: money", () => {
     expect(young.complete).toBe(true);
   });
 
-  it("CUN, 21–24: no fee on file, so the estimate is marked incomplete", async () => {
+  it("CUN, 21–24: no underage fee in the sheet or in TSD, so none is added", async () => {
+    const base = versa(await search({ location: "CUN" })).estimate!;
     const e = versa(await search({ location: "CUN", age: "21-24" })).estimate!;
-    expect(e.complete).toBe(false);
+    expect(e.complete).toBe(true);
+    expect(e.total).toBe(base.total);
   });
 
-  it("MIA: no charge sheet, so the location's charges are unknown", async () => {
+  it("MIA: no charge sheet, so TSD's bill is the estimate, with no warning", async () => {
     const r = await search({ location: "MIA" });
     expect(r.chargesKnown).toBe(false);
-    expect(versa(r).estimate!.locationCharges).toBe("unknown");
+    const e = versa(r).estimate!;
+    expect(e.locationCharges).toBe("tsd");
+    expect(e.complete).toBe(true);
+    expect(e.lines.every((l) => l.source === "tsd")).toBe(true);
+  });
+
+  it("MIA, 21–24: TSD prices the location's own underage extra into the quote", async () => {
+    const base = versa(await search({ location: "MIA" })).estimate!;
+    const young = versa(await search({ location: "MIA", age: "21-24" })).estimate!;
+    const fee = young.lines.find((l) => l.code === "UNDER");
+    expect(fee).toMatchObject({ source: "tsd", amount: 2500 * 3 });
+    expect(young.complete).toBe(true);
+    // The mock taxes the extra too: the total grows by the fee and its tax.
+    expect(young.total).toBeGreaterThan(base.total + 2500 * 3);
+  });
+
+  it("MIA, 21–24: if TSD refuses the underage code, results still show, marked incomplete", async () => {
+    const { getTsd } = await import("@/lib/tsd");
+    const { TsdError } = await import("@/lib/tsd/errors");
+    const client = getTsd().client;
+    const real = client.searchRates.bind(client);
+    const spy = vi.spyOn(client, "searchRates").mockImplementation(async (q, ctx) => {
+      if (q.extraCodes?.length) throw new TsdError("REQRAT", "EXTRA CODE NOT VALID");
+      return real(q, ctx);
+    });
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const e = versa(await search({ location: "MIA", age: "21-24" })).estimate!;
+      expect(e.complete).toBe(false);
+      expect(e.lines.some((l) => l.code === "UNDER")).toBe(false);
+      expect(spy).toHaveBeenCalledTimes(2);
+    } finally {
+      spy.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it("MIA, 21–24: if the location's extras can't be read, the estimate isn't called complete", async () => {
+    const { getTsd } = await import("@/lib/tsd");
+    const spy = vi.spyOn(getTsd(), "extras").mockRejectedValue(new Error("down"));
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(versa(await search({ location: "MIA", age: "21-24" })).estimate!.complete).toBe(false);
+    } finally {
+      spy.mockRestore();
+      warn.mockRestore();
+    }
   });
 });
 

@@ -78,6 +78,8 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
   const extras: BookExtra[] = services.flatMap((e) =>
     // Tiered and unrecognized calculations can't be shown as one honest price: left to the counter.
     e.amount > 0 &&
+    // The underage fee isn't a counter option: when it applies it's already in the total.
+    e.category !== "underage" &&
     (e.calc === "daily" || e.calc === "one-time" || e.calc === "percent") &&
     (e.classes.length === 0 || e.classes.includes(classCode))
       ? [{ code: e.code, description: e.description, amount: e.amount, calc: e.calc }]

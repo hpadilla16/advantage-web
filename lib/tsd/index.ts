@@ -1,7 +1,7 @@
 import "server-only";
 import { confirmationPrefixes } from "@/lib/content/locations";
 import { ttlCache } from "@/lib/cache";
-import type { Location, Policy, VehicleClass } from "@/lib/domain/types";
+import type { Location, OptionalService, Policy, VehicleClass } from "@/lib/domain/types";
 import { nowIn, timeZoneOf } from "@/lib/geo";
 import { openWithin } from "@/lib/hours";
 import { TsdClient, type TsdLogEvent } from "./client";
@@ -20,6 +20,8 @@ export interface Tsd {
   classes(locationId: string): Promise<VehicleClass[]>;
   policies(locationId: string): Promise<Policy[]>;
   cards(locationId: string): Promise<{ code: string; name: string }[]>;
+  /** The location's optional services (REQEXT), e.g. its underage-driver fee. */
+  extras(locationId: string): Promise<OptionalService[]>;
 }
 
 function logEvent(e: TsdLogEvent) {
@@ -104,6 +106,7 @@ export function createTsd(
   const classes = ttlCache((id) => client.getClasses(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("classes") });
   const policies = ttlCache((id) => client.getPolicies(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("policies") });
   const cards = ttlCache((id) => client.getAcceptedCards(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("cards") });
+  const extras = ttlCache((id) => client.getOptionalServices(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("extras") });
 
   return {
     client,
@@ -113,6 +116,7 @@ export function createTsd(
     classes: (id) => classes(id.toUpperCase()),
     policies: (id) => policies(id.toUpperCase()),
     cards: (id) => cards(id.toUpperCase()),
+    extras: (id) => extras(id.toUpperCase()),
   };
 
 }

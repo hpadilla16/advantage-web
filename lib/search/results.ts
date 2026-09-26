@@ -1,6 +1,6 @@
 import "server-only";
 import { counterChargesFor, locationContent } from "@/lib/content/locations";
-import type { Cents, Location } from "@/lib/domain/types";
+import type { Cents, Location, OptionalService, TsdPricing } from "@/lib/domain/types";
 import { classInfo, debitAllowed, sizeRank, type BodyGroup } from "@/lib/fleet/acriss";
 import { classPhoto, type ClassPhoto } from "@/lib/fleet/photos";
 import { isUsLocation, regionOf, type Region } from "@/lib/geo";
@@ -58,7 +58,7 @@ export type ResultsOutcome =
       currency: string;
       offers: OfferView[];
       rules: DriverRules;
-      /** False when we have no confirmed counter-charge sheet for the location. */
+      /** API only (the pages don't read it): true when the location's charge sheet adds to TSD's bill. */
       chargesKnown: boolean;
       /** True while the site runs on sample data (mock TSD / sample content). */
       sample: boolean;
@@ -99,8 +99,45 @@ function chargesFor(location: Location, q: SearchQuery, lang: Locale, includeSam
   return charges;
 }
 
-function withYoungFee(e: Estimate, feeUnknown: boolean): Estimate {
-  return feeUnknown ? { ...e, complete: false } : e;
+/** Rejections that can be about the extra code itself; dates, hours or auth would fail again. */
+const CODE_REJECTIONS = new Set<TsdErrorKind>(["invalid_code", "class_unavailable", "unknown"]);
+
+const incompleteIf = (missing: boolean, e: Estimate): Estimate => (missing ? { ...e, complete: false } : e);
+
+interface UnderageFee {
+  /** The location's TSD underage extra, sent on REQRAT so TSD prices (and taxes) it. */
+  extra?: OptionalService;
+  /** We couldn't tell whether the location charges one: the estimate must not claim completeness. */
+  unknown: boolean;
+}
+
+/**
+ * A 21–24 driver at a location whose charge sheet doesn't list a young-driver fee: TSD prices
+ * the location's own underage extra into the quote. None in TSD means none is charged.
+ */
+async function underageFee(q: SearchQuery, location: Location, includeSample: boolean): Promise<UnderageFee> {
+  if (q.age !== "21-24" || locationContent(location.id, { includeSample })?.youngDriverFeePerDay) return { unknown: false };
+  let services: OptionalService[];
+  try {
+    services = await getTsd().extras(location.id);
+  } catch (err) {
+    logTsdFailure("results.extras", err);
+    return { unknown: true };
+  }
+  const underage = services.filter((s) => s.category === "underage");
+  // Several (e.g. 18–20 and 21–24): prefer the one for this band, then one for every class.
+  const extra =
+    underage.find((s) => /21|24/.test(s.description)) ?? underage.find((s) => s.classes.length === 0) ?? underage[0];
+  return { extra, unknown: false };
+}
+
+/** TSD should have billed the extra for this class but didn't: its total is missing the fee. */
+function feeMissing(fee: UnderageFee, classCode: string, pricing: TsdPricing | undefined): boolean {
+  if (fee.unknown) return true;
+  const x = fee.extra;
+  if (!x || !pricing) return false;
+  const applies = x.classes.length === 0 || x.classes.includes(classCode);
+  return applies && !pricing.extras.some((e) => e.code.toUpperCase() === x.code.toUpperCase());
 }
 
 export async function searchResults(q: SearchQuery, lang: Locale, context?: RequestContext): Promise<ResultsOutcome> {
@@ -120,26 +157,35 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
   }
 
   try {
+    const fee = await underageFee(q, location, includeSample);
+    const query = {
+      locationId: q.location,
+      returnLocationId: q.returnLocation,
+      pickup: pickupOf(q),
+      dropoff: dropoffOf(q),
+      discountCode: q.discountCode,
+      companyNumber: q.companyNumber,
+    };
+    const search = async () => {
+      if (!fee.extra) return tsd.client.searchRates(query, context);
+      try {
+        return await tsd.client.searchRates({ ...query, extraCodes: [fee.extra.code] }, context);
+      } catch (err) {
+        // TSD refused the underage code (inactive, not for some classes...): search without it
+        // rather than fail every young-driver search here, and don't claim the fee is in.
+        if (!(err instanceof TsdError) || !CODE_REJECTIONS.has(err.kind)) throw err;
+        logTsdFailure("results.underage", err);
+        fee.extra = undefined;
+        fee.unknown = true;
+        return tsd.client.searchRates(query, context);
+      }
+    };
     const [rates, classes] = await Promise.all([
-      tsd.client.searchRates(
-        {
-          locationId: q.location,
-          returnLocationId: q.returnLocation,
-          pickup: pickupOf(q),
-          dropoff: dropoffOf(q),
-          discountCode: q.discountCode,
-          companyNumber: q.companyNumber,
-        },
-        context,
-      ),
+      search(),
       // Class details (MPG) are a nice-to-have: results still render without them.
       tsd.classes(q.location).catch(() => []),
     ]);
     const counterCharges = chargesFor(location, q, lang, includeSample);
-    // A 21–24 driver where the location hasn't confirmed its young-driver fee: the counter will
-    // add one, so the estimate can't claim to be complete.
-    const youngFeeUnknown =
-      q.age === "21-24" && !locationContent(location.id, { includeSample })?.youngDriverFeePerDay;
     const byCode = new Map(classes.map((c) => [c.code, c]));
     const offers: OfferView[] = rates.offers.map((o) => {
       const cls = byCode.get(o.classCode);
@@ -159,7 +205,9 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
         freeMiles: o.freeMiles,
         debitAllowed: debitAllowed(o.classCode),
         photo: classPhoto(o.classCode),
-        estimate: o.pricing ? withYoungFee(buildEstimate({ pricing: o.pricing, currency: o.currency, counterCharges }), youngFeeUnknown) : undefined,
+        estimate: o.pricing
+          ? incompleteIf(feeMissing(fee, o.classCode, o.pricing), buildEstimate({ pricing: o.pricing, currency: o.currency, counterCharges }))
+          : undefined,
       };
     });
     return {
