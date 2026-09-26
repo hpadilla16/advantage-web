@@ -19,17 +19,10 @@
   --display:var(--font-archivo),"Archivo",system-ui,sans-serif; --body:var(--font-inter),"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.2,.7,.2,1); --maxw:1200px;
   --photo-plate:var(--surface-3);
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
-  --teal:#1F5AE6; --teal-press:#174BC4; --teal-glow:rgba(31,90,230,.3);
-  --nav-bg:rgba(11,13,19,.92); --nav-line:rgba(255,255,255,.06); --nav-ink:rgba(255,255,255,.78); --nav-ink-strong:#fff; --nav-hover:rgba(255,255,255,.09);
-  --nav-btn-line:rgba(255,255,255,.18); --nav-seg:rgba(255,255,255,.09); --nav-seg-on-bg:#fff; --nav-seg-on:#0B0D13; --nav-menu-bg:#0B0D13;
-  --nav-shade:rgba(0,0,0,.82);
-  --teal-text:#8CB0FF; --teal-tint:#111D38; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
-  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#C9CFDA;
-}}
 :root[data-theme="dark"]{
+  color-scheme:dark;
   --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
   --teal:#1F5AE6; --teal-press:#174BC4; --teal-glow:rgba(31,90,230,.3);
   --nav-bg:rgba(11,13,19,.92); --nav-line:rgba(255,255,255,.06); --nav-ink:rgba(255,255,255,.78); --nav-ink-strong:#fff; --nav-hover:rgba(255,255,255,.09);
@@ -432,16 +425,15 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 .err-panel{max-width:640px}
 
 /* ---- Design review fixes (PR #2) ---- */
-/* Focus: teal on white is too faint; use the darker teal on light surfaces, bright teal on dark ones. */
+/* Focus: the accent on light surfaces, the light accent on dark ones. */
 :focus-visible{outline-color:var(--teal-text)}
 .hero-min :focus-visible,.foot :focus-visible,.affil :focus-visible,.ctray :focus-visible{outline-color:var(--accent-on-dark)}
 .hero-min .eyebrow{color:var(--accent-on-dark)}
+.hero-min .loc-meta svg{color:var(--accent-on-dark)}
 .hero-min .btn-primary,.affil .btn-primary,.ctray .btn-primary{background:var(--accent-btn-on-dark)}
 .hero-min .btn-primary:hover,.affil .btn-primary:hover,.ctray .btn-primary:hover{background:var(--accent-btn-on-dark-press)}
 .fld:focus-within{border-color:var(--teal-text)}
 /* Dark mode: the selected chip must stand out from the surface. */
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chip[aria-pressed="true"]{background:#fff;color:#0B0D13;border-color:#fff}
-  :root:not([data-theme="light"]) .vcard.open{border-color:var(--teal-text)}}
 :root[data-theme="dark"] .chip[aria-pressed="true"]{background:#fff;color:#0B0D13;border-color:#fff}
 :root[data-theme="dark"] .vcard.open{border-color:var(--teal-text)}
 .stack .panel{margin-bottom:0}
@@ -518,14 +510,14 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 .hp-glow-r{--gx:.911;--gy:.552}
 :root[data-theme="dark"] .hp-glow{opacity:.28}
 /* "Headlights on": the car starts dark, then the headlights flare and settle */
-.hero-photos.ignite .hp-night{animation:hp-ignite 1.8s ease both}
-.hero-photos.ignite .hp-glow{animation:hp-flare 1.8s ease both}
+:root[data-theme="dark"] .hero-photos.ignite .hp-night{animation:hp-ignite 1.8s ease both}
+:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:hp-flare 1.8s ease both}
 @keyframes hp-ignite{0%{filter:brightness(.12)}40%{filter:brightness(.3)}52%{filter:brightness(1.25)}100%{filter:brightness(1)}}
 @keyframes hp-flare{0%,40%{opacity:0;transform:translate(-50%,-50%) scale(.6)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:.28;transform:translate(-50%,-50%) scale(1)}}
 
 /* The theme switch crossfades the page; the photos swap inside it at once */
-::view-transition-new(root){animation:vt-in .6s ease both}
-::view-transition-old(root){animation:none}
+html.theme-vt::view-transition-new(root){animation:vt-in .6s ease both}
+html.theme-vt::view-transition-old(root){animation:none}
 @keyframes vt-in{from{opacity:0}to{opacity:1}}
 html.theme-vt .hero-photos img,html.theme-vt .hp-scrim{transition:none}
 
@@ -536,9 +528,9 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .nav{transition:background .35s ease,border-color .35s ease}
 
 @media (prefers-reduced-motion:reduce){
-  ::view-transition-new(root){animation:none}
+  html.theme-vt::view-transition-new(root){animation:none}
   .hero-photos img,.hp-scrim{transition:none}
-  .hero-photos.ignite .hp-night,.hero-photos.ignite .hp-glow{animation:none}
+  :root[data-theme="dark"] .hero-photos.ignite .hp-night,:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:none}
 }
 
 /* Phones: the car gets its own strip under the bar; the headline starts below it */

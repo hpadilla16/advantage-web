@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n";
 import { Icon } from "./icons";
 
@@ -28,7 +28,7 @@ export function openHelp() {
  * black car "turns its headlights on" (.ignite in site.css) while the page crossfades.
  * Reduced motion: an instant switch.
  */
-function toggleTheme() {
+async function toggleTheme() {
   const root = document.documentElement;
   const next = root.dataset.theme === "dark" ? "light" : "dark";
   try {
@@ -43,12 +43,17 @@ function toggleTheme() {
   const apply = () => {
     root.dataset.theme = next;
     const photos = document.querySelector(".hero-photos");
+    photos?.classList.remove("ignite");
     if (photos && next === "dark") {
-      photos.classList.remove("ignite");
       void (photos as HTMLElement).offsetWidth; // restart the animation
       photos.classList.add("ignite");
     }
   };
+  // Slow network: don't flare the headlights over a photo that hasn't arrived (wait up to 400 ms).
+  const night = document.querySelector<HTMLImageElement>(".hero-photos .hp-night");
+  if (night && next === "dark") {
+    await Promise.race([night.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+  }
   if (!document.startViewTransition) {
     apply();
     return;
@@ -57,21 +62,29 @@ function toggleTheme() {
   document.startViewTransition(apply).finished.finally(() => root.classList.remove("theme-vt"));
 }
 
+/** The current theme, read from <html data-theme> (set before paint and by toggleTheme). */
+function subscribeTheme(onChange: () => void) {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+const isDark = () => document.documentElement.dataset.theme === "dark";
+
 export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderText; logo: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  // Over the home banner the bar floats on the photo; past it, it turns solid again. (The
+  // The bar floats on the home banner's photo only while the page is at the top; once it
+  // scrolls, the bar is solid so the search form never passes under a see-through bar. (The
   // floating style only exists on a page with the banner, so other pages ignore `solid`.)
   const [solid, setSolid] = useState(false);
   useEffect(() => {
-    const hero = document.querySelector(".hero.has-photo");
-    if (!hero) return;
-    const update = () => setSolid(hero.getBoundingClientRect().bottom < 90);
+    const update = () => setSolid(window.scrollY > 24);
     update();
     addEventListener("scroll", update, { passive: true });
     return () => removeEventListener("scroll", update);
   }, [pathname]);
+  const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
 
   // Same page in the other language, keeping the search.
   const swapTo = (to: Locale) => {
@@ -114,8 +127,8 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
         </nav>
         <div className="nav-right">
           {langSwitch}
-          <button type="button" className="icon-btn" aria-label={text.theme} onClick={toggleTheme}>
-            <Icon.moon />
+          <button type="button" className="icon-btn" aria-label={text.theme} aria-pressed={dark} onClick={toggleTheme}>
+            {dark ? <Icon.sun /> : <Icon.moon />}
           </button>
           <Link className="btn btn-primary btn-sm book" href={`/${lang}#search`}>
             {text.book}

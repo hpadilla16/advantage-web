@@ -11,8 +11,9 @@ import Image from "next/image";
 export function HeroPhotos() {
   return (
     <div className="hero-photos" aria-hidden="true">
-      <Image className="hp-day" src="/hero/day.jpg" alt="" fill priority sizes="100vw" />
-      <Image className="hp-night" src="/hero/night.jpg" alt="" fill sizes="100vw" />
+      {/* Phones show a 300px strip, about 540px of photo wide */}
+      <Image className="hp-day" src="/hero/day.jpg" alt="" fill preload fetchPriority="high" sizes="(max-width: 760px) 540px, 100vw" />
+      <Image className="hp-night" src="/hero/night.jpg" alt="" fill fetchPriority="low" sizes="(max-width: 760px) 540px, 100vw" />
       <span className="hp-glow hp-glow-l" />
       <span className="hp-glow hp-glow-r" />
       <span className="hp-scrim" />
