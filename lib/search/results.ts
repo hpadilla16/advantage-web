@@ -7,6 +7,7 @@ import { isUsLocation, regionOf, type Region } from "@/lib/geo";
 import { translator, type Locale } from "@/lib/i18n";
 import { modelName } from "@/lib/text";
 import { buildEstimate, type CounterCharge, type Estimate } from "@/lib/pricing/estimate";
+import { appliesToClass, CODE_REJECTIONS, pickUnderageExtra } from "@/lib/pricing/underage";
 import { getTsd } from "@/lib/tsd";
 import type { RequestContext } from "@/lib/tsd/envelope";
 import { TsdError, type TsdErrorKind } from "@/lib/tsd/errors";
@@ -102,9 +103,6 @@ function chargesFor(location: Location, q: SearchQuery, lang: Locale, includeSam
   return charges;
 }
 
-/** Rejections that can be about the extra code itself; dates, hours or auth would fail again. */
-const CODE_REJECTIONS = new Set<TsdErrorKind>(["invalid_code", "class_unavailable", "unknown"]);
-
 const incompleteIf = (missing: boolean, e: Estimate): Estimate => (missing ? { ...e, complete: false } : e);
 
 interface UnderageFee {
@@ -127,14 +125,7 @@ async function underageFee(q: SearchQuery, location: Location, includeSample: bo
     logTsdFailure("results.extras", err);
     return { unknown: true };
   }
-  // Never an under-21-only fee (e.g. "Underage 18-20") for a 21–24 driver.
-  const underage = services.filter(
-    (s) => s.category === "underage" && !/\b(18|19|20)\s*(-|TO|A)\s*(19|20)\b|\bUNDER\s*21\b/i.test(s.description),
-  );
-  // Several (e.g. 18–20 and 21–24): prefer the one for this band, then one for every class.
-  const extra =
-    underage.find((s) => /21|24/.test(s.description)) ?? underage.find((s) => s.classes.length === 0) ?? underage[0];
-  return { extra, unknown: false };
+  return { extra: pickUnderageExtra(services), unknown: false };
 }
 
 /** TSD should have billed the extra for this class but didn't: its total is missing the fee. */
@@ -142,8 +133,7 @@ function feeMissing(fee: UnderageFee, classCode: string, pricing: TsdPricing | u
   if (fee.unknown) return true;
   const x = fee.extra;
   if (!x || !pricing) return false;
-  const applies = x.classes.length === 0 || x.classes.includes(classCode);
-  return applies && !pricing.extras.some((e) => e.code.toUpperCase() === x.code.toUpperCase());
+  return appliesToClass(x, classCode) && !pricing.extras.some((e) => e.code.toUpperCase() === x.code.toUpperCase());
 }
 
 export async function searchResults(q: SearchQuery, lang: Locale, context?: RequestContext): Promise<ResultsOutcome> {
