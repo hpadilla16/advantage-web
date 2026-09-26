@@ -51,7 +51,9 @@ interface StoredReservation {
   openedIntoAgreement?: boolean;
 }
 
-export const MOCK_PREFIXES: Record<string, string> = Object.fromEntries(MOCK_LOCATIONS.map((l) => [l.prefix, l.id]));
+const MAX_STORED = 500;
+
+export const MOCK_PREFIXES:Record<string, string> = Object.fromEntries(MOCK_LOCATIONS.map((l) => [l.prefix, l.id]));
 
 function envelope(messageId: string, description: string, payload: XmlNode = {}, messageExtra: XmlNode = {}): string {
   return (
@@ -363,6 +365,19 @@ export function createMockTsd(opts: { record?: boolean } = {}): MockTsd {
         const days = rentalDays(s(p.PickupDateTime), s(p.ReturnDateTime));
         if (!days) return reject("INVALID DATES OR TIMES RECEIVED");
         if (!withinHours(loc, s(p.PickupDateTime))) return reject("CLOSED ON PICKUP DATE OR TIME");
+        // Same driver, same trip: TSD refuses a second new booking.
+        const same = (r: StoredReservation) =>
+          r.status !== "CANCELLED" &&
+          r.locationId === loc.id &&
+          r.pickup === s(p.PickupDateTime) &&
+          r.last.toUpperCase() === s(p.RenterLast).toUpperCase() &&
+          r.email.toUpperCase() === s(p.EmailAddress).toUpperCase();
+        if (!existing && [...reservations.values()].some(same)) return reject("DUPLICATE BOOKING FOUND");
+        // A deployed mock takes test bookings from anyone: keep only the most recent ones.
+        if (!existing && reservations.size >= MAX_STORED) {
+          const oldest = [...reservations.keys()].find((k) => !seeds.some((x) => x.confirmation === k));
+          if (oldest) reservations.delete(oldest);
+        }
         const confirmation =
           existing || `${loc.prefix}${String((seq[loc.id] = (seq[loc.id] ?? 100) + 1)).padStart(7, "0")}`;
         const prev = reservations.get(confirmation);

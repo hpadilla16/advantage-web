@@ -7,4 +7,9 @@ export const RESULTS_MESSAGES = [
   "home.from", "loc.deposit", "photo", "err.no_rates",
 ];
 
+export const BOOK_MESSAGES = [
+  "book.", "rev.", "ext.", "conf.", "step.", "sum.", "est.", "fee.", "req.", "ins.", "rate.", "err.", "pol.", "misc.",
+  "card.orSimilar", "card.ourChoice", "photo", "sample.notice",
+];
+
 export const WIDGET_MESSAGES = ["w.", "grp.", "loc.meta", "loc.closed", "loc.24h", "loc.hoursUnknown", "res.finding", "misc."];

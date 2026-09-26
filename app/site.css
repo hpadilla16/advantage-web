@@ -282,6 +282,8 @@ button{font-family:inherit}
 .ff input,.ff select{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:500 16px var(--body);padding:0 12px}
 .ff input:focus,.ff select:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px var(--teal-glow)}
 .ff .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
+.ff input[aria-invalid="true"]{border-color:var(--bad)}
+.field-err{font-size:12.5px;color:var(--bad);font-weight:600;margin-top:4px}
 .pay-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wallets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .wallets span{border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:700;font-size:13.5px;background:var(--surface)}

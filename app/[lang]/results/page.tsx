@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { ResultsView } from "@/components/ResultsView";
 import { SearchWidget } from "@/components/SearchWidget";
+import { bookingEnabled } from "@/lib/booking/enabled";
 import { formatDate, formatTime, hasMessage, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { RESULTS_MESSAGES, WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
 import { contextFromHeaders } from "@/lib/request";
@@ -152,6 +153,7 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
           pickupType={outcome.pickupType}
           rules={outcome.rules}
           locationCode={outcome.location.id}
+          bookHref={bookingEnabled() ? `/${lang}/book?${key}` : undefined}
         />
         <section id="edit" style={{ paddingBlock: "32px 60px" }}>
           <h2 style={{ fontSize: 20, marginBottom: 12 }}>{t("res.edit")}</h2>
