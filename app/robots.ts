@@ -1,15 +1,16 @@
 import type { MetadataRoute } from "next";
 
 /**
- * Pre-launch the whole site stays out of every crawler (next.config.ts also sends
- * X-Robots-Tag: noindex). At launch, flip this together with that header.
+ * Pre-launch the whole site stays out of every crawler. Launch takes three switches together:
+ * this flag, the X-Robots-Tag noindex header in next.config.ts, and `robots: { index: false }`
+ * in app/[lang]/layout.tsx.
  */
 export const PRE_LAUNCH = true;
 
 /**
  * AI crawlers that collect content to train models: kept out of the whole site (Hector,
  * 2026-09-25: "block training, allow AI search"). robots.txt is a request; a Vercel Firewall
- * rule denying these user agents enforces it.
+ * custom rule denying these user agents should enforce it (set in the dashboard).
  */
 export const AI_TRAINING = [
   "GPTBot", "ClaudeBot", "anthropic-ai" /* deprecated token, harmless */, "Google-Extended", "Google-CloudVertexBot",
