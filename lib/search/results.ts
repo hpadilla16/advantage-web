@@ -80,7 +80,7 @@ function driverRules(location: Location, q: SearchQuery, includeSample: boolean,
   if (tooYoung) notes.push("min-age");
   // Neither the sheet nor TSD prices an underage fee here (as on advantage.com, which then says
   // nothing): tell the driver one may still be charged at the counter.
-  if (youngFeeUnpriced) notes.push("young-fee");
+  if (youngFeeUnpriced && !tooYoung) notes.push("young-fee");
   return {
     deposit: local ? (content?.localRenter?.deposit ?? content?.deposit.credit) : content?.deposit.credit,
     creditCardOnly: (local ? (content?.localRenter?.creditOnly ?? true) : international) || noDebit,
@@ -127,7 +127,8 @@ async function underageFee(q: SearchQuery, location: Location, includeSample: bo
     logTsdFailure("results.extras", err);
     return { unknown: true };
   }
-  const underage = services.filter((s) => s.category === "underage");
+  // Never an under-21-only fee (e.g. "Underage 18-20") for a 21–24 driver.
+  const underage = services.filter((s) => s.category === "underage" && !/\b(18|19|20)\s*-\s*(19|20)\b/.test(s.description));
   // Several (e.g. 18–20 and 21–24): prefer the one for this band, then one for every class.
   const extra =
     underage.find((s) => /21|24/.test(s.description)) ?? underage.find((s) => s.classes.length === 0) ?? underage[0];
