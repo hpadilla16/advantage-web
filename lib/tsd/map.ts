@@ -232,11 +232,17 @@ function extraCategory(chargeType: string | undefined): ExtraCategory {
   return "other";
 }
 
+/** Live TSD often types the underage fee as a plain extra (code UAGE, "Underage", "Under Age Driver"). */
+const UNDERAGE = /\bUNDER\s*-?\s*AGE|\bYOUNG(ER)?\s+DRIVER|^U-?AGE$/i;
+
 export function mapOptionalService(n: Node): OptionalService {
   const calc = (str(n.ExtraCalcType) ?? "").toUpperCase();
+  const code = str(n.ExtraCode) ?? "";
+  const description = str(n.ExtraDesc) ?? "";
+  const typed = extraCategory(str(n.ExtraChargeType));
   return {
-    code: str(n.ExtraCode) ?? "",
-    description: str(n.ExtraDesc) ?? "",
+    code,
+    description,
     amount: cents(n.ExtraAmount) ?? 0,
     calc:
       calc === "DAILY"
@@ -248,7 +254,7 @@ export function mapOptionalService(n: Node): OptionalService {
             : calc === "RATE TIER"
               ? "rate-tier"
               : "other",
-    category: extraCategory(str(n.ExtraChargeType)),
+    category: typed === "other" && (UNDERAGE.test(description) || UNDERAGE.test(code)) ? "underage" : typed,
     classes: (str(n.Classes) ?? "")
       .split(",")
       .map((s) => s.trim())

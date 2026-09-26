@@ -42,7 +42,7 @@ export interface DriverRules {
   /** Free miles per day for Florida locals; undefined = unlimited / not stated. */
   milesPerDay?: number;
   /** Specific rules for this driver, shown at the top of results and on review. */
-  notes: ("florida-local" | "international" | "no-debit" | "min-age")[];
+  notes: ("florida-local" | "international" | "no-debit" | "min-age" | "young-fee")[];
   /** Youngest age in the driver's band, to flag cars with a higher minimum age. */
   driverMinAge: number;
   /** The location's own minimum age, when the driver's band is below it. */
@@ -67,7 +67,7 @@ export type ResultsOutcome =
 
 const AGE_FLOOR: Record<SearchQuery["age"], number> = { "21-24": 21, "25-29": 25, "30": 30 };
 
-function driverRules(location: Location, q: SearchQuery, includeSample: boolean): DriverRules {
+function driverRules(location: Location, q: SearchQuery, includeSample: boolean, youngFeeUnpriced = false): DriverRules {
   const content = locationContent(location.id, { includeSample });
   const local = regionOf(location.address) === "FL" && q.floridaLocal === "1";
   const international = isUsLocation(location.address) && q.residence !== "US";
@@ -78,6 +78,9 @@ function driverRules(location: Location, q: SearchQuery, includeSample: boolean)
   if (international) notes.push("international");
   if (noDebit && !local && !international) notes.push("no-debit");
   if (tooYoung) notes.push("min-age");
+  // Neither the sheet nor TSD prices an underage fee here (as on advantage.com, which then says
+  // nothing): tell the driver one may still be charged at the counter.
+  if (youngFeeUnpriced) notes.push("young-fee");
   return {
     deposit: local ? (content?.localRenter?.deposit ?? content?.deposit.credit) : content?.deposit.credit,
     creditCardOnly: (local ? (content?.localRenter?.creditOnly ?? true) : international) || noDebit,
@@ -217,7 +220,12 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
       pickupType: location.airport === "in" ? "terminal" : "shuttle",
       currency: rates.offers[0]?.currency ?? location.currency,
       offers,
-      rules: driverRules(location, q, includeSample),
+      rules: driverRules(
+        location,
+        q,
+        includeSample,
+        q.age === "21-24" && !locationContent(location.id, { includeSample })?.youngDriverFeePerDay && !fee.extra && !fee.unknown,
+      ),
       chargesKnown: counterCharges !== undefined,
       sample: includeSample,
     };

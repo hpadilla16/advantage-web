@@ -436,6 +436,7 @@
   "loc.charges": "Counter charges",
   "loc.affiliate": "Advantage affiliate",
   "req.noDebit": "This location doesn’t accept debit cards: bring a credit card",
+  "req.youngFee": "Drivers under 25 may pay an underage fee at the counter",
   "req.minAge": "Renters here must be at least {n}",
   "card.inclPlusTax": "Fees included; tax on counter charges added at pickup",
   "loc.bring2Credit": "Credit card in the driver’s name (no debit cards)",

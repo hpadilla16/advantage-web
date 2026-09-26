@@ -32,11 +32,26 @@ describe("searchResults: money", () => {
     expect(young.complete).toBe(true);
   });
 
-  it("CUN, 21–24: no underage fee in the sheet or in TSD, so none is added", async () => {
-    const base = versa(await search({ location: "CUN" })).estimate!;
-    const e = versa(await search({ location: "CUN", age: "21-24" })).estimate!;
+  it("CUN, 21–24: an underage fee set up the live way (UAGE, plain extra) is recognised and priced", async () => {
+    const r = await search({ location: "CUN", age: "21-24" });
+    const e = versa(r).estimate!;
+    expect(e.lines.find((l) => l.code === "UAGE")).toMatchObject({ source: "tsd", amount: 1000 * 3 });
     expect(e.complete).toBe(true);
-    expect(e.total).toBe(base.total);
+    expect(r.rules.notes).not.toContain("young-fee");
+  });
+
+  it("21–24 where neither the sheet nor TSD has an underage fee: a disclosure, not a warning", async () => {
+    const { getTsd } = await import("@/lib/tsd");
+    const spy = vi.spyOn(getTsd(), "extras").mockResolvedValue([]);
+    try {
+      const r = await search({ location: "MIA", age: "21-24" });
+      expect(r.rules.notes).toContain("young-fee");
+      expect(versa(r).estimate!.complete).toBe(true);
+      // Only for young drivers.
+      expect((await search({ location: "MIA" })).rules.notes).not.toContain("young-fee");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("MIA: no charge sheet, so TSD's bill is the estimate, with no warning", async () => {

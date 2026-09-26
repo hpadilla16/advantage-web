@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { mapOptionalService } from "./map";
+
+const extra = (code: string, desc: string, type = "CUSTOM") =>
+  mapOptionalService({ ExtraCode: code, ExtraDesc: desc, ExtraAmount: "24.95", ExtraCalcType: "DAILY", ExtraChargeType: type });
+
+describe("mapOptionalService: underage fee", () => {
+  it("recognises the underage fee however the location set it up in TSD", () => {
+    // Live (2026-09-25): YYZ and LIR use code UAGE, "Underage"; advantage.com shows "Under Age Driver".
+    for (const [code, desc, type] of [
+      ["UAGE", "Underage", "CUSTOM"],
+      ["UAGE", "Under Age Driver", "OTHER"],
+      ["YD", "Young Driver Fee", "CUSTOM"],
+      ["UNDER", "UNDERAGE DRIVER 21-24", "UNDERAGE"],
+    ]) {
+      expect(extra(code, desc, type).category, `${code} ${desc}`).toBe("underage");
+    }
+  });
+
+  it("leaves other extras alone", () => {
+    for (const [code, desc] of [["ADD", "Additional Driver"], ["GPS", "GPS"], ["ERF", "Energy Recovery Fee"]]) {
+      expect(extra(code, desc).category).toBe("other");
+    }
+  });
+});

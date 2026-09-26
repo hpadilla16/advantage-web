@@ -456,6 +456,7 @@ export function BookFlow(p: BookProps) {
   const ruleNotes = p.rules.notes.map((r) => {
     if (r === "florida-local") return t("req.creditOnly");
     if (r === "no-debit") return t("req.noDebit");
+    if (r === "young-fee") return t("req.youngFee");
     if (r === "min-age") return t("req.minAge", { n: p.rules.locationMinAge ?? 21 });
     return t("req.intl");
   });

@@ -185,6 +185,8 @@ export const MOCK_EXTRAS: Record<MockLocation["region"], MockExtra[]> = {
   ],
   MX: [
     { code: "CDW", desc: "COLLISION DAMAGE WAIVER", amount: 2200, chargeType: "DAMAGE WAIVER", auto: false },
+    // Set up the way live TSD has it (YYZ, LIR): code UAGE, a plain CUSTOM extra.
+    { code: "UAGE", desc: "Underage", amount: 1000, chargeType: "CUSTOM", auto: false },
     { code: "ADF", desc: "ADDITIONAL DRIVER", amount: 800, chargeType: "ADDL DRIVER", auto: false },
   ],
 };
