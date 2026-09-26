@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { TsdError } from "@/lib/tsd/errors";
 import { TsdClient } from "@/lib/tsd/client";
 import { createDirectory } from "@/lib/tsd/directory";
 import { MOCK_CHAIN_CODE, MOCK_MASTER } from "@/lib/tsd/mock/data";
@@ -85,6 +86,19 @@ describe("cancelReservation", () => {
 
   it("reports a rental already in progress", async () => {
     expect(await cancelReservation(deps(), { confirmation: "WMC0000002", lastName: "Rivera" })).toEqual({ status: "in-progress" });
+  });
+});
+
+describe("lookupReservation: nothing reveals which numbers exist", () => {
+  it("answers an unrecognised TSD rejection like a missing booking, and logs it", async () => {
+    const d = deps();
+    d.client.getReservation = async () => {
+      throw new TsdError("REQREZ", "SOME WORDING WE HAVE NOT SEEN");
+    };
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await lookupReservation(d, { confirmation: "WMC0000009", lastName: "Rivera" })).toEqual({ status: "not-found" });
+    expect(err).toHaveBeenCalledOnce();
+    err.mockRestore();
   });
 });
 

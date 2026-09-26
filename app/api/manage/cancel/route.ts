@@ -1,11 +1,15 @@
 import type { NextRequest } from "next/server";
 import { guardPost, json, withNoStore } from "@/lib/api/guard";
+import { allow } from "@/lib/api/rate-limit";
 import { badRequest, failure } from "@/lib/api/respond";
 import { cancelReservation } from "@/lib/booking/manage";
 import { manageRequestSchema, type CancelResponse } from "@/lib/booking/manage-schema";
 import { getTsd } from "@/lib/tsd";
 
 export const dynamic = "force-dynamic";
+
+/** Lookups and cancels on one confirmation number, shared by both routes. */
+const PER_BOOKING = { max: 8, windowMs: 60 * 60 * 1000 };
 
 const LIMIT = { key: "cancel", max: 5, windowMs: 10 * 60 * 1000 };
 
@@ -18,6 +22,9 @@ export async function POST(req: NextRequest) {
   if (!g.ok) return g.res;
   const parsed = manageRequestSchema.safeParse(g.body);
   if (!parsed.success) return withNoStore(badRequest(parsed.error));
+  // Per booking too, so guesses spread over many IPs are still capped (per instance; the Vercel
+  // Firewall rate-limit rule is the shared ceiling before go-live).
+  if (!allow(`conf:${parsed.data.confirmation}`, PER_BOOKING.max, PER_BOOKING.windowMs)) return json({ error: "limit" }, 429);
   try {
     const { confirmation, lastName, location } = parsed.data;
     const r = await cancelReservation(getTsd(), { confirmation, lastName, locationId: location }, g.ctx);

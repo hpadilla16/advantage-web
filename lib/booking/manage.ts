@@ -49,12 +49,21 @@ export async function lookupReservation(
   try {
     found = await deps.client.getReservation(confirmation, locationId, context);
   } catch (err) {
-    // Only a genuine "no such reservation" is the customer's answer. Account or unknown
-    // errors are ours: rethrow so they surface as "unavailable", not "not found".
+    // "No such reservation" is the customer's answer. An unrecognised rejection answers the same
+    // (its live wording isn't confirmed; a different reply would reveal which numbers exist) but
+    // is logged as ours. Account and network problems still surface as "unavailable".
     if (err instanceof TsdError && err.kind === "not_found") return { status: "not-found" };
+    if (err instanceof TsdError && err.kind === "unknown") {
+      console.error(JSON.stringify({ at: "manage", tsd: err.messageId, kind: "unknown", reason: "[lookup rejection, answered not-found]" }));
+      return { status: "not-found" };
+    }
     throw err;
   }
-  if (!lastNameMatches(input.lastName, found.renterLast)) return { status: "not-found" };
+  if (!lastNameMatches(input.lastName, found.renterLast)) {
+    // A counter for spotting guessing campaigns: no number, no name.
+    console.warn(JSON.stringify({ at: "manage", outcome: "name_mismatch" }));
+    return { status: "not-found" };
+  }
   return { status: "found", reservation: found.reservation, locationId };
 }
 

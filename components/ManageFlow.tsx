@@ -40,6 +40,11 @@ export function ManageFlow(p: ManageProps) {
   const inFlight = useRef(false);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const messageBox = useRef<HTMLDivElement>(null);
+  const keepBtn = useRef<HTMLButtonElement>(null);
+  const cancelBtn = useRef<HTMLButtonElement>(null);
+  const outcomeText = useRef<HTMLParagraphElement>(null);
+  const [missing, setMissing] = useState<{ ref: boolean; last: boolean }>({ ref: false, last: false });
+  const focusLater = (el: { current: HTMLElement | null }) => requestAnimationFrame(() => el.current?.focus());
 
   async function post<T>(path: string, body: unknown): Promise<{ status: number; data: T | null }> {
     try {
@@ -61,7 +66,12 @@ export function ManageFlow(p: ManageProps) {
     setMessage(null);
     const c = confirmation.trim().toUpperCase();
     const l = lastName.trim();
-    if (!/^[A-Z0-9-]{4,20}$/.test(c) || !l) return show("man.notFound");
+    const bad = { ref: !/^[A-Z0-9-]{4,20}$/.test(c), last: !l };
+    setMissing(bad);
+    if (bad.ref || bad.last) {
+      document.getElementById(bad.ref ? "mf-ref" : "mf-last")?.focus();
+      return show("man.enterBoth");
+    }
     if (needLocation && !location) return show("man.needLocation");
     inFlight.current = true;
     setBusy(true);
@@ -97,8 +107,10 @@ export function ManageFlow(p: ManageProps) {
     inFlight.current = false;
     setBusy(false);
     setConfirming(false);
-    if (status !== 200 || !data) return show(errorKey(status));
+    // A failed cancel may still have gone through: looking it up again shows the real status.
+    if (status !== 200 || !data) return show(status === 429 || status === 403 ? errorKey(status) : "man.err.cancelFailed");
     setOutcome(data.status);
+    focusLater(outcomeText);
     if (data.status === "cancelled" || data.status === "already-cancelled") {
       setFound({ ...found, reservation: { ...found.reservation, status: "cancelled" } });
     }
@@ -134,11 +146,11 @@ export function ManageFlow(p: ManageProps) {
       <Icon.info style={{ width: 18, height: 18, flex: "none" }} />
       <span>
         {t(message)}
-        {message !== "man.needLocation" ? (
+        {message !== "man.needLocation" && message !== "man.enterBoth" ? (
           <>
             <br />
             <a className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} href={PHONE}>
-              <Icon.phone style={{ width: 16, height: 16 }} /> {t("misc.call")}
+              <Icon.phone style={{ width: 16, height: 16 }} /> {t("man.callUs")}
             </a>
           </>
         ) : null}
@@ -169,13 +181,21 @@ export function ManageFlow(p: ManageProps) {
                   autoCapitalize="characters"
                   spellCheck={false}
                   maxLength={20}
+                  aria-invalid={missing.ref || undefined}
                   value={confirmation}
                   onChange={(e) => setConfirmation(e.target.value)}
                 />
               </div>
               <div className="ff">
                 <label htmlFor="mf-last">{t("man.last")}</label>
-                <input id="mf-last" autoComplete="family-name" maxLength={40} value={lastName} onChange={(e) => setLastName(e.target.value)} />
+                <input
+                  id="mf-last"
+                  autoComplete="family-name"
+                  maxLength={40}
+                  aria-invalid={missing.last || undefined}
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                />
               </div>
               {needLocation ? (
                 <div className="ff full">
@@ -216,7 +236,8 @@ export function ManageFlow(p: ManageProps) {
     );
   }
 
-  const canCancel = r.status === "active" && !r.thirdParty && outcome !== "cancelled";
+  // Any answer from a cancel attempt ends the offer: a refusal says why, a success is final.
+  const canCancel = r.status === "active" && !r.thirdParty && !outcome;
   return (
     <div className="two">
       <div>
@@ -265,7 +286,7 @@ export function ManageFlow(p: ManageProps) {
           </dl>
 
           {outcome && outcomeKey[outcome] ? (
-            <p role="status" style={{ marginTop: 14, fontWeight: 600, color: outcome === "cancelled" ? "var(--ok)" : undefined }}>
+            <p ref={outcomeText} tabIndex={-1} role="status" style={{ marginTop: 14, fontWeight: 600, color: outcome === "cancelled" ? "var(--ok)" : undefined }}>
               {t(outcomeKey[outcome]!)}
             </p>
           ) : null}
@@ -280,14 +301,33 @@ export function ManageFlow(p: ManageProps) {
                   <button className="btn btn-dark btn-sm" type="button" onClick={cancel} disabled={busy} aria-busy={busy || undefined}>
                     {busy ? t("man.cancelling") : t("man.confirmCancel")}
                   </button>
-                  <button className="btn btn-ghost btn-sm" type="button" onClick={() => setConfirming(false)} disabled={busy}>
+                  <button
+                    ref={keepBtn}
+                    className="btn btn-ghost btn-sm"
+                    type="button"
+                    onClick={() => {
+                      setConfirming(false);
+                      focusLater(cancelBtn);
+                    }}
+                    disabled={busy}
+                  >
                     {t("man.keep")}
                   </button>
                 </div>
               </div>
             ) : (
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-                <button className="btn btn-ghost btn-sm" type="button" style={{ color: "var(--bad)" }} onClick={() => setConfirming(true)}>
+                <button
+                  ref={cancelBtn}
+                  className="btn btn-ghost btn-sm"
+                  type="button"
+                  style={{ color: "var(--bad)" }}
+                  onClick={() => {
+                    setConfirming(true);
+                    // The safe choice gets focus.
+                    focusLater(keepBtn);
+                  }}
+                >
                   {t("man.cancel")}
                 </button>
               </div>
@@ -327,11 +367,15 @@ export function ManageFlow(p: ManageProps) {
             <a href={`mailto:${r.operator.email}`}>{r.operator.email}</a>
           </p>
         ) : null}
-        <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
-        <h3>{t("man.ota")}</h3>
-        <p className="muted" style={{ fontSize: 14 }}>
-          {t("man.otaD")}
-        </p>
+        {r.thirdParty ? null : (
+          <>
+            <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
+            <h3>{t("man.ota")}</h3>
+            <p className="muted" style={{ fontSize: 14 }}>
+              {t("man.otaD")}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

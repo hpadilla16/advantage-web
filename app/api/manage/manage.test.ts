@@ -45,6 +45,15 @@ describe("POST /api/manage/lookup (mock TSD)", () => {
     }
   });
 
+  it("caps attempts per confirmation number across IPs", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const codes: number[] = [];
+    for (let i = 0; i < 9; i++) codes.push((await call(lookup, { confirmation: "WMC0000003", lastName: `Guess${i}` })).status);
+    warn.mockRestore();
+    expect(codes.slice(0, 8).every((c) => c === 200)).toBe(true);
+    expect(codes[8]).toBe(429);
+  });
+
   it("asks for the location when the confirmation prefix is unknown", async () => {
     expect(await (await call(lookup, { confirmation: "ZZZ0000001", lastName: "Rivera" })).json()).toEqual({ status: "need-location" });
   });
