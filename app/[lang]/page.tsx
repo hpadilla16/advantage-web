@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { HeroPhotos } from "@/components/HeroPhotos";
 import { Icon } from "@/components/icons";
 import { LocationCard } from "@/components/LocationCard";
 import { SearchWidget } from "@/components/SearchWidget";
@@ -16,7 +17,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <section className="hero" id="search">
+      <section className="hero has-photo" id="search">
+        <HeroPhotos />
         <div className="wrap">
           <div className="eyebrow">{t("hero.eyebrow")}</div>
           <h1>

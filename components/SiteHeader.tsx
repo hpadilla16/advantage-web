@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n";
 import { Icon } from "./icons";
 
@@ -23,22 +23,68 @@ export function openHelp() {
   window.dispatchEvent(new Event("adv:help"));
 }
 
-function toggleTheme() {
+/**
+ * Light is the default; the choice is remembered. Going dark on the home page, the banner's
+ * black car "turns its headlights on" (.ignite in site.css) while the page crossfades.
+ * Reduced motion: an instant switch.
+ */
+async function toggleTheme() {
   const root = document.documentElement;
-  const current = root.dataset.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  const next = current === "dark" ? "light" : "dark";
-  root.dataset.theme = next;
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
   try {
     localStorage.setItem("adv-theme", next);
   } catch {
     /* private mode: the choice just isn't remembered */
   }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    root.dataset.theme = next;
+    return;
+  }
+  const apply = () => {
+    root.dataset.theme = next;
+    const photos = document.querySelector(".hero-photos");
+    photos?.classList.remove("ignite");
+    if (photos && next === "dark") {
+      void (photos as HTMLElement).offsetWidth; // restart the animation
+      photos.classList.add("ignite");
+    }
+  };
+  // Slow network: don't flare the headlights over a photo that hasn't arrived (wait up to 400 ms).
+  const night = document.querySelector<HTMLImageElement>(".hero-photos .hp-night");
+  if (night && next === "dark") {
+    await Promise.race([night.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+  }
+  if (!document.startViewTransition) {
+    apply();
+    return;
+  }
+  root.classList.add("theme-vt");
+  document.startViewTransition(apply).finished.finally(() => root.classList.remove("theme-vt"));
 }
+
+/** The current theme, read from <html data-theme> (set before paint and by toggleTheme). */
+function subscribeTheme(onChange: () => void) {
+  const mo = new MutationObserver(onChange);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => mo.disconnect();
+}
+const isDark = () => document.documentElement.dataset.theme === "dark";
 
 export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderText; logo: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // The bar floats on the home banner's photo only while the page is at the top; once it
+  // scrolls, the bar is solid so the search form never passes under a see-through bar. (The
+  // floating style only exists on a page with the banner, so other pages ignore `solid`.)
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const update = () => setSolid(window.scrollY > 24);
+    update();
+    addEventListener("scroll", update, { passive: true });
+    return () => removeEventListener("scroll", update);
+  }, [pathname]);
+  const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
 
   // Same page in the other language, keeping the search.
   const swapTo = (to: Locale) => {
@@ -63,7 +109,7 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
   );
 
   return (
-    <header className="nav">
+    <header className={solid ? "nav solid" : "nav"}>
       <div className="wrap bar">
         <Link className="logo" href={`/${lang}`} aria-label={text.home}>
           {/* eslint-disable-next-line @next/next/no-img-element -- small static logo, no optimization needed */}
@@ -81,8 +127,8 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
         </nav>
         <div className="nav-right">
           {langSwitch}
-          <button type="button" className="icon-btn" aria-label={text.theme} onClick={toggleTheme}>
-            <Icon.moon />
+          <button type="button" className="icon-btn" aria-label={text.theme} aria-pressed={dark} onClick={toggleTheme}>
+            {dark ? <Icon.sun /> : <Icon.moon />}
           </button>
           <Link className="btn btn-primary btn-sm book" href={`/${lang}#search`}>
             {text.book}
