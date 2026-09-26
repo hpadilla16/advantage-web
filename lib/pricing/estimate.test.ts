@@ -126,8 +126,8 @@ describe("buildEstimate", () => {
     expect(e.lines.filter((l) => l.source === "choice").map((l) => l.amount)).toEqual([2499 * 9, 3000]);
   });
 
-  it("says when the location's counter charges are unknown, not just empty", () => {
-    expect(buildEstimate({ pricing: MIA, currency: "USD", counterCharges: undefined }).locationCharges).toBe("unknown");
+  it("says when TSD's bill alone is the estimate (no charge sheet), not just an empty sheet", () => {
+    expect(buildEstimate({ pricing: MIA, currency: "USD", counterCharges: undefined }).locationCharges).toBe("tsd");
     expect(buildEstimate({ pricing: MIA, currency: "USD", counterCharges: [] }).locationCharges).toBe("known");
   });
 

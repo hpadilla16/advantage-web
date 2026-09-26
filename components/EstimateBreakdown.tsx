@@ -46,7 +46,6 @@ export function EstimateBreakdown({
           <span className="tnum">{money(l.amount)}</span>
         </div>
       ))}
-      {estimate.locationCharges === "unknown" ? <p className="est-note warn">{t("est.unknownCharges")}</p> : null}
       {!estimate.complete ? <p className="est-note warn">{t("est.incomplete")}</p> : null}
       {estimate.locationFeesExcludeTax ? <p className="est-note">{t("est.excludeTax")}</p> : null}
       <div className="bl tot">
@@ -74,11 +73,11 @@ export function EstimateBreakdown({
 
 /**
  * The honest headline under a price:
- * - "complete": charges confirmed, everything priced, taxes included → "Taxes & airport fees included"
- * - "plus-tax": all charges included, but tax on the location's counter charges is added at pickup
- * - "partial": the location's charges aren't confirmed or something couldn't be priced
+ * - "complete": everything priced, taxes included (TSD's bill, plus the location's sheet if any)
+ * - "plus-tax": all charges included, but tax on the location's sheet charges is added at pickup
+ * - "partial": something couldn't be priced for these dates
  */
 export function estimateHeadline(e: Estimate): "complete" | "plus-tax" | "partial" {
-  if (e.locationCharges !== "known" || !e.complete) return "partial";
+  if (!e.complete) return "partial";
   return e.locationFeesExcludeTax ? "plus-tax" : "complete";
 }

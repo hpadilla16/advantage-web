@@ -36,9 +36,9 @@ describe("GET /api/rates (mock TSD)", () => {
     expect(versa).not.toHaveProperty("prepaid");
   });
 
-  it("flags locations whose counter charges we don't have yet", async () => {
+  it("uses TSD's bill as the estimate where the location has no charge sheet", async () => {
     const body = await (await get(`location=MIA&${trip}`)).json();
-    expect(body.offers[0].estimate.locationCharges).toBe("unknown");
+    expect(body.offers[0].estimate.locationCharges).toBe("tsd");
   });
 
   it("rejects bad input with field names only", async () => {

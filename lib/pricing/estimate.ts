@@ -59,10 +59,11 @@ export interface Estimate {
   /** True when the location's counter charges are added before tax (tax on them isn't known). */
   locationFeesExcludeTax: boolean;
   /**
-   * "unknown" when we have no confirmed charge sheet for the location: the total then
-   * covers TSD's bill only, and the page must say counter charges may be added.
+   * Where the total's charges come from. "known": TSD's bill plus the location's own charge
+   * sheet. "tsd": TSD's bill alone, which is what Advantage has set up in its reservation
+   * system (and what advantage.com shows), so it stands as the estimate.
    */
-  locationCharges: "known" | "unknown";
+  locationCharges: "known" | "tsd";
   /** False when something couldn't be priced (e.g. TSD sent no rental day count). */
   complete: boolean;
   /** False when TSD's own lines didn't add up to its TotalCharges (an "Other charges" line covers the gap). */
@@ -148,7 +149,7 @@ export function buildEstimate(input: {
     total: lines.reduce((s, l) => s + l.amount, 0),
     conditional,
     locationFeesExcludeTax: locationFees > 0,
-    locationCharges: input.counterCharges ? "known" : "unknown",
+    locationCharges: input.counterCharges ? "known" : "tsd",
     complete,
     reconciled,
     payAt: "pickup",
