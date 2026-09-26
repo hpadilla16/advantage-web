@@ -105,6 +105,29 @@ describe("createBooking (mock TSD)", () => {
     expect(sent[0].payload.CompanyNumber).toBeUndefined();
   });
 
+  it("carries the location's TSD underage fee for a 21–24 driver, as the quote did", async () => {
+    const mock = createMockTsd({ record: true });
+    const tsd = createTsd({}, { transport: mock });
+    const mia = { ...valid.search, location: "MIA" };
+    const rateId = (await tsd.client.searchRates({ locationId: "MIA", pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } }))
+      .offers.find((o) => o.classCode === "ECAR")!.rateId;
+    const young = parse({ search: { ...mia, age: "21-24" }, rateId, classCode: "ECAR" }).data!;
+    expect((await createBooking(tsd, young)).ok).toBe(true);
+    const older = parse({ search: mia, rateId, classCode: "ECAR", renter: { ...valid.renter, email: "b@example.com" } }).data!;
+    expect((await createBooking(tsd, older)).ok).toBe(true);
+    const [a, b] = mock.requests.filter((r) => r.messageId === "ADDREZ");
+    expect(a.payload.ExtraCode).toEqual(["UNDER"]);
+    expect(b.payload.ExtraCode).toBeUndefined();
+  });
+
+  it("where the location's sheet prices the young-driver fee, the booking carries no TSD extra", async () => {
+    const mock = createMockTsd({ record: true });
+    const tsd = createTsd({}, { transport: mock });
+    const req = parse({ search: { ...valid.search, age: "21-24" }, rateId: await rateFor(tsd, "CCAR") }).data!;
+    expect((await createBooking(tsd, req)).ok).toBe(true);
+    expect(mock.requests.find((r) => r.messageId === "ADDREZ")!.payload.ExtraCode).toBeUndefined();
+  });
+
   it("reports a second identical booking as a duplicate", async () => {
     const tsd = createTsd({}, { transport: createMockTsd() });
     const req = parse({ rateId: await rateFor(tsd, "CCAR") }).data!;

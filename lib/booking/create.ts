@@ -1,8 +1,11 @@
 import "server-only";
+import { locationContent } from "@/lib/content/locations";
+import { pickUnderageExtra } from "@/lib/pricing/underage";
 import { dropoffOf, pickupOf } from "@/lib/search/query";
 import type { Tsd } from "@/lib/tsd";
 import type { RequestContext } from "@/lib/tsd/envelope";
 import { TsdError, TsdTransportError } from "@/lib/tsd/errors";
+import { logTsdFailure } from "@/lib/tsd/log";
 import { bookingRequestSchema, type BookingRequest } from "./schema";
 
 /** "AA 1234", "AA1234" or "1234": airline code (optional) and flight number. */
@@ -27,6 +30,25 @@ export type BookingOutcome =
   | { ok: false; error: "unconfirmed" };
 
 /**
+ * The same underage fee the quote carried (lib/search/results.ts), so TSD's reservation total
+ * matches what the customer saw. None when the location's sheet prices it (the counter adds it)
+ * or TSD has none. If the extras can't be read, the booking goes ahead without it.
+ */
+async function underageCodes(tsd: Tsd, req: BookingRequest): Promise<string[] | undefined> {
+  const q = req.search;
+  if (q.age !== "21-24" || locationContent(q.location, { includeSample: tsd.mode === "mock" })?.youngDriverFeePerDay) {
+    return undefined;
+  }
+  try {
+    const extra = pickUnderageExtra(await tsd.extras(q.location), req.classCode);
+    return extra ? [extra.code] : undefined;
+  } catch (err) {
+    logTsdFailure("booking.extras", err);
+    return undefined;
+  }
+}
+
+/**
  * Creates a pay-at-pickup reservation in the pickup location's own TSD account, exactly as
  * advantage.com does today; TSD then delivers it to the affiliate. Nothing is stored here.
  * Other TSD rejections are thrown for the API layer to map.
@@ -39,6 +61,7 @@ export async function createBooking(tsd: Tsd, req: BookingRequest, context?: Req
     if (id && !(await tsd.directory.allows(id))) throw new TsdError("DIRECTORY", `LOCATION NOT OFFERED: ${id}`);
   }
   await tsd.directory.forLocation(q.location);
+  const extraCodes = await underageCodes(tsd, req);
   try {
     const confirmation = await tsd.client.createReservation(
       {
@@ -57,6 +80,7 @@ export async function createBooking(tsd: Tsd, req: BookingRequest, context?: Req
         termsAccepted: true,
         textUpdates: req.textUpdates,
         emailOffers: req.emailOffers,
+        extraCodes,
       },
       context,
     );
