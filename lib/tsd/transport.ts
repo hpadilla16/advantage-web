@@ -51,7 +51,13 @@ export function httpTransport({
       }
       const tooLarge = () => new TsdProtocolError(`TSD ${meta.messageId} response exceeds ${maxBytes} bytes`);
       if (Number(res.headers.get("content-length")) > maxBytes) throw tooLarge();
-      const text = await res.text();
+      let text: string;
+      try {
+        text = await res.text();
+      } catch (err) {
+        // The timeout also covers reading the body: a slow or dropped reply lands here.
+        throw new TsdTransportError(`TSD ${meta.messageId} response could not be read`, { cause: err });
+      }
       if (text.length > maxBytes) throw tooLarge();
       return text;
     },

@@ -62,9 +62,24 @@ export async function createBooking(tsd: Tsd, req: BookingRequest, context?: Req
     );
     return { ok: true, confirmation };
   } catch (err) {
-    if (err instanceof TsdError && err.kind === "duplicate") return { ok: false, error: "duplicate" };
-    if (err instanceof TsdTransportError) return { ok: false, error: "unconfirmed" };
-    throw err;
+    // Only an RSPERR reply proves TSD didn't create it. Anything else (timeout, dropped body,
+    // malformed reply, an unexpected error) leaves the outcome unknown, so the customer must
+    // not be invited to book again.
+    if (err instanceof TsdError) {
+      if (err.kind === "duplicate") return { ok: false, error: "duplicate" };
+      throw err;
+    }
+    console.error(
+      JSON.stringify({
+        at: "booking",
+        outcome: "unconfirmed",
+        location: q.location,
+        pickup: `${q.pickupDate} ${q.pickupTime}`,
+        classCode: req.classCode,
+        error: err instanceof TsdTransportError ? "tsd_transport" : "internal",
+      }),
+    );
+    return { ok: false, error: "unconfirmed" };
   }
 }
 

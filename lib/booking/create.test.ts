@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createTsd } from "@/lib/tsd";
 import { TsdTransportError } from "@/lib/tsd/errors";
 import { createMockTsd } from "@/lib/tsd/mock/server";
@@ -128,6 +128,25 @@ describe("createBooking (mock TSD)", () => {
     const req = parse({ rateId: await rateFor(tsd, "CCAR") }).data!;
     expect(await createBooking(tsd, req)).toEqual({ ok: false, error: "unconfirmed" });
     expect(addrez).toBe(1);
+  });
+
+  it("treats any non-TSD failure during ADDREZ as unconfirmed, not as 'try again'", async () => {
+    const mock = createMockTsd();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const fail of [new Error("socket hang up"), new DOMException("aborted", "AbortError")]) {
+      const transport: TsdTransport = {
+        send: (xml, meta) => (meta.messageId === "ADDREZ" ? Promise.reject(fail) : mock.send(xml, meta)),
+      };
+      const tsd = createTsd({}, { transport });
+      const req = parse({ rateId: await rateFor(tsd, "CCAR") }).data!;
+      expect(await createBooking(tsd, req)).toEqual({ ok: false, error: "unconfirmed" });
+    }
+    // One line per unknown outcome for operations to follow up, with no renter details.
+    expect(log).toHaveBeenCalledTimes(2);
+    const line = String(log.mock.calls[0][0]);
+    expect(JSON.parse(line)).toMatchObject({ at: "booking", outcome: "unconfirmed", location: "MCO" });
+    expect(line).not.toMatch(/Rivera|Núñez|example\.com|555/);
+    log.mockRestore();
   });
 
   it("a failure before ADDREZ is sent is not reported as unconfirmed", async () => {

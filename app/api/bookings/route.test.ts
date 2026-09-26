@@ -47,6 +47,14 @@ describe("POST /api/bookings (mock TSD)", () => {
     expect((await post(booking())).status).toBe(404);
   });
 
+  it("is off on the live site unless explicitly switched on", async () => {
+    vi.stubEnv("TSD_MODE", "live");
+    vi.stubEnv("BOOKING_ENABLED", "");
+    const res = await post(booking());
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "not_found" });
+  });
+
   it("refuses bots, and fails closed when the check can't run", async () => {
     verdict.value = "bot";
     expect((await post(booking())).status).toBe(403);

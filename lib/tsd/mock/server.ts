@@ -53,7 +53,7 @@ interface StoredReservation {
 
 const MAX_STORED = 500;
 
-export const MOCK_PREFIXES:Record<string, string> = Object.fromEntries(MOCK_LOCATIONS.map((l) => [l.prefix, l.id]));
+export const MOCK_PREFIXES: Record<string, string> = Object.fromEntries(MOCK_LOCATIONS.map((l) => [l.prefix, l.id]));
 
 function envelope(messageId: string, description: string, payload: XmlNode = {}, messageExtra: XmlNode = {}): string {
   return (

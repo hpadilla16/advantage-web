@@ -29,6 +29,17 @@ describe("httpTransport", () => {
     });
     await expect(hang.send("x", { messageId: "REQRAT" })).rejects.toThrow(/timed out/);
   });
+
+  it("turns a body that fails mid-read into TsdTransportError", async () => {
+    const body = new ReadableStream({
+      start(c) {
+        c.enqueue(new TextEncoder().encode("<TRNXML>"));
+        c.error(Object.assign(new Error("socket hang up"), { name: "TypeError" }));
+      },
+    });
+    const dropped = httpTransport({ endpoint: "https://x", timeoutMs: 1000, fetchImpl: async () => new Response(body, { status: 200 }) });
+    await expect(dropped.send("x", { messageId: "ADDREZ" })).rejects.toMatchObject({ name: "TsdTransportError" });
+  });
 });
 
 describe("retries", () => {
