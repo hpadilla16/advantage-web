@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyReject } from "./errors";
+import { classifyReject, TsdError } from "./errors";
 
 describe("classifyReject", () => {
   it.each([
@@ -40,5 +40,14 @@ describe("classifyReject", () => {
     ["SOMETHING NEW FROM TSD", "unknown"],
   ])("%s → %s", (reason, kind) => {
     expect(classifyReject(reason)).toBe(kind);
+  });
+});
+
+describe("TsdError: 'No Match Found'", () => {
+  it("means no such reservation only on a lookup or cancel", () => {
+    expect(new TsdError("REQREZ", "REQREZ- No Match Found").kind).toBe("not_found");
+    expect(new TsdError("REQCAN", "REQCAN- No Match Found").kind).toBe("not_found");
+    expect(new TsdError("REQRAT", "REQRAT - No Match Found").kind).toBe("unknown");
+    expect(new TsdError("ADDREZ", "ADDREZ - No Match Found").kind).toBe("unknown");
   });
 });

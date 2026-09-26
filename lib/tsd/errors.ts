@@ -80,7 +80,10 @@ export class TsdError extends Error {
   ) {
     super(`TSD ${messageId} rejected: ${description}`);
     this.name = "TsdError";
-    this.kind = classifyReject(description);
+    const kind = classifyReject(description);
+    // "No Match Found" means "no such reservation" only from a lookup or cancel; elsewhere (a rate
+    // or booking call) it's unexplained, so it stays ours.
+    this.kind = kind === "not_found" && /^NO MATCH FOUND/.test(rejectText(description)) && !["REQREZ", "REQCAN"].includes(messageId) ? "unknown" : kind;
   }
 }
 
