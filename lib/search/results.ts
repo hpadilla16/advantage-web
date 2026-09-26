@@ -7,7 +7,7 @@ import { isUsLocation, regionOf, type Region } from "@/lib/geo";
 import { translator, type Locale } from "@/lib/i18n";
 import { modelName } from "@/lib/text";
 import { buildEstimate, type CounterCharge, type Estimate } from "@/lib/pricing/estimate";
-import { pickUnderageExtra } from "@/lib/pricing/underage";
+import { appliesToClass, CODE_REJECTIONS, pickUnderageExtra } from "@/lib/pricing/underage";
 import { getTsd } from "@/lib/tsd";
 import type { RequestContext } from "@/lib/tsd/envelope";
 import { TsdError, type TsdErrorKind } from "@/lib/tsd/errors";
@@ -103,9 +103,6 @@ function chargesFor(location: Location, q: SearchQuery, lang: Locale, includeSam
   return charges;
 }
 
-/** Rejections that can be about the extra code itself; dates, hours or auth would fail again. */
-const CODE_REJECTIONS = new Set<TsdErrorKind>(["invalid_code", "class_unavailable", "unknown"]);
-
 const incompleteIf = (missing: boolean, e: Estimate): Estimate => (missing ? { ...e, complete: false } : e);
 
 interface UnderageFee {
@@ -136,8 +133,7 @@ function feeMissing(fee: UnderageFee, classCode: string, pricing: TsdPricing | u
   if (fee.unknown) return true;
   const x = fee.extra;
   if (!x || !pricing) return false;
-  const applies = x.classes.length === 0 || x.classes.includes(classCode);
-  return applies && !pricing.extras.some((e) => e.code.toUpperCase() === x.code.toUpperCase());
+  return appliesToClass(x, classCode) && !pricing.extras.some((e) => e.code.toUpperCase() === x.code.toUpperCase());
 }
 
 export async function searchResults(q: SearchQuery, lang: Locale, context?: RequestContext): Promise<ResultsOutcome> {

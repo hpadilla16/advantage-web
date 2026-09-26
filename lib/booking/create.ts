@@ -1,6 +1,6 @@
 import "server-only";
 import { locationContent } from "@/lib/content/locations";
-import { pickUnderageExtra } from "@/lib/pricing/underage";
+import { appliesToClass, CODE_REJECTIONS, pickUnderageExtra } from "@/lib/pricing/underage";
 import { dropoffOf, pickupOf } from "@/lib/search/query";
 import type { Tsd } from "@/lib/tsd";
 import type { RequestContext } from "@/lib/tsd/envelope";
@@ -40,8 +40,9 @@ async function underageCodes(tsd: Tsd, req: BookingRequest): Promise<string[] | 
     return undefined;
   }
   try {
-    const extra = pickUnderageExtra(await tsd.extras(q.location), req.classCode);
-    return extra ? [extra.code] : undefined;
+    // The same pick as the quote, and only if it covers the booked class (as the quote priced it).
+    const extra = pickUnderageExtra(await tsd.extras(q.location));
+    return extra && appliesToClass(extra, req.classCode) ? [extra.code] : undefined;
   } catch (err) {
     logTsdFailure("booking.extras", err);
     return undefined;
@@ -62,8 +63,8 @@ export async function createBooking(tsd: Tsd, req: BookingRequest, context?: Req
   }
   await tsd.directory.forLocation(q.location);
   const extraCodes = await underageCodes(tsd, req);
-  try {
-    const confirmation = await tsd.client.createReservation(
+  const send = (codes: string[] | undefined) =>
+    tsd.client.createReservation(
       {
         locationId: q.location,
         returnLocationId: q.returnLocation,
@@ -80,10 +81,21 @@ export async function createBooking(tsd: Tsd, req: BookingRequest, context?: Req
         termsAccepted: true,
         textUpdates: req.textUpdates,
         emailOffers: req.emailOffers,
-        extraCodes,
+        extraCodes: codes,
       },
       context,
     );
+  try {
+    let confirmation: string;
+    try {
+      confirmation = await send(extraCodes);
+    } catch (err) {
+      // TSD refused the underage code: RSPERR proves nothing was created, so book once without
+      // it (the quote falls back the same way; the counter still charges the fee).
+      if (!extraCodes || !(err instanceof TsdError) || !CODE_REJECTIONS.has(err.kind)) throw err;
+      logTsdFailure("booking.underage", err);
+      confirmation = await send(undefined);
+    }
     return { ok: true, confirmation };
   } catch (err) {
     // Only an RSPERR reply proves TSD didn't create it. Anything else (timeout, dropped body,

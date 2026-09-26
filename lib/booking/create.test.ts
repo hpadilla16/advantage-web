@@ -120,6 +120,47 @@ describe("createBooking (mock TSD)", () => {
     expect(b.payload.ExtraCode).toBeUndefined();
   });
 
+  it("books without the underage extra when the extras can't be read, or the fee isn't for the class", async () => {
+    const mock = createMockTsd({ record: true });
+    const tsd = createTsd({}, { transport: mock });
+    const mia = { ...valid.search, location: "MIA", age: "21-24" as const };
+    const rateId = (await tsd.client.searchRates({ locationId: "MIA", pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } }))
+      .offers.find((o) => o.classCode === "ECAR")!.rateId;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const spy = vi.spyOn(tsd, "extras").mockRejectedValueOnce(new Error("down"));
+    expect((await createBooking(tsd, parse({ search: mia, rateId, classCode: "ECAR" }).data!)).ok).toBe(true);
+    spy.mockResolvedValueOnce([{ code: "UNDER", description: "UNDERAGE DRIVER 21-24", amount: 2500, calc: "daily", category: "underage", classes: ["SFAR"] }]);
+    const other = parse({ search: mia, rateId, classCode: "ECAR", renter: { ...valid.renter, email: "c@example.com" } }).data!;
+    expect((await createBooking(tsd, other)).ok).toBe(true);
+    for (const r of mock.requests.filter((x) => x.messageId === "ADDREZ")) expect(r.payload.ExtraCode).toBeUndefined();
+    spy.mockRestore();
+    log.mockRestore();
+  });
+
+  it("if TSD refuses the underage code, books once more without it", async () => {
+    const mock = createMockTsd({ record: true });
+    let refused = 0;
+    const transport: TsdTransport = {
+      send: (xml, meta) => {
+        if (meta.messageId === "ADDREZ" && xml.includes("<ExtraCode>") && refused++ === 0) {
+          return Promise.resolve('<TRNXML><Message><MessageID>RSPERR</MessageID><MessageDescription>EXTRA CODE NOT VALID</MessageDescription></Message><Payload/></TRNXML>');
+        }
+        return mock.send(xml, meta);
+      },
+    };
+    const tsd = createTsd({}, { transport });
+    const rateId = (await tsd.client.searchRates({ locationId: "MIA", pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } }))
+      .offers.find((o) => o.classCode === "ECAR")!.rateId;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const out = await createBooking(tsd, parse({ search: { ...valid.search, location: "MIA", age: "21-24" }, rateId, classCode: "ECAR" }).data!);
+    log.mockRestore();
+    expect(out.ok).toBe(true);
+    expect(refused).toBe(1);
+    const sent = mock.requests.filter((r) => r.messageId === "ADDREZ");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].payload.ExtraCode).toBeUndefined();
+  });
+
   it("where the location's sheet prices the young-driver fee, the booking carries no TSD extra", async () => {
     const mock = createMockTsd({ record: true });
     const tsd = createTsd({}, { transport: mock });
