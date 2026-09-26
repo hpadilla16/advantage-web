@@ -128,7 +128,9 @@ async function underageFee(q: SearchQuery, location: Location, includeSample: bo
     return { unknown: true };
   }
   // Never an under-21-only fee (e.g. "Underage 18-20") for a 21–24 driver.
-  const underage = services.filter((s) => s.category === "underage" && !/\b(18|19|20)\s*-\s*(19|20)\b/.test(s.description));
+  const underage = services.filter(
+    (s) => s.category === "underage" && !/\b(18|19|20)\s*(-|TO|A)\s*(19|20)\b|\bUNDER\s*21\b/i.test(s.description),
+  );
   // Several (e.g. 18–20 and 21–24): prefer the one for this band, then one for every class.
   const extra =
     underage.find((s) => /21|24/.test(s.description)) ?? underage.find((s) => s.classes.length === 0) ?? underage[0];

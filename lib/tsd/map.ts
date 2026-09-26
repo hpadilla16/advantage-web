@@ -236,7 +236,7 @@ function extraCategory(chargeType: string | undefined): ExtraCategory {
 // Kept strict: a false match would hide a real extra and charge it to young drivers
 // (no bare "YOUTH": "Youth seat" is a booster seat).
 const UNDERAGE =
-  /\bUNDER\s*-?\s*AGE|\bUNDER\s*25\b|\bYOUNG(ER)?\s+(DRIVER|RENTER)|\bYOUTHFUL\s+(DRIVER|RENTER)|\bCONDUCTOR(ES)?\s+(JOVEN|MENOR)|\bMENOR(ES)?\s+DE\s+(EDAD|25)\b|^U-?AGE$|^U25$/i;
+  /\bUNDER\s*-?\s*AGE|\bUNDER\s*25\b|\bYOUNG(ER)?\s+(DRIVER|RENTER)|\bYOUTHFUL\s+(DRIVER|RENTER)|\bCONDUCTOR(ES)?\s+(JOVEN|MENOR)|\bMENOR(ES)?\s+DE\s+25\b|^U-?AGE$|^U25$/i;
 
 export function mapOptionalService(n: Node): OptionalService {
   const calc = (str(n.ExtraCalcType) ?? "").toUpperCase();

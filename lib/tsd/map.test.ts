@@ -30,6 +30,7 @@ describe("mapOptionalService: underage fee", () => {
       ["U21", "UNDER 21"],
       ["YS", "Youth Seat"],
       ["EDAD", "Cargo por edad"],
+      ["SIL", "Silla para menor de edad"],
     ]) {
       expect(extra(code, desc).category).toBe("other");
     }
