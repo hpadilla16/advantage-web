@@ -1,12 +1,28 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as locations } from "../locations/route";
 import { GET as rates } from "./route";
+
+const verdict = vi.hoisted(() => ({ value: "human" as "human" | "bot" | "unavailable" }));
+vi.mock("@/lib/api/bot", () => ({ botCheck: async () => verdict.value }));
 
 const trip = "pickupDate=2026-10-17&pickupTime=10:00&dropoffDate=2026-10-20&dropoffTime=10:00";
 const get = (qs: string) => rates(new NextRequest(`http://localhost/api/rates?${qs}`));
 
 describe("GET /api/rates (mock TSD)", () => {
+  afterEach(() => {
+    verdict.value = "human";
+  });
+
+  it("refuses bots before searching TSD", async () => {
+    verdict.value = "bot";
+    const res = await get(`location=MCO&${trip}`);
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "bot" });
+    verdict.value = "unavailable";
+    expect((await get(`location=MCO&${trip}`)).status).toBe(503);
+  });
+
   it("returns offers with a pay-at-pickup estimate and nothing internal", async () => {
     const res = await get(`location=MCO&${trip}`);
     expect(res.status).toBe(200);
