@@ -15,6 +15,8 @@ describe("classifyReject", () => {
     ["CID IS NOT VALID", "invalid_code"],
     ["CREDIT CARD REQUIRED", "card_required"],
     ["DUPLICATE BOOKING FOUND ", "duplicate"],
+    // Live TSD, REQREZ for a number that doesn't exist (MCO, 2026-09-26).
+    ["REQREZ- No Match Found", "not_found"],
     ["THE RESERVATION IS ALREADY CANCELLED", "already_cancelled"],
     ["THE RESERVATION HAS BEEN OPENED INTO AN AGREEMENT AND CANNOT BE CANCELLED", "opened_into_agreement"],
     ["051 - DECLINED", "card_declined"],
