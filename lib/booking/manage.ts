@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { SafeReservation } from "@/lib/domain/types";
+import type { ReservationView } from "./manage-schema";
 import type { TsdClient } from "@/lib/tsd/client";
 import type { CredentialDirectory } from "@/lib/tsd/directory";
 import type { RequestContext } from "@/lib/tsd/envelope";
@@ -64,6 +65,8 @@ export type CancelResult =
   | { status: "in-progress" }
   /** A status we can't change online: the customer should contact the location. */
   | { status: "contact-location" }
+  /** Booked through Expedia, Priceline or another site: cancel there. */
+  | { status: "third-party" }
   | Exclude<LookupResult, { status: "found" }>;
 
 /** Cancels only after the same checks as a lookup. */
@@ -75,6 +78,7 @@ export async function cancelReservation(
   const found = await lookupReservation(deps, input, context);
   if (found.status !== "found") return found;
   if (found.reservation.status === "cancelled") return { status: "already-cancelled" };
+  if (found.reservation.bookedThroughThirdParty) return { status: "third-party" };
   if (found.reservation.status !== "active") return { status: "contact-location" };
   try {
     await deps.client.cancelReservation(found.reservation.confirmation, found.locationId, context);
@@ -84,4 +88,25 @@ export async function cancelReservation(
     throw err;
   }
   return { status: "cancelled" };
+}
+
+/** The reservation as the manage page shows it: allow-listed fields only. */
+export function toView(r: SafeReservation): ReservationView {
+  const flight = [r.flight?.airline, r.flight?.number].filter(Boolean).join(" ");
+  return {
+    confirmation: r.confirmation,
+    status: r.status,
+    pickup: r.pickup,
+    dropoff: r.dropoff,
+    locationId: r.locationId,
+    returnLocationId: r.returnLocationId,
+    operator: { name: r.operator.name, phone: r.operator.phone, email: r.operator.email, city: r.operator.city },
+    car: r.model ?? r.className,
+    classCode: r.classCode,
+    driver: [r.renter.firstName, r.renter.lastInitial ? `${r.renter.lastInitial}.` : undefined].filter(Boolean).join(" ") || undefined,
+    flight: flight || undefined,
+    total: r.pricing?.totalCharges,
+    currency: r.currency,
+    thirdParty: r.bookedThroughThirdParty,
+  };
 }

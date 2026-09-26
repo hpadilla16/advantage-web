@@ -87,3 +87,16 @@ describe("cancelReservation", () => {
     expect(await cancelReservation(deps(), { confirmation: "WMC0000002", lastName: "Rivera" })).toEqual({ status: "in-progress" });
   });
 });
+
+describe("cancelReservation: bookings from other sites", () => {
+  it("won't cancel a booking made through Expedia or another site", async () => {
+    const d = deps();
+    const real = d.client.getReservation.bind(d.client);
+    d.client.getReservation = async (...args) => {
+      const r = await real(...args);
+      return { ...r, reservation: { ...r.reservation, bookedThroughThirdParty: true } };
+    };
+    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "third-party" });
+    expect(d.mock.requests.some((r) => r.messageId === "REQCAN")).toBe(false);
+  });
+});

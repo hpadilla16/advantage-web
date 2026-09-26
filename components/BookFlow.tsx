@@ -320,7 +320,10 @@ export function BookFlow(p: BookProps) {
                   <li>{t("book.confNext3")}</li>
                 </ul>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
-                  <a className="btn btn-primary" href="tel:18007775500">
+                  <a className="btn btn-primary" href={`/${p.lang}/manage`}>
+                    {t("conf.manage")}
+                  </a>
+                  <a className="btn btn-ghost" href="tel:18007775500">
                     <Icon.phone style={{ width: 18, height: 18 }} /> {t("misc.call")}
                   </a>
                   <a className="btn btn-ghost" href={`/${p.lang}/locations/${p.location.id}`}>

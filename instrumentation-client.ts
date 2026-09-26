@@ -7,5 +7,7 @@ initBotId({
   protect: [
     { path: "/api/bookings", method: "POST" },
     { path: "/api/rates", method: "GET" },
+    { path: "/api/manage/lookup", method: "POST" },
+    { path: "/api/manage/cancel", method: "POST" },
   ],
 });

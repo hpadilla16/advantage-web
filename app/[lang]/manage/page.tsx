@@ -1,21 +1,52 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { isLocale, translator } from "@/lib/i18n";
+import { ManageFlow } from "@/components/ManageFlow";
+import { bookingEnabled } from "@/lib/booking/enabled";
+import { isLocale, messagesFor, translator } from "@/lib/i18n";
+import { MANAGE_MESSAGES } from "@/lib/i18n/prefixes";
+import { activeLocations } from "@/lib/search/locations";
+import { getTsd } from "@/lib/tsd";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/manage">): Promise<Metadata> {
   const { lang } = await params;
   return { title: translator(isLocale(lang) ? lang : "en")("title.manage") };
 }
 
+// Reads the switch and the location list per request.
+export const dynamic = "force-dynamic";
+
 /**
- * Placeholder until the manage-booking release (lookup, change, cancel), which ships with
- * rate limiting and bot protection. Until then, changes go through the phone line.
+ * Look up a reservation by confirmation number + last name and cancel it, straight in TSD
+ * (lib/booking/manage.ts). Off like online booking until Advantage signs off: then the page
+ * sends customers to the phone line, as before.
  */
 export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
+  if (bookingEnabled()) {
+    const locations = await activeLocations().catch(() => []);
+    return (
+      <>
+        <section className="hero-min">
+          <div className="wrap">
+            <div className="eyebrow">{t("man.ey")}</div>
+            <h1>{t("man.title")}</h1>
+            <p>{t("man.sub")}</p>
+          </div>
+        </section>
+        <div className="wrap" style={{ paddingBlock: "24px 60px" }}>
+          <ManageFlow
+            lang={lang}
+            messages={messagesFor(lang, MANAGE_MESSAGES)}
+            locations={locations.map((l) => ({ id: l.id, name: l.name }))}
+            sample={getTsd().mode === "mock"}
+          />
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <section className="hero-min">

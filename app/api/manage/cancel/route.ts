@@ -1,0 +1,33 @@
+import type { NextRequest } from "next/server";
+import { guardPost, json, withNoStore } from "@/lib/api/guard";
+import { badRequest, failure } from "@/lib/api/respond";
+import { cancelReservation } from "@/lib/booking/manage";
+import { manageRequestSchema, type CancelResponse } from "@/lib/booking/manage-schema";
+import { getTsd } from "@/lib/tsd";
+
+export const dynamic = "force-dynamic";
+
+const LIMIT = { key: "cancel", max: 5, windowMs: 10 * 60 * 1000 };
+
+/**
+ * Cancels in TSD after the same confirmation + last-name check as a lookup (the page proves
+ * both again; nothing is remembered between calls). REQCAN is never retried automatically.
+ */
+export async function POST(req: NextRequest) {
+  const g = await guardPost(req, LIMIT);
+  if (!g.ok) return g.res;
+  const parsed = manageRequestSchema.safeParse(g.body);
+  if (!parsed.success) return withNoStore(badRequest(parsed.error));
+  try {
+    const { confirmation, lastName, location } = parsed.data;
+    const r = await cancelReservation(getTsd(), { confirmation, lastName, locationId: location }, g.ctx);
+    if (r.status === "cancelled") {
+      // One line for operations: which booking, no renter details.
+      console.info(JSON.stringify({ at: "manage", outcome: "cancelled", confirmation }));
+    }
+    const body: CancelResponse = { status: r.status };
+    return json(body);
+  } catch (err) {
+    return withNoStore(failure(err));
+  }
+}
