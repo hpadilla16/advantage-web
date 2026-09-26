@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapOptionalService } from "./map";
+import { mapOptionalService, mapReservation } from "./map";
 
 const extra = (code: string, desc: string, type = "CUSTOM") =>
   mapOptionalService({ ExtraCode: code, ExtraDesc: desc, ExtraAmount: "24.95", ExtraCalcType: "DAILY", ExtraChargeType: type });
@@ -34,5 +34,21 @@ describe("mapOptionalService: underage fee", () => {
     ]) {
       expect(extra(code, desc).category).toBe("other");
     }
+  });
+});
+
+describe("mapReservation: booking channel", () => {
+  const channel = (IATA?: string, TourOperator?: string) =>
+    mapReservation("WAD017D619", { ReservationStatus: "ACTIVE", IATA, TourOperator }).reservation.bookedThroughThirdParty;
+
+  it("treats TSD's own web connection (this site, advantage.com) as direct", () => {
+    // Live REQREZ for a booking made through WebLink (MCO, 2026-09-26).
+    expect(channel("WebLink", "NO")).toBe(false);
+    expect(channel(undefined, "NO")).toBe(false);
+  });
+
+  it("treats an agency number or a tour operator as another site", () => {
+    expect(channel("12345678", "NO")).toBe(true);
+    expect(channel("WebLink", "YES")).toBe(true);
   });
 });

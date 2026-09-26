@@ -47,8 +47,8 @@ const RULES: [RegExp, TsdErrorKind][] = [
   [/^THE RESERVATION IS ALREADY CANCELLED/, "already_cancelled"],
   [/OPENED INTO AN AGREEMENT/, "opened_into_agreement"],
   [/^(0\w\w|\d{3}) - |DECLINE|EXPIRED CARD|INVALID CARD|TOKEN ERROR|CC EXPIRES/, "card_declined"],
-  // Not in the spec's list; wording to confirm against live TSD.
-  [/(RESERVATION|CONFIRMATION).*NOT FOUND|NO RESERVATION|INVALID CONFIRMATION/, "not_found"],
+  // Live TSD (2026-09-26, REQREZ at MCO): "REQREZ- No Match Found". The others are from the spec's era.
+  [/^NO MATCH FOUND|(RESERVATION|CONFIRMATION).*NOT FOUND|NO RESERVATION|INVALID CONFIRMATION/, "not_found"],
   // "Cannot Validate Sender Profile" is live TSD's answer to an unknown Sender ID (2026-09-25).
   [/CUSTOMER NUMBER|PASSCODE|NOT AUTHORI[SZ]ED|INVALID SENDER|SENDER PROFILE|ACCESS DENIED/, "auth"],
 ];
@@ -80,7 +80,10 @@ export class TsdError extends Error {
   ) {
     super(`TSD ${messageId} rejected: ${description}`);
     this.name = "TsdError";
-    this.kind = classifyReject(description);
+    const kind = classifyReject(description);
+    // "No Match Found" means "no such reservation" only from a lookup or cancel; elsewhere (a rate
+    // or booking call) it's unexplained, so it stays ours.
+    this.kind = kind === "not_found" && /^NO MATCH FOUND/.test(rejectText(description)) && !["REQREZ", "REQCAN"].includes(messageId) ? "unknown" : kind;
   }
 }
 

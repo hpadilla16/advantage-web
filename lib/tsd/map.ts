@@ -288,7 +288,10 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
   const pickup = str(p.PickupDateTime);
   const dropoff = str(p.ReturnDateTime);
   const last = str(p.RenterLast);
-  const channel = [str(p.IATA), str(p.TourOperator)].filter((v) => v && v.toUpperCase() !== "NO");
+  // Live TSD marks bookings made through its web connection (this site, advantage.com) with IATA
+  // "WebLink" (2026-09-26): that's our own channel, not another site. An agency's IATA number or a
+  // tour-operator flag is.
+  const channel = [str(p.IATA), str(p.TourOperator)].filter((v) => v && !["NO", "WEBLINK"].includes(v.toUpperCase()));
   const reservation: SafeReservation = {
     confirmation,
     status: reservationStatus(str(p.ReservationStatus)),
