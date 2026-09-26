@@ -18,6 +18,10 @@ const MAX_BODY = 8 * 1024;
 
 const noStore = { "Cache-Control": "no-store" };
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: noStore });
+const withNoStore = (res: NextResponse) => {
+  res.headers.set("Cache-Control", "no-store");
+  return res;
+};
 
 /** Books a pay-at-pickup reservation straight in TSD. Nothing is stored on our side. */
 export async function POST(req: NextRequest) {
@@ -30,8 +34,9 @@ export async function POST(req: NextRequest) {
   const ctx = requestContext(req);
   if (!allow(`book:${ctx.remoteAddress ?? "unknown"}`, LIMIT, WINDOW_MS)) return json({ error: "limit" }, 429);
 
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) return json({ error: "invalid_request" }, 413);
   const text = await req.text();
-  if (text.length > MAX_BODY) return json({ error: "invalid_request" }, 413);
+  if (new TextEncoder().encode(text).length > MAX_BODY) return json({ error: "invalid_request" }, 413);
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -39,7 +44,7 @@ export async function POST(req: NextRequest) {
     return json({ error: "invalid_request", fields: [] }, 400);
   }
   const parsed = bookingRequestSchema.safeParse(body);
-  if (!parsed.success) return badRequest(parsed.error);
+  if (!parsed.success) return withNoStore(badRequest(parsed.error));
 
   try {
     const outcome = await createBooking(getTsd(), parsed.data, ctx);
@@ -47,6 +52,6 @@ export async function POST(req: NextRequest) {
     // Timeout: TSD may or may not have it. 504 tells the page not to offer "try again".
     return json({ error: outcome.error }, outcome.error === "duplicate" ? 409 : 504);
   } catch (err) {
-    return failure(err);
+    return withNoStore(failure(err));
   }
 }

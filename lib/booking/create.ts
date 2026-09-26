@@ -1,17 +1,9 @@
 import "server-only";
-import { z } from "zod";
-import { dropoffOf, pickupOf, searchQuerySchema } from "@/lib/search/query";
+import { dropoffOf, pickupOf } from "@/lib/search/query";
 import type { Tsd } from "@/lib/tsd";
 import type { RequestContext } from "@/lib/tsd/envelope";
 import { TsdError, TsdTransportError } from "@/lib/tsd/errors";
-
-const name = z
-  .string()
-  .trim()
-  .min(1)
-  .max(40)
-  // Letters from any script, spaces, apostrophes, hyphens and periods.
-  .regex(/^[\p{L}\p{M}][\p{L}\p{M} '’.-]*$/u);
+import { bookingRequestSchema, type BookingRequest } from "./schema";
 
 /** "AA 1234", "AA1234" or "1234": airline code (optional) and flight number. */
 function splitFlight(v: string | undefined): { airline?: string; number?: string } | undefined {
@@ -22,33 +14,7 @@ function splitFlight(v: string | undefined): { airline?: string; number?: string
   return m ? { airline: m[1], number: m[2] } : { number: s };
 }
 
-/** What the booking page posts. The search travels with it so the booking matches the quote. */
-export const bookingRequestSchema = z.object({
-  search: searchQuerySchema,
-  rateId: z.string().trim().regex(/^-?\d{1,12}$/),
-  classCode: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,6}$/),
-  renter: z.object({
-    firstName: name,
-    lastName: name,
-    email: z.email().max(50),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^\+?[\d\s().-]{7,25}$/)
-      .refine((p) => p.replace(/\D/g, "").length >= 7),
-  }),
-  flight: z
-    .string()
-    .trim()
-    .max(20)
-    .regex(/^[A-Za-z0-9 ]*$/)
-    .optional(),
-  termsAccepted: z.literal(true),
-  textUpdates: z.boolean().default(false),
-  emailOffers: z.boolean().default(false),
-});
-
-export type BookingRequest = z.infer<typeof bookingRequestSchema>;
+export { bookingRequestSchema, type BookingRequest };
 
 export type BookingOutcome =
   | { ok: true; confirmation: string }

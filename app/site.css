@@ -284,6 +284,7 @@ button{font-family:inherit}
 .ff .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
 .ff input[aria-invalid="true"]{border-color:var(--bad)}
 .field-err{font-size:12.5px;color:var(--bad);font-weight:600;margin-top:4px}
+.check input[aria-invalid="true"]{outline:2px solid var(--bad);outline-offset:2px}
 .pay-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wallets{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .wallets span{border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-weight:700;font-size:13.5px;background:var(--surface)}
@@ -440,7 +441,8 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
   .vprice .actions{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:center;width:100%}
   /* Trip summary: one line, not sticky, on phones. */
   .sumbar{position:static}
-  .sumbar .trip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+  .sumbar .trip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;min-width:0;flex:1}
+  .sumbar .trip-car{display:none}
   /* Touch targets of at least 44px. */
   .btn-link,.cmp,.chip,.seg2 button,.seg button{min-height:44px;display:inline-flex;align-items:center}
   /* Keep Help clear of the compare tray. */
@@ -465,3 +467,14 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 .panel-h1{font-size:22px;font-weight:800;margin-bottom:6px}
 .tile-h{font-size:18px;margin:10px 0 6px}
 .sumbar .trip{margin:0}
+
+/* Printing a booking confirmation: page content only, dark text on white. */
+@media print{
+  .nav,.foot,.help-fab,.mbar,.sumbar,.steps,.btn,.banner.sample{display:none!important}
+  body{background:#fff}
+  .hero-min,.refbox div{background:none!important;color:#000!important;border-color:#999!important}
+  .hero-min p{color:#222!important}
+  .refbox small{color:#444!important}
+  .aside{position:static}
+  .panel{box-shadow:none;break-inside:avoid}
+}

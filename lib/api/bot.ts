@@ -5,12 +5,11 @@ export type BotVerdict = "human" | "bot" | "unavailable";
 
 /**
  * Vercel BotID for a protected route (the browser side is declared in instrumentation-client.ts).
- * Off Vercel (local `next dev`/`next start`, tests) there is nothing to ask, so it passes: those
- * builds run on mock TSD. On Vercel a failed check refuses the request rather than letting an
- * unverified booking through.
+ * Off Vercel there is nothing to ask: mock builds (local, tests) pass, but live TSD refuses, so a
+ * real booking is never made without the check. On Vercel a failed check also refuses.
  */
 export async function botCheck(env: Record<string, string | undefined> = process.env): Promise<BotVerdict> {
-  if (!env.VERCEL) return "human";
+  if (!env.VERCEL) return env.TSD_MODE === "live" ? "unavailable" : "human";
   try {
     const v = await checkBotId();
     return v.isBot ? "bot" : "human";

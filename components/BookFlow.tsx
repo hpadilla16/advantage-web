@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { classInfo } from "@/lib/fleet/acriss";
 import type { Region } from "@/lib/geo";
 import { createT, formatDate, formatMoney, formatTime, type Locale, type Messages } from "@/lib/i18n/format";
+import { fieldsFromPaths, flightSchema, renterSchema, type RenterField } from "@/lib/booking/schema";
 import type { SearchQuery } from "@/lib/search/query";
 import type { DriverRules, OfferView } from "@/lib/search/results";
 import { sentenceCase } from "@/lib/text";
@@ -37,23 +38,16 @@ export interface BookProps {
 }
 
 type Step = "extras" | "review" | "done";
-type Field = "firstName" | "lastName" | "email" | "phone" | "flight";
+type Field = RenterField;
 
-// Mirrors the server's checks (lib/booking/create.ts) so most mistakes never leave the page.
-const NAME = /^[\p{L}\p{M}][\p{L}\p{M} '’.-]*$/u;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE = /^\+?[\d\s().-]{7,25}$/;
-const FLIGHT = /^[A-Za-z0-9 ]{2,20}$/;
-
+/** The server's own schema (lib/booking/schema.ts), so the page can't accept what the API refuses. */
 function validate(v: Record<Field, string>, flightRequired: boolean): Field[] {
-  const bad: Field[] = [];
-  if (!NAME.test(v.firstName.trim()) || v.firstName.trim().length > 40) bad.push("firstName");
-  if (!NAME.test(v.lastName.trim()) || v.lastName.trim().length > 40) bad.push("lastName");
-  if (!EMAIL.test(v.email.trim()) || v.email.trim().length > 50) bad.push("email");
-  if (!PHONE.test(v.phone.trim()) || v.phone.replace(/\D/g, "").length < 7) bad.push("phone");
+  const r = renterSchema.safeParse({ firstName: v.firstName, lastName: v.lastName, email: v.email, phone: v.phone });
+  const bad = r.success ? [] : fieldsFromPaths(r.error.issues.map((x) => `renter.${x.path.join(".")}`));
   const f = v.flight.trim();
-  if ((flightRequired || f) && !FLIGHT.test(f)) bad.push("flight");
-  return bad;
+  if ((flightRequired && f.length < 2) || !flightSchema.safeParse(f).success) bad.push("flight");
+  const order: Field[] = ["firstName", "lastName", "email", "phone", "flight"];
+  return order.filter((x) => bad.includes(x));
 }
 
 /** What the API's error codes mean for the customer. */
@@ -89,6 +83,8 @@ export function BookFlow(p: BookProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const errorBox = useRef<HTMLDivElement>(null);
   const firstLoad = useRef(true);
+  // Set before the request goes out: a double tap can't send a second ADDREZ between renders.
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (firstLoad.current) {
@@ -115,7 +111,7 @@ export function BookFlow(p: BookProps) {
 
   async function submit(ev: FormEvent) {
     ev.preventDefault();
-    if (busy || locked) return;
+    if (inFlight.current || locked) return;
     setError(null);
     const bad = validate(values, p.flightRequired);
     setInvalid(bad);
@@ -128,9 +124,10 @@ export function BookFlow(p: BookProps) {
       document.getElementById("bk-accept")?.focus();
       return;
     }
+    inFlight.current = true;
     setBusy(true);
     let status = 0;
-    let body: { confirmation?: string; error?: string } = {};
+    let body: { confirmation?: string; error?: string; fields?: unknown } = {};
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
@@ -157,6 +154,7 @@ export function BookFlow(p: BookProps) {
       // The request may have reached TSD before the connection dropped.
       status = 504;
     }
+    inFlight.current = false;
     setBusy(false);
     if (status === 201 && body.confirmation) {
       setConfirmation(body.confirmation);
@@ -164,6 +162,15 @@ export function BookFlow(p: BookProps) {
       return;
     }
     if (status === 504) setLocked(true);
+    if (status === 400) {
+      // The server names the fields it refused: point at them instead of a general message.
+      const bad = fieldsFromPaths(Array.isArray(body.fields) ? body.fields.map(String) : []);
+      if (bad.length) {
+        setInvalid(bad);
+        document.getElementById(`bk-${bad[0]}`)?.focus();
+        return;
+      }
+    }
     setError(errorKey(status, body.error, has));
     requestAnimationFrame(() => errorBox.current?.focus());
   }
@@ -172,9 +179,11 @@ export function BookFlow(p: BookProps) {
     <ol className="steps">
       {(["search", "vehicle", "extras", "review"] as const).map((s, i) => {
         const idx = step === "extras" ? 2 : 3;
+        // No counter options at this location: that step was never shown, so it isn't "done".
+        const done = i < idx && !(s === "extras" && p.extras.length === 0);
         return (
-          <li key={s} aria-current={i === idx ? "step" : undefined} className={i < idx ? "done" : undefined}>
-            <span className="n">{i < idx ? "✓" : i + 1}</span>
+          <li key={s} aria-current={i === idx ? "step" : undefined} className={done ? "done" : undefined}>
+            <span className="n">{done ? "✓" : i + 1}</span>
             {t(`step.${s}`)}
           </li>
         );
@@ -250,8 +259,8 @@ export function BookFlow(p: BookProps) {
           <span>
             {when(q.pickupDate, q.pickupTime)} → {when(q.dropoffDate, q.dropoffTime)}
           </span>
-          <span className="sep"> · </span>
-          <span>{carName}</span>
+          <span className="sep trip-car"> · </span>
+          <span className="trip-car">{carName}</span>
         </p>
         <span className="spacer" />
         <a className="btn btn-ghost btn-sm" href={p.resultsHref}>
@@ -268,6 +277,17 @@ export function BookFlow(p: BookProps) {
     </div>
   ) : null;
 
+  /** Phones: the summary stacks under the form, so the total and next action stay pinned here. */
+  const mbar = (action: ReactNode) => (
+    <div className="mbar">
+      <div className="t">
+        {carName}
+        {e ? <b className="tnum">{money(e.total)}</b> : null}
+      </div>
+      {action}
+    </div>
+  );
+
   if (step === "done" && confirmation) {
     return (
       <>
@@ -279,6 +299,7 @@ export function BookFlow(p: BookProps) {
             <h1 ref={heading} tabIndex={-1}>
               {t("conf.title")}
             </h1>
+            <p>{t("book.bookedFor", { name: `${values.firstName.trim()} ${values.lastName.trim()}`, email: values.email.trim() })}</p>
             <p>{t("book.confSub")}</p>
             <div className="refbox">
               <div>
@@ -346,14 +367,9 @@ export function BookFlow(p: BookProps) {
           <div className="two">
             <div>
               <div className="panel">
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
-                  <h1 className="panel-h1" ref={heading} tabIndex={-1}>
-                    {t("ext.title")}
-                  </h1>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStep("review")}>
-                    {t("ext.skip")} →
-                  </button>
-                </div>
+                <h1 className="panel-h1" ref={heading} tabIndex={-1}>
+                  {t("ext.title")}
+                </h1>
                 <p className="consequence">{t("book.counterIntro")}</p>
                 <p className="muted" style={{ fontSize: 13.5, marginTop: 8 }}>
                   <Icon.shield style={{ width: 14, height: 14, verticalAlign: -2, color: "var(--teal-text)" }} /> {t(insuranceKey)}
@@ -390,6 +406,11 @@ export function BookFlow(p: BookProps) {
             {aside}
           </div>
         </div>
+        {mbar(
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setStep("review")}>
+            {t("ext.continue")}
+          </button>,
+        )}
       </>
     );
   }
@@ -446,11 +467,12 @@ export function BookFlow(p: BookProps) {
         {sampleBanner}
         {steps}
         <div className="two">
-          <form onSubmit={submit} noValidate>
+          <form id="bk-form" onSubmit={submit} noValidate>
+            <h1 className="sr" ref={heading} tabIndex={-1}>
+              {t("step.review")}
+            </h1>
             <div className="panel">
-              <h1 className="panel-h1" ref={heading} tabIndex={-1}>
-                {t("rev.driver")}
-              </h1>
+              <h2>{t("rev.driver")}</h2>
               <div className="form" style={{ marginTop: 12 }}>
                 {field("firstName", t("rev.first"), "text", "given-name")}
                 {field("lastName", t("rev.last"), "text", "family-name")}
@@ -563,6 +585,14 @@ export function BookFlow(p: BookProps) {
                         <a href={p.resultsHref}>{t("book.back")}</a>
                       </>
                     ) : null}
+                    {t(error).includes("1-800-777-5500") ? (
+                      <>
+                        <br />
+                        <a className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} href="tel:18007775500">
+                          <Icon.phone style={{ width: 16, height: 16 }} /> {t("misc.call")}
+                        </a>
+                      </>
+                    ) : null}
                   </span>
                 </div>
               ) : null}
@@ -584,6 +614,11 @@ export function BookFlow(p: BookProps) {
           {aside}
         </div>
       </div>
+      {mbar(
+        <button type="submit" form="bk-form" className="btn btn-primary btn-sm" disabled={busy || locked} aria-busy={busy || undefined}>
+          {busy ? t("book.booking") : t("rev.bookLater")}
+        </button>,
+      )}
     </>
   );
 }

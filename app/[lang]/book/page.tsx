@@ -17,7 +17,8 @@ import { getTsd } from "@/lib/tsd";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/book">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: translator(isLocale(lang) ? lang : "en")("title.book") };
+  // A transactional page: nothing here for search engines.
+  return { title: translator(isLocale(lang) ? lang : "en")("title.book"), robots: { index: false, follow: false } };
 }
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

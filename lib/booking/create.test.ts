@@ -5,6 +5,7 @@ import { createMockTsd } from "@/lib/tsd/mock/server";
 import type { TsdTransport } from "@/lib/tsd/transport";
 import { bookingRequestSchema, createBooking, splitFlight } from "./create";
 import { bookingEnabled } from "./enabled";
+import { fieldsFromPaths } from "./schema";
 
 const valid = {
   search: { location: "MCO", pickupDate: "2026-10-17", pickupTime: "10:00", dropoffDate: "2026-10-20", dropoffTime: "10:00" },
@@ -67,6 +68,15 @@ describe("booking request", () => {
     expect(parse({ classCode: "</ClassCode>" }).success).toBe(false);
     expect(parse({ flight: "AA<1234>" }).success).toBe(false);
     expect(parse({ search: { ...valid.search, pickupDate: "2026-02-30" } }).success).toBe(false);
+  });
+
+  it("maps the API's refused paths back to form fields", () => {
+    expect(fieldsFromPaths(["renter.email", "termsAccepted", "flight", "renter.lastName", "search.location"])).toEqual([
+      "email",
+      "flight",
+      "lastName",
+    ]);
+    expect(fieldsFromPaths([])).toEqual([]);
   });
 
   it("splits a flight into airline and number", () => {

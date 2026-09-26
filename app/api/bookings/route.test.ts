@@ -60,6 +60,7 @@ describe("POST /api/bookings (mock TSD)", () => {
     const body = await res.json();
     expect(body.error).toBe("invalid_request");
     expect(body.fields).toEqual(expect.arrayContaining(["termsAccepted", "renter.firstName"]));
+    expect(res.headers.get("cache-control")).toBe("no-store");
     expect((await post("{not json", "203.0.113.8")).status).toBe(400);
     expect((await post("x".repeat(9000), "203.0.113.9")).status).toBe(413);
   });

@@ -13,6 +13,11 @@ describe("botCheck", () => {
     expect(check).not.toHaveBeenCalled();
   });
 
+  it("refuses live bookings off Vercel, where there is no check to run", async () => {
+    expect(await botCheck({ TSD_MODE: "live" })).toBe("unavailable");
+    expect(check).not.toHaveBeenCalled();
+  });
+
   it("uses BotID's verdict on Vercel", async () => {
     check.mockResolvedValueOnce({ isBot: true, isHuman: false, isVerifiedBot: false, bypassed: false });
     expect(await botCheck({ VERCEL: "1" })).toBe("bot");
