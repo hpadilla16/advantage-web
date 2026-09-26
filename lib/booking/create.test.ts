@@ -161,6 +161,28 @@ describe("createBooking (mock TSD)", () => {
     expect(sent[0].payload.ExtraCode).toBeUndefined();
   });
 
+  it("with the underage code, a timeout is still 'unconfirmed' after exactly one ADDREZ (no retry)", async () => {
+    const mock = createMockTsd();
+    let addrez = 0;
+    const transport: TsdTransport = {
+      send: (xml, meta) => {
+        if (meta.messageId === "ADDREZ") {
+          addrez++;
+          return Promise.reject(new TsdTransportError("timeout"));
+        }
+        return mock.send(xml, meta);
+      },
+    };
+    const tsd = createTsd({}, { transport });
+    const rateId = (await tsd.client.searchRates({ locationId: "MIA", pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } }))
+      .offers.find((o) => o.classCode === "ECAR")!.rateId;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const out = await createBooking(tsd, parse({ search: { ...valid.search, location: "MIA", age: "21-24" }, rateId, classCode: "ECAR" }).data!);
+    log.mockRestore();
+    expect(out).toEqual({ ok: false, error: "unconfirmed" });
+    expect(addrez).toBe(1);
+  });
+
   it("where the location's sheet prices the young-driver fee, the booking carries no TSD extra", async () => {
     const mock = createMockTsd({ record: true });
     const tsd = createTsd({}, { transport: mock });
