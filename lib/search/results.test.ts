@@ -112,7 +112,10 @@ describe("searchResults: photos", () => {
     const r = await search({ location: "MCO" });
     expect(r.offers.length).toBeGreaterThan(0);
     for (const o of r.offers) expect(o.photo).toMatchObject({ kind: "interim", src: expect.stringMatching(/^\/fleet\/interim\//) });
-    expect(r.offers.find((o) => o.classCode === "MVAR")?.photo?.src).toBe("/fleet/interim/minivan.jpg");
+    // MVAR's model is "Chrysler Voyager", so it gets that model photo, not the generic minivan.
+    expect(r.offers.find((o) => o.classCode === "MVAR")?.photo?.src).toBe("/fleet/interim/models/chrysler-voyager.jpg");
+    // SFAR's model (Nissan Rogue) has no model photo, so it falls back to the body-type stand-in.
+    expect(r.offers.find((o) => o.classCode === "SFAR")?.photo?.src).toBe("/fleet/interim/large-suv.jpg");
   });
 });
 

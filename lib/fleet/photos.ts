@@ -25,6 +25,38 @@ export const INTERIM_DIR = "/fleet/interim";
 
 const interim = (file: string): ClassPhoto => ({ src: `${INTERIM_DIR}/${file}`, kind: "interim" });
 
+/**
+ * INTERIM model photos: white-background studio shots for the exact models TSD names, so a
+ * "Nissan Kicks or similar" card shows a Kicks rather than a generic body-type stand-in. Same
+ * licensing status and noindex guard as the body-type interims above (see photos.test.ts).
+ *
+ * Keyed by the model name reduced to lowercase letters+digits, matched as a substring of TSD's
+ * model string (which carries a trailing "or similar" and, at some locations, misspellings like
+ * "Volkswagon" or "Nissan Kick"). Longest keys first so a specific model wins.
+ */
+const MODEL_PHOTOS = (
+  [
+    ["chryslervoyager", "chrysler-voyager.jpg"],
+    ["toyotahighlander", "toyota-highlander.jpg"],
+    ["volkswagenjetta", "volkswagen-jetta.jpg"],
+    ["volkswagonjetta", "volkswagen-jetta.jpg"],
+    ["toyotacorolla", "toyota-corolla.jpg"],
+    ["nissanaltima", "nissan-altima.jpg"],
+    ["toyotarav4", "toyota-rav4.jpg"],
+    ["toyotayaris", "toyota-yaris.jpg"],
+    ["nissanversa", "nissan-versa.jpg"],
+    ["nissankick", "nissan-kicks.jpg"],
+  ] as [key: string, file: string][]
+).sort((a, b) => b[0].length - a[0].length);
+
+/** A photo of the exact model TSD names, or undefined to fall back to the body-type photo. */
+export function modelPhoto(model: string | undefined): ClassPhoto | undefined {
+  const key = (model ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!key) return undefined;
+  const hit = MODEL_PHOTOS.find(([k]) => key.includes(k));
+  return hit ? interim(`models/${hit[1]}`) : undefined;
+}
+
 /** A representative photo for a class, or undefined to keep the drawn placeholder. */
 export function classPhoto(code: string): ClassPhoto | undefined {
   const { group, category } = classInfo(code);
