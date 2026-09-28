@@ -33,15 +33,18 @@ export function sentenceCase(s: string): string {
 const PROSE_ACRONYMS = new Set([
   ...[...ACRONYMS].filter((a) => a !== "US"),
   "MLI", "LIS", "SLP", "AM", "PM", "ID", "DUI", "DWI", "EV", "SUV", "TSA", "GPS",
-  "USD", "MXN", "CRC", "CAD", "EUR", "DOP", "PEN", "COP", "GBP", "JMD", "BRL", "KYD", "GTQ", "RON", "ALL",
+  "USD", "MXN", "CRC", "CAD", "EUR", "DOP", "PEN", "COP", "GBP", "JMD", "BRL", "KYD", "GTQ", "RON",
 ]);
 
-/** Names that stay capitalised mid-sentence: the brand, card networks, places, days and months. */
+/**
+ * Names that stay capitalised mid-sentence: the brand, card networks, places, days and months.
+ * Not "MAY" ("fees may apply"); likewise "ALL" (the lek) is left out of the acronyms above.
+ */
 const PROPER = new Set([
   "ADVANTAGE", "VISA", "MASTERCARD", "MASTER", "AMERICAN", "EXPRESS", "AMEX", "DISCOVER", "DINERS", "UBER", "LYFT",
   "PUERTO", "RICO", "FLORIDA", "MEXICO", "MÉXICO", "CANADA", "COSTA", "RICA", "ORLANDO", "MIAMI", "SAN", "JUAN",
   "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY",
-  "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER",
+  "JANUARY", "FEBRUARY", "MARCH", "APRIL", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER",
 ]);
 
 /**

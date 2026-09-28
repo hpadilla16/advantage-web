@@ -33,6 +33,13 @@ describe("readable", () => {
     );
   });
 
+  it("reads English words that are also codes as words (ALL, MAY)", () => {
+    expect(readable("ALL VEHICLES ARE RENTED WITH A FULL TANK OF GAS. THERE WILL BE A 50.00 CHARGE FOR ALL NO SHOW RESERVATIONS.")).toBe(
+      "All vehicles are rented with a full tank of gas. There will be a 50.00 charge for all no show reservations.",
+    );
+    expect(readable("FEES MAY APPLY.")).toBe("Fees may apply.");
+  });
+
   it("handles accented capitals", () => {
     expect(readable("CANCELACIÓN CON 72 HORAS.")).toBe("Cancelación con 72 horas.");
   });
