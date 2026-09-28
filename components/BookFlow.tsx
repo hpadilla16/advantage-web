@@ -536,7 +536,7 @@ export function BookFlow(p: BookProps) {
                   <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
                     {t("book.termsIntro")}{" "}
                     <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
-                      {t("book.viewTerms", { loc: p.location.id })}
+                      {t("book.viewTerms", { loc: p.location.name })}
                     </a>
                   </p>
                   {p.policies.map((pol, i) => (
@@ -556,63 +556,66 @@ export function BookFlow(p: BookProps) {
             </div>
 
             <div className="panel">
-              <h2>{t("rev.opt")}</h2>
-              <label className="check" style={{ margin: "6px 0" }}>
-                <input type="checkbox" checked={emailOffers} onChange={(ev) => setEmailOffers(ev.target.checked)} /> {t("rev.optEmail")}
-              </label>
-              <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
-              <div className="agree" role="group" aria-label={t("rev.termsT")}>
-                <label className="check" style={{ alignItems: "flex-start", margin: "8px 0" }}>
+              <h2>{t("rev.agreeT")}</h2>
+              <fieldset className="agree">
+                <legend>{t("book.agreeLegend")}</legend>
+                <label className="check">
                   <input
                     id="bk-agree-terms"
                     type="checkbox"
                     checked={agree.terms}
-                    style={{ marginTop: 3 }}
                     aria-invalid={agreeMissing && !agree.terms ? true : undefined}
+                    aria-describedby={agreeMissing && !agree.terms ? "bk-agree-err" : undefined}
                     onChange={(ev) => setAgree((a) => ({ ...a, terms: ev.target.checked }))}
-                  />{" "}
+                  />
                   <span>
                     {t("book.agreeTermsPre")}{" "}
                     <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
                       {t("book.agreeTermsLink")}
+                      <span className="sr"> {t("misc.newTab")}</span>
                     </a>{" "}
                     {t("book.agreeTermsPost", { loc: p.location.name })}
                   </span>
                 </label>
-                <label className="check" style={{ alignItems: "flex-start", margin: "8px 0" }}>
+                <label className="check">
                   <input
                     id="bk-agree-privacy"
                     type="checkbox"
                     checked={agree.privacy}
-                    style={{ marginTop: 3 }}
                     aria-invalid={agreeMissing && !agree.privacy ? true : undefined}
+                    aria-describedby={agreeMissing && !agree.privacy ? "bk-agree-err" : undefined}
                     onChange={(ev) => setAgree((a) => ({ ...a, privacy: ev.target.checked }))}
-                  />{" "}
+                  />
                   <span>
                     {t("book.agreePrivacyPre")}{" "}
                     <a href={p.privacyHref} target="_blank" rel="noopener noreferrer">
                       {t("book.agreePrivacyLink")}
+                      <span className="sr"> {t("book.privacyLinkSr")}</span>
                     </a>
                     .
                   </span>
                 </label>
-                <label className="check" style={{ alignItems: "flex-start", margin: "8px 0" }}>
+                <label className="check">
                   <input
                     id="bk-agree-comms"
                     type="checkbox"
                     checked={agree.comms}
-                    style={{ marginTop: 3 }}
                     aria-invalid={agreeMissing && !agree.comms ? true : undefined}
+                    aria-describedby={agreeMissing && !agree.comms ? "bk-agree-err" : undefined}
                     onChange={(ev) => setAgree((a) => ({ ...a, comms: ev.target.checked }))}
-                  />{" "}
+                  />
                   <span>{t("book.agreeComms")}</span>
                 </label>
-              </div>
-              {agreeMissing && !(agree.terms && agree.privacy && agree.comms) ? (
-                <div className="field-err" id="bk-agree-err">
-                  {t("book.agreeNeeded")}
-                </div>
-              ) : null}
+                {agreeMissing && !(agree.terms && agree.privacy && agree.comms) ? (
+                  <div className="field-err" id="bk-agree-err">
+                    {t("book.agreeNeeded")}
+                  </div>
+                ) : null}
+              </fieldset>
+              <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
+              <label className="check" style={{ margin: "6px 0" }}>
+                <input type="checkbox" checked={emailOffers} onChange={(ev) => setEmailOffers(ev.target.checked)} /> {t("rev.optEmail")}
+              </label>
 
               {error ? (
                 <div ref={errorBox} tabIndex={-1} className="banner" role="alert" style={{ marginTop: 14 }}>

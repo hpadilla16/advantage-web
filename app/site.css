@@ -29,7 +29,7 @@
   --nav-btn-line:rgba(255,255,255,.18); --nav-seg:rgba(255,255,255,.09); --nav-seg-on-bg:#fff; --nav-seg-on:#0B0D13; --nav-menu-bg:#0B0D13;
   --nav-shade:rgba(0,0,0,.82);
   --teal-text:#8CB0FF; --teal-tint:#111D38; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
-  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#C9CFDA;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#D6D9DE;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -304,6 +304,13 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 .sum-car .frame{width:96px;min-height:60px;aspect-ratio:auto;border-radius:8px}
 .sum-car .frame svg{width:70%}
 .sum-car .frame.photo img{padding:5px 8px}
+.pol-sec + .pol-sec{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.pol-sec h2{font-size:18px}
+.pol-sec p{font-size:15px;margin-top:6px;max-width:68ch;white-space:pre-line}
+fieldset.agree{border:0;margin:0;padding:0;min-width:0}
+.agree legend{padding:0;font-weight:600;font-size:14px;margin-bottom:2px}
+.agree .check{display:flex;align-items:flex-start;margin:8px 0}
+.agree .check input{flex:none;margin-top:2px;scroll-margin-bottom:96px}
 .sum-car .frame .cap{display:none}
 .ledger{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .ledger .bl{font-size:14px}
@@ -558,3 +565,4 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
   .aside{position:static}
   .panel{box-shadow:none;break-inside:avoid}
 }
+@media print{.pol-panel{break-inside:auto}.pol-sec{break-inside:avoid}.pol-sec h2{break-after:avoid}}

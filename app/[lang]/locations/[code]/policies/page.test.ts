@@ -28,8 +28,14 @@ vi.mock("@/lib/search/locations", () => ({
   activeLocations: async () => [MCO],
 }));
 
+const tsd = vi.hoisted(() => ({ fail: false }));
 vi.mock("@/lib/tsd", () => ({
-  getTsd: () => ({ policies: async (id: string) => (id.toUpperCase() === "MCO" ? POLICIES : []) }),
+  getTsd: () => ({
+    policies: async (id: string) => {
+      if (tsd.fail) throw new Error("TSD down");
+      return id.toUpperCase() === "MCO" ? POLICIES : [];
+    },
+  }),
 }));
 
 import LocationPolicies from "./page";
@@ -50,10 +56,20 @@ describe("/[lang]/locations/[code]/policies (mock TSD)", () => {
 
   it("orders the most-read terms first", async () => {
     const html = await render("MCO");
-    // Cancellation/age/deposit come before shuttle in the ORDER list.
-    const age = html.indexOf("Age");
-    const shuttle = html.search(/Shuttle/i);
-    if (age !== -1 && shuttle !== -1) expect(age).toBeLessThan(shuttle);
+    const headings = [...html.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]);
+    expect(headings).toEqual(["Cancellation", "Age", "Shuttle"]);
+  });
+
+  it("tells the renter to call when TSD can't be reached, not that there are no terms", async () => {
+    tsd.fail = true;
+    try {
+      const html = await render("MCO");
+      expect(html).toMatch(/couldn(&#x27;|.)t load this location(&#x27;|.)s terms/i);
+      expect(html).toContain("1-407-555-0100");
+      expect(html).not.toMatch(/full rental agreement at the counter/i);
+    } finally {
+      tsd.fail = false;
+    }
   });
 
   it("404s an unknown location", async () => {

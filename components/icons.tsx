@@ -142,7 +142,8 @@ export const Icon = {
 
 /**
  * The class's photo on a light plate, or a neutral car silhouette on a dark frame when there
- * is none. `caption` labels either: "Representative photo" under a photo, "Fleet photo" on the drawing.
+ * is none. Photos carry no visible caption; `caption` is the frame's accessible name (unless
+ * decorative) and the visible label under the drawing.
  */
 export function CarFrame({
   group,
