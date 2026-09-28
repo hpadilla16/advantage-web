@@ -39,8 +39,11 @@ export interface DeliveryMeta {
  *   a verified domain. Reply-To: inquiry.email.
  * - Never email the person who filled in the form (no auto-reply): otherwise the form could be
  *   used to send mail to any address.
- * - Pass meta.idempotencyKey as the provider's idempotency key; time out at ~8 s; at most one
- *   retry with the same key. Provider errors map to "failed"; log only the provider message id.
+ * - Pass meta.idempotencyKey as the provider's idempotency key (the browser makes a new one
+ *   whenever the content changes); keep meta.receivedAt and anything else per-request out of
+ *   the payload, so a retry of the same content is a recognised duplicate. Time out at ~8 s; at
+ *   most one retry with the same key. Provider errors, including a 409 for a reused key, map to
+ *   "failed"; log only the provider message id.
  * - A plain-text body, and any HTML part escaped.
  */
 export async function deliverInquiry(inquiry: AffiliateInquiry, meta: DeliveryMeta): Promise<Delivery> {

@@ -11,13 +11,14 @@ export const AFFILIATE_MAX = { name: 80, company: 120, email: 100, phone: 25, we
 // Single-line text: no control characters (a newline in a name must not reach an email subject).
 const NO_CONTROL = /^[^\p{Cc}]*$/u;
 const text = (min: number, max: number) => z.string().trim().min(min).max(max).regex(NO_CONTROL);
-// A count typed as text: required (an empty box is not 0), digits only ("1,200" is fine), in range.
+// A count typed as text: required (an empty box is not 0), digits only, in range. Thousands
+// separators are fine either way: "1,200" and, in Spanish, "1.200".
 const count = (max: number) =>
   z.union([
     z.number().int(),
     z
       .string()
-      .transform((s) => s.trim().replace(/[,\s]/g, ""))
+      .transform((s) => s.trim().replace(/[,\s]/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, ""))
       .pipe(z.string().regex(/^\d{1,7}$/))
       .transform(Number),
   ]).pipe(z.number().int().min(0).max(max));

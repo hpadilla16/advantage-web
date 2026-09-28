@@ -12,6 +12,16 @@ const EMPTY: Record<TextField, string> = {
   address: "", state: "", country: "", airportLocations: "", localLocations: "", info: "",
 };
 
+/** A v4 UUID, also where crypto.randomUUID is missing (Safari before 15.4). */
+function newKey(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 /** Fields that may be left empty. */
 const OPTIONAL: TextField[] = ["website", "info"];
 
@@ -26,8 +36,9 @@ export function AffiliateForm({ lang, messages, privacyHref, fallbackHref }: { l
   const [invalid, setInvalid] = useState<AffiliateField[]>([]);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "limit" | "failed">("idle");
   const [sentTo, setSentTo] = useState({ name: "", email: "" });
-  // One per form: a retried send can't reach Advantage twice.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // One per content: resending the same inquiry can't reach Advantage twice, and an edited one
+  // gets a new key (a provider refuses a reused key with different content).
+  const keyRef = useRef<string | null>(null);
   // Bumped on every finished attempt, so focus moves even when the outcome repeats.
   const [attempt, setAttempt] = useState(0);
   const summary = useRef<HTMLDivElement>(null);
@@ -39,6 +50,7 @@ export function AffiliateForm({ lang, messages, privacyHref, fallbackHref }: { l
   }, [attempt, state]);
 
   const set = (f: TextField) => (e: { target: { value: string } }) => {
+    keyRef.current = null;
     setValues((v) => ({ ...v, [f]: e.target.value }));
     if (invalid.includes(f)) setInvalid((xs) => xs.filter((x) => x !== f));
   };
@@ -61,7 +73,7 @@ export function AffiliateForm({ lang, messages, privacyHref, fallbackHref }: { l
     try {
       const res = await fetch("/api/affiliates", {
         method: "POST",
-        headers: { "content-type": "application/json", "idempotency-key": idempotencyKey, "x-lang": lang },
+        headers: { "content-type": "application/json", "idempotency-key": (keyRef.current ??= newKey()), "x-lang": lang },
         body: JSON.stringify(parsed.data),
       });
       if (res.status === 201) {
@@ -167,6 +179,7 @@ export function AffiliateForm({ lang, messages, privacyHref, fallbackHref }: { l
           aria-invalid={invalid.includes("consent") || undefined}
           aria-describedby={invalid.includes("consent") ? "af-consent-err" : undefined}
           onChange={(e) => {
+            keyRef.current = null;
             setConsent(e.target.checked);
             if (e.target.checked) setInvalid((xs) => xs.filter((x) => x !== "consent"));
           }}
