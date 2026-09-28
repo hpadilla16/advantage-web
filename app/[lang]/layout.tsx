@@ -108,6 +108,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
           </div>
         </footer>
         <HelpDrawer
+          lang={lang}
           faq={faqFor(lang)}
           text={{
             title: t("help.title"),
@@ -117,6 +118,17 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
             callSub: t("help.callSub"),
             close: t("misc.close"),
             open: t("help.open"),
+            loc: t("help.loc"),
+            locPick: t("help.locPick"),
+            locHint: t("help.locHint"),
+            call: t("help.call"),
+            allTerms: t("help.allTerms"),
+            general: t("help.general"),
+            loading: t("help.loading"),
+            loadFail: t("help.loadFail"),
+            source: t("help.source"),
+            moreLoc: t("help.moreLoc"),
+            newTab: t("misc.newTab"),
           }}
         />
       </body>

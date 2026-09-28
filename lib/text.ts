@@ -26,6 +26,40 @@ export function sentenceCase(s: string): string {
 }
 
 
+/** Extra all-caps words kept in prose: rental products and time markers seen in TSD policy text. */
+const PROSE_ACRONYMS = new Set([...ACRONYMS, "MLI", "LIS", "SLP", "AM", "PM", "ID", "USD", "MXN", "CRC", "CAD", "DUI", "DWI", "EV", "SUV", "TSA"]);
+
+/**
+ * TSD policy text arrives in capitals ("72 HOUR ADVANCE CANCELLATION REQUIRED."). Turn it into
+ * sentences: lower case, a capital after each full stop or line break, and known acronyms,
+ * location codes in parentheses and "I" left as they are. Mixed-case text is left alone.
+ */
+export function readable(s: string): string {
+  const text = s.trim();
+  if (!text || text !== text.toUpperCase() || !/[A-Z]/.test(text)) return text;
+  let start = true;
+  // Numbers are their own tokens, so "$50.00" isn't a full stop and "72 HOUR" starts the sentence.
+  return text.replace(/\d[\d.,:]*\d|\d|[A-Z][A-Z'’]*|[.!?]+|\n/g, (tok) => {
+    if (/^[.!?]+$/.test(tok) || tok === "\n") {
+      start = true;
+      return tok;
+    }
+    if (/^\d/.test(tok)) {
+      start = false;
+      return tok;
+    }
+    const bare = tok.replace(/['’].*$/, "");
+    let out: string;
+    if (PROSE_ACRONYMS.has(bare) || bare === "I") out = tok;
+    else {
+      const lower = tok.toLowerCase();
+      out = start ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+    }
+    start = false;
+    return out;
+  });
+}
+
 /**
  * A country name in the reader's language from TSD's code ("US" or "USA"); TSD's own name
  * ("UNITED STATES") is only a fallback, in title case.
