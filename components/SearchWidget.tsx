@@ -119,6 +119,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
 
   useEffect(() => {
     if (!dpOpen) return;
+    // The picker now opens below the hero: bring its times and Apply button on screen.
+    dpRef.current?.scrollIntoView({ block: "nearest" });
     const onDown = (e: MouseEvent) => {
       if (dpRef.current && !dpRef.current.contains(e.target as Node) && !dateBtnRef.current?.contains(e.target as Node)) setDpOpen(false);
     };
@@ -274,8 +276,12 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                         <span className="code">{l.id}</span>
                         <span>
                           <span className="nm">{l.name}</span>
-                          <br />
-                          <span className="sub">{l.city}</span>
+                          {l.city && l.city !== l.name ? (
+                            <>
+                              <br />
+                              <span className="sub">{l.city}</span>
+                            </>
+                          ) : null}
                         </span>
                       </div>
                     ))}
@@ -285,7 +291,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
               {preview ? (
                 <div className="ta-prev">
                   <h4>
-                    {preview.name} ({preview.id})
+                    {preview.name === preview.id ? preview.id : `${preview.name} (${preview.id})`}
                   </h4>
                   <div className="muted">{[preview.city, preview.countryName].filter(Boolean).join(" · ")}</div>
                   <div className="loc-meta">

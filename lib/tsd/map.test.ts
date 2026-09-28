@@ -55,8 +55,8 @@ describe("mapReservation: booking channel", () => {
 
 describe("mapLocation: display name", () => {
   // Live (2026-09-28): TIA and CED came with no name ("CED · " in the search box), MCO in capitals.
-  const loc = (id: string, name: string | undefined, city: string) =>
-    mapLocation({ RentalLocationID: id, RentalLocationName: name, AddressCity: city, AddressCountry: "US" });
+  const loc = (id: string, name: string | undefined, city: string, state?: string) =>
+    mapLocation({ RentalLocationID: id, RentalLocationName: name, AddressCity: city, AddressState: state, AddressCountry: "US" });
 
   it("falls back to the city, then the code, when TSD sends no name", () => {
     expect(loc("CED", "", "CEDUNA").name).toBe("Ceduna");
@@ -69,5 +69,15 @@ describe("mapLocation: display name", () => {
     expect(l.name).toBe("Advantage Orlando");
     expect(l.address.city).toBe("Orlando");
     expect(loc("OLP", "", "OLYMPIC DAM").name).toBe("Olympic Dam");
+  });
+
+  it("keeps the state code in a city (live: IAH is \"HOUSTON TX\")", () => {
+    expect(loc("IAH", "", "HOUSTON TX", "TX").address.city).toBe("Houston TX");
+    expect(loc("MSY", "", "NEW ORLEANS LA", "LA").address.city).toBe("New Orleans LA");
+  });
+
+  it("doesn't keep a code that is also a word at the start of the name", () => {
+    expect(loc("LAS", "LAS VEGAS AIRPORT", "LAS VEGAS", "NV").name).toBe("Las Vegas Airport");
+    expect(loc("SAN", "SAN DIEGO AIRPORT", "SAN DIEGO", "CA").name).toBe("San Diego Airport");
   });
 });

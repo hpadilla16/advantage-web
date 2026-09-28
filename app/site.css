@@ -29,7 +29,7 @@
   --nav-btn-line:rgba(255,255,255,.18); --nav-seg:rgba(255,255,255,.09); --nav-seg-on-bg:#fff; --nav-seg-on:#0B0D13; --nav-menu-bg:#0B0D13;
   --nav-shade:rgba(0,0,0,.82);
   --teal-text:#8CB0FF; --teal-tint:#111D38; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
-  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#C9CFDA;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --shadow-2:0 22px 56px rgba(0,0,0,.6); --photo-plate:#C9CFDA;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -390,6 +390,9 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
   .mobile-menu .seg{display:inline-flex}
   .wgrid{grid-template-columns:1fr}
   .ta-pop,.dp-pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;border-radius:18px 18px 0 0;max-height:86vh;overflow:auto}
+  /* backdrop-filter makes the widget the containing block for fixed children: drop it so the
+     sheets sit at the bottom of the screen, not of the widget (it's 95% opaque anyway). */
+  .widget{backdrop-filter:none}
   .ta-pop{grid-template-columns:1fr}
   .ta-prev{display:none}
   .dp-months{grid-template-columns:1fr}
@@ -481,7 +484,7 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 .sumbar .trip{margin:0}
 
 /* ---- Home banner: the white car by day, the black car by night (Sept 2026) ---- */
-.hero.has-photo{background:#fff;color:var(--ink);isolation:isolate;margin-top:-64px}
+.hero.has-photo{background:#fff;color:var(--ink);isolation:isolate;margin-top:-64px;z-index:1}
 .hero.has-photo::before,.hero.has-photo::after{display:none}
 .hero.has-photo .wrap{padding-top:120px}
 .hero.has-photo h1{color:#0B0D13}

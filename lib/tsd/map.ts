@@ -74,12 +74,14 @@ export function mapLocation(n: Node): Location {
   const shuttleMinutes = int(n.ShuttleTime);
   const shuttleDistance = num(n.ShuttleDistance);
   const id = str(n.RentalLocationID) ?? "";
-  const city = placeName(str(n.AddressCity), [id]) || undefined;
+  // Keep the location's code and its state/province code ("HOUSTON TX" -> "Houston TX").
+  const keep = [id, str(n.AddressState)?.toUpperCase()].filter((k): k is string => !!k);
+  const city = placeName(str(n.AddressCity), keep) || undefined;
   return {
     id,
     // Some locations come with no name, or in capitals: show a readable name, falling back to
     // the city, then the code, so the search box never reads "CED · ".
-    name: placeName(str(n.RentalLocationName), [id]) || city || id,
+    name: placeName(str(n.RentalLocationName), keep) || city || id,
     type: type === "1" || type.startsWith("affil") ? "affiliate" : "corporate",
     status: locationStatus(str(n.RentalLocationStatus)),
     address: {
@@ -314,7 +316,7 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
       name: str(vendor.VendorName),
       phone: str(vendor.PhoneNumber),
       email: str(vendor.VendorEmailAddress),
-      city: str(vendor.AddressCity),
+      city: placeName(str(vendor.AddressCity), [str(vendor.AddressState)?.toUpperCase() ?? ""]) || undefined,
       country: toIso2(str(vendor.AddressCountry)),
     },
     classCode: str(p.ClassCode),

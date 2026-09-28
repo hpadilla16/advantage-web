@@ -28,6 +28,8 @@ export function sentenceCase(s: string): string {
 
 /** Short words that stay lower case inside a place name ("Isla de Margarita", "Isle of Man"). */
 const PLACE_SMALL = new Set(["de", "del", "la", "las", "los", "el", "y", "of", "the", "and", "on", "at"]);
+/** Words that begin place names and can also be location codes (SAN = San Diego). */
+const PLACE_START = new Set(["SAN", "SANTA", "SAO", "PORT", "ST", "FORT", "NEW"]);
 
 /**
  * A place name as people write it. TSD sends some names in capitals ("ADVANTAGE ORLANDO",
@@ -38,14 +40,20 @@ export function placeName(s: string | undefined, keep: string[] = []): string {
   const text = (s ?? "").trim().replace(/\s+/g, " ");
   if (!text || text !== text.toUpperCase() || !/\p{Lu}/u.test(text)) return text;
   const kept = new Set([...keep.map((k) => k.toUpperCase()), ...ACRONYMS]);
-  return text
-    .split(" ")
+  const words = text.split(" ");
+  return words
     .map((w, i) => {
-      if (kept.has(w.replace(/[^\p{L}\d]/gu, ""))) return w;
+      const bare = w.replace(/[^\p{L}\d]/gu, "");
+      // A code that is also a word (LAS, SAN, LA) is only a code at the end: "NEW ORLEANS LA",
+      // but "Las Vegas", "San Diego".
+      const wordy = PLACE_SMALL.has(bare.toLowerCase()) || PLACE_START.has(bare);
+      if (kept.has(bare) && (!wordy || i === words.length - 1)) return w;
       const lower = w.toLowerCase();
       if (i > 0 && PLACE_SMALL.has(lower)) return lower;
       // Capitalise each part of "WINSTON-SALEM", "O'HARE" and "ST.MAARTEN".
-      return lower.replace(/(^|[-'’./(])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
+      return lower
+        .replace(/(^|[-'’./(])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase())
+        .replace(/^Mc(\p{L})/u, (_, c: string) => `Mc${c.toUpperCase()}`); // McAllen (not "Mac": Macon)
     })
     .join(" ");
 }

@@ -12,6 +12,8 @@ describe("placeName", () => {
     expect(placeName("SJU AIRPORT", ["SJU"])).toBe("SJU Airport");
     expect(placeName("ISLA DE MARGARITA")).toBe("Isla de Margarita");
     expect(placeName("WINSTON-SALEM")).toBe("Winston-Salem");
+    expect(placeName("MCALLEN")).toBe("McAllen");
+    expect(placeName("MACON")).toBe("Macon");
   });
 
   it("leaves mixed case and empty values alone", () => {
