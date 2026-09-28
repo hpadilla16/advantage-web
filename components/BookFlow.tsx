@@ -24,6 +24,9 @@ export interface BookProps {
   messages: Messages;
   search: SearchQuery;
   resultsHref: string;
+  /** Per-location rental terms page (the terms accepted here) and Advantage's privacy policy. */
+  policiesHref: string;
+  privacyHref: string;
   offer: OfferView;
   currency: string;
   region: Region;
@@ -71,7 +74,6 @@ export function BookFlow(p: BookProps) {
   const [step, setStep] = useState<Step>(p.extras.length ? "extras" : "review");
   const [values, setValues] = useState<Record<Field, string>>({ firstName: "", lastName: "", email: "", phone: "", flight: "" });
   const [invalid, setInvalid] = useState<Field[]>([]);
-  const [textUpdates, setTextUpdates] = useState(false);
   const [emailOffers, setEmailOffers] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [acceptMissing, setAcceptMissing] = useState(false);
@@ -144,7 +146,7 @@ export function BookFlow(p: BookProps) {
           },
           flight: values.flight.trim() || undefined,
           termsAccepted: true,
-          textUpdates,
+          textUpdates: true,
           emailOffers,
         }),
       });
@@ -530,7 +532,10 @@ export function BookFlow(p: BookProps) {
               {p.policies.length ? (
                 <>
                   <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
-                    {t("book.termsIntro")}
+                    {t("book.termsIntro")}{" "}
+                    <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
+                      {t("book.viewTerms", { loc: p.location.id })}
+                    </a>
                   </p>
                   {p.policies.map((pol, i) => (
                     <details key={`${pol.type}-${i}`}>
@@ -551,18 +556,15 @@ export function BookFlow(p: BookProps) {
             <div className="panel">
               <h2>{t("rev.opt")}</h2>
               <label className="check" style={{ margin: "6px 0" }}>
-                <input type="checkbox" checked={textUpdates} onChange={(ev) => setTextUpdates(ev.target.checked)} /> {t("rev.optSms")}
-              </label>
-              <br />
-              <label className="check" style={{ margin: "6px 0" }}>
                 <input type="checkbox" checked={emailOffers} onChange={(ev) => setEmailOffers(ev.target.checked)} /> {t("rev.optEmail")}
               </label>
               <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
-              <label className="check">
+              <label className="check" style={{ alignItems: "flex-start" }}>
                 <input
                   id="bk-accept"
                   type="checkbox"
                   checked={accepted}
+                  style={{ marginTop: 3 }}
                   aria-invalid={acceptMissing && !accepted ? true : undefined}
                   aria-describedby={acceptMissing && !accepted ? "bk-accept-err" : undefined}
                   onChange={(ev) => {
@@ -570,7 +572,17 @@ export function BookFlow(p: BookProps) {
                     if (ev.target.checked) setAcceptMissing(false);
                   }}
                 />{" "}
-                {t("rev.accept")}
+                <span>
+                  {t("book.acceptPre")}{" "}
+                  <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
+                    {t("book.acceptTerms")}
+                  </a>{" "}
+                  {t("book.acceptAnd")}{" "}
+                  <a href={p.privacyHref} target="_blank" rel="noopener noreferrer">
+                    {t("book.acceptPrivacy")}
+                  </a>
+                  {t("book.acceptComms")}
+                </span>
               </label>
               {acceptMissing && !accepted ? (
                 <div className="field-err" id="bk-accept-err">

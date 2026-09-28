@@ -240,6 +240,9 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
           {shownPolicies.length ? (
             <>
               <h3 style={{ marginTop: 16 }}>{t("loc.policies")}</h3>
+              <p style={{ marginTop: 6 }}>
+                <Link href={`/${lang}/locations/${l.id}/policies`}>{t("pol.viewAll")} →</Link>
+              </p>
               {shownPolicies.map((p, i) => {
                 const key = `pol.${p.type.toUpperCase()}`;
                 return (

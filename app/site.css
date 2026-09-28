@@ -549,7 +549,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 
 /* Printing a booking confirmation: page content only, dark text on white. */
 @media print{
-  .nav,.foot,.help-fab,.mbar,.sumbar,.steps,.btn,.banner.sample{display:none!important}
+  .nav,.foot,.help-fab,.mbar,.sumbar,.steps,.btn,.banner.sample,.no-print{display:none!important}
   body{background:#fff}
   .hero-min,.refbox div{background:none!important;color:#000!important;border-color:#999!important}
   .hero-min p{color:#222!important}
