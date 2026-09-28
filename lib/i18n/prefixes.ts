@@ -14,4 +14,7 @@ export const BOOK_MESSAGES = [
 
 export const MANAGE_MESSAGES = ["man.", "sum.pickupAt", "sum.returnAt", "fee.total", "misc."];
 
+/** The affiliate inquiry form. */
+export const AFFILIATE_MESSAGES = ["aff.", "misc."];
+
 export const WIDGET_MESSAGES = ["w.", "grp.", "loc.meta", "loc.closed", "loc.24h", "loc.hoursUnknown", "res.finding", "misc."];

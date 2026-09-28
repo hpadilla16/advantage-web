@@ -10,6 +10,7 @@ export interface HeaderText {
   rent: string;
   locations: string;
   manage: string;
+  affiliates: string;
   help: string;
   book: string;
   theme: string;
@@ -96,6 +97,7 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
     { href: `/${lang}`, label: text.rent, match: (p: string) => p === `/${lang}` || p.startsWith(`/${lang}/results`) },
     { href: `/${lang}/locations`, label: text.locations, match: (p: string) => p.startsWith(`/${lang}/locations`) },
     { href: `/${lang}/manage`, label: text.manage, match: (p: string) => p.startsWith(`/${lang}/manage`) },
+    { href: `/${lang}/affiliates`, label: text.affiliates, match: (p: string) => p.startsWith(`/${lang}/affiliates`) },
   ];
 
   const langSwitch = (

@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { VALID } from "./fixtures";
+import { affiliateFieldsFromPaths, affiliateInquirySchema } from "./schema";
+
+
+describe("affiliate inquiry", () => {
+  it("accepts their form's fields, with numbers typed as text", () => {
+    const r = affiliateInquirySchema.safeParse(VALID);
+    expect(r.success).toBe(true);
+    expect(r.data).toMatchObject({ fleetSize: 45, years: 8, airportLocations: 1, localLocations: 2 });
+  });
+
+  it("lets website and additional information be left out", () => {
+    const { website, ...rest } = VALID;
+    void website;
+    expect(affiliateInquirySchema.safeParse(rest).success).toBe(true);
+  });
+
+  it("names every field that needs fixing, in form order", () => {
+    const r = affiliateInquirySchema.safeParse({ ...VALID, email: "nope", fleetSize: "0", website: "not a site", consent: false });
+    expect(r.success).toBe(false);
+    expect(affiliateFieldsFromPaths(r.error!.issues.map((i) => i.path as (string | number)[]))).toEqual(["email", "website", "fleetSize", "consent"]);
+  });
+
+  it("doesn't read an empty number box as 0", () => {
+    const r = affiliateInquirySchema.safeParse({ ...VALID, years: "", airportLocations: " " });
+    expect(affiliateFieldsFromPaths(r.error!.issues.map((i) => i.path as (string | number)[]))).toEqual(["years", "airportLocations"]);
+  });
+
+  it("rejects oversized text", () => {
+    expect(affiliateInquirySchema.safeParse({ ...VALID, info: "x".repeat(2001) }).success).toBe(false);
+  });
+});
