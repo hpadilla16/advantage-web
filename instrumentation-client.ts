@@ -9,5 +9,6 @@ initBotId({
     { path: "/api/rates", method: "GET" },
     { path: "/api/manage/lookup", method: "POST" },
     { path: "/api/manage/cancel", method: "POST" },
+    { path: "/api/affiliates", method: "POST" },
   ],
 });

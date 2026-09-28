@@ -586,8 +586,19 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 @media print{.pol-panel{break-inside:auto}.pol-sec{break-inside:avoid}.pol-sec h2{break-after:avoid}}
 
 /* ---- Affiliates (Sept 2026) ---- */
-.btn-light{background:#fff;color:var(--teal)}
-.btn-light:hover{background:var(--teal-tint)}
+/* Only ever on dark bands: fixed colours, the same in both themes. */
+.btn-light{background:#fff;color:#0033A0}
+.btn-light:hover{background:#E6ECF8}
+/* Five items don't fit on one line below ~980px ("Administrar reserva" wrapped to three lines at
+   768px): use the menu button there, keeping the language switch and Book in the bar. */
+.nav-links a{white-space:nowrap}
+@media (max-width:980px){.nav-links{display:none}.menu-btn{display:grid}}
+@media (min-width:761px) and (max-width:980px){.mobile-menu .row{display:none}}
+.aff-panel .aff-h{font-size:19px;margin-bottom:12px}
+.aff-ask{margin-top:10px;color:var(--ink)}
+.aff-ask ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
+.aff-form .check{align-items:flex-start}
+.aff-form .check input{margin-top:2px}
 .aff-body{display:grid;grid-template-columns:1fr 1.15fr;gap:24px;padding-block:28px 60px;align-items:start}
 .aff-h{font-size:19px;margin-bottom:12px}
 .aff-pt{display:flex;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:14px;margin-bottom:10px}

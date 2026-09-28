@@ -27,6 +27,23 @@ describe("affiliate inquiry", () => {
     expect(affiliateFieldsFromPaths(r.error!.issues.map((i) => i.path as (string | number)[]))).toEqual(["years", "airportLocations"]);
   });
 
+  it("reads counts like people type them, and nothing else", () => {
+    expect(affiliateInquirySchema.safeParse({ ...VALID, fleetSize: "1,200" }).data?.fleetSize).toBe(1200);
+    for (const bad of ["1e2", "0x10", null, true, "12.5"]) {
+      expect(affiliateInquirySchema.safeParse({ ...VALID, years: bad }).success, String(bad)).toBe(false);
+    }
+  });
+
+  it("keeps newlines out of single-line fields and accepts real web addresses", () => {
+    expect(affiliateInquirySchema.safeParse({ ...VALID, company: "Isla\r\nBcc: x" }).success).toBe(false);
+    for (const ok of ["site.com", "www.site.com/about", "https://site.com:8080?a=1", "http://xn--caf-dma.com"]) {
+      expect(affiliateInquirySchema.safeParse({ ...VALID, website: ok }).success, ok).toBe(true);
+    }
+    for (const bad of ["not a site", "localhost", "ftp://site.com"]) {
+      expect(affiliateInquirySchema.safeParse({ ...VALID, website: bad }).success, bad).toBe(false);
+    }
+  });
+
   it("rejects oversized text", () => {
     expect(affiliateInquirySchema.safeParse({ ...VALID, info: "x".repeat(2001) }).success).toBe(false);
   });

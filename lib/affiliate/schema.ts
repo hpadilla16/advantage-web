@@ -5,34 +5,55 @@ import { z } from "zod";
  * name, and the number of locations as their own fields. Shared by the page and the API, so the
  * page's checks can't drift from the server's. No server-only imports here.
  */
-const text = (min: number, max: number) => z.string().trim().min(min).max(max);
-// A count typed as text: required (an empty box is not 0), whole, within range.
+/** Field lengths, shared with the form's maxLength so people can't type what we'd reject. */
+export const AFFILIATE_MAX = { name: 80, company: 120, email: 100, phone: 25, website: 200, address: 200, state: 60, country: 60, info: 2000 } as const;
+
+// Single-line text: no control characters (a newline in a name must not reach an email subject).
+const NO_CONTROL = /^[^\p{Cc}]*$/u;
+const text = (min: number, max: number) => z.string().trim().min(min).max(max).regex(NO_CONTROL);
+// A count typed as text: required (an empty box is not 0), digits only ("1,200" is fine), in range.
 const count = (max: number) =>
-  z.preprocess((v) => (typeof v === "string" && !v.trim() ? undefined : v), z.coerce.number().int().min(0).max(max));
+  z.union([
+    z.number().int(),
+    z
+      .string()
+      .transform((s) => s.trim().replace(/[,\s]/g, ""))
+      .pipe(z.string().regex(/^\d{1,7}$/))
+      .transform(Number),
+  ]).pipe(z.number().int().min(0).max(max));
+
+/** "site.com", "www.site.com/x", "https://site.com:8080?a" — a web address, with a dot in the host. */
+function isWebsite(v: string): boolean {
+  if (!v) return true;
+  try {
+    const u = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(v) ? v : `https://${v}`);
+    return (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".") && !/\s/.test(v);
+  } catch {
+    return false;
+  }
+}
 
 export const affiliateInquirySchema = z.object({
-  name: text(2, 80),
-  company: text(2, 120),
-  email: z.email().max(100),
+  name: text(2, AFFILIATE_MAX.name),
+  company: text(2, AFFILIATE_MAX.company),
+  email: z.email().max(AFFILIATE_MAX.email),
   phone: z
     .string()
     .trim()
     .regex(/^\+?[\d\s().-]{7,25}$/)
-    .refine((p) => p.replace(/\D/g, "").length >= 7),
-  website: z
-    .string()
-    .trim()
-    .max(200)
-    .regex(/^$|^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i)
-    .optional(),
+    .refine((p) => {
+      const digits = p.replace(/\D/g, "").length;
+      return digits >= 7 && digits <= 15; // E.164 allows at most 15
+    }),
+  website: z.string().trim().max(AFFILIATE_MAX.website).refine(isWebsite).optional(),
   fleetSize: count(100_000).refine((n) => n >= 1),
   years: count(200),
-  address: text(3, 200),
-  state: text(1, 60),
-  country: text(2, 60),
+  address: text(3, AFFILIATE_MAX.address),
+  state: text(1, AFFILIATE_MAX.state),
+  country: text(2, AFFILIATE_MAX.country),
   airportLocations: count(500),
   localLocations: count(500),
-  info: z.string().trim().max(2000).optional(),
+  info: z.string().trim().max(AFFILIATE_MAX.info).optional(),
   consent: z.literal(true),
 });
 

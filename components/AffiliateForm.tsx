@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { affiliateFieldsFromPaths, affiliateInquirySchema, type AffiliateField } from "@/lib/affiliate/schema";
+import { AFFILIATE_MAX, affiliateFieldsFromPaths, affiliateInquirySchema, type AffiliateField } from "@/lib/affiliate/schema";
 import { createT, type Messages } from "@/lib/i18n/format";
 import { Icon } from "./icons";
 
@@ -19,18 +19,24 @@ const OPTIONAL: TextField[] = ["website", "info"];
  * Advantage's affiliate inquiry. Posts to /api/affiliates, which hands it to Advantage's team and
  * keeps nothing. If it can't be sent, the renter is pointed to advantage.com's own form.
  */
-export function AffiliateForm({ messages, privacyHref, fallbackHref }: { messages: Messages; privacyHref: string; fallbackHref: string }) {
+export function AffiliateForm({ lang, messages, privacyHref, fallbackHref }: { lang: string; messages: Messages; privacyHref: string; fallbackHref: string }) {
   const t = createT(messages);
   const [values, setValues] = useState(EMPTY);
   const [consent, setConsent] = useState(false);
   const [invalid, setInvalid] = useState<AffiliateField[]>([]);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "limit" | "failed">("idle");
   const [sentTo, setSentTo] = useState({ name: "", email: "" });
+  // One per form: a retried send can't reach Advantage twice.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // Bumped on every finished attempt, so focus moves even when the outcome repeats.
+  const [attempt, setAttempt] = useState(0);
   const summary = useRef<HTMLDivElement>(null);
-  // After a failed send, take the reader to the message (it appears above the form).
+  const done = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (state === "failed" || state === "limit") summary.current?.focus();
-  }, [state]);
+    if (!attempt) return;
+    if (state === "sent") done.current?.focus();
+    else if (state === "failed" || state === "limit") summary.current?.focus();
+  }, [attempt, state]);
 
   const set = (f: TextField) => (e: { target: { value: string } }) => {
     setValues((v) => ({ ...v, [f]: e.target.value }));
@@ -53,27 +59,32 @@ export function AffiliateForm({ messages, privacyHref, fallbackHref }: { message
     }
     setState("sending");
     try {
-      const res = await fetch("/api/affiliates", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(parsed.data) });
+      const res = await fetch("/api/affiliates", {
+        method: "POST",
+        headers: { "content-type": "application/json", "idempotency-key": idempotencyKey, "x-lang": lang },
+        body: JSON.stringify(parsed.data),
+      });
       if (res.status === 201) {
         setSentTo({ name: parsed.data.name, email: parsed.data.email });
         setState("sent");
-        return;
-      }
-      if (res.status === 400) {
+      } else if (res.status === 400) {
         const body = (await res.json().catch(() => ({}))) as { fields?: AffiliateField[] };
-        setInvalid(body.fields ?? []);
-        setState("idle");
-        return;
+        const fields = body.fields ?? [];
+        setInvalid(fields);
+        setState(fields.length ? "idle" : "failed");
+        if (fields.length) document.getElementById(`af-${fields[0]}`)?.focus();
+      } else {
+        setState(res.status === 429 ? "limit" : "failed");
       }
-      setState(res.status === 429 ? "limit" : "failed");
     } catch {
       setState("failed");
     }
+    setAttempt((n) => n + 1);
   }
 
   if (state === "sent") {
     return (
-      <div className="aff-done" role="status">
+      <div className="aff-done" role="status" tabIndex={-1} ref={done}>
         <Icon.check style={{ width: 22, height: 22, flex: "none" }} />
         <div>
           <b>{t("aff.doneT", { name: sentTo.name })}</b>
@@ -101,9 +112,9 @@ export function AffiliateForm({ messages, privacyHref, fallbackHref }: { message
           {OPTIONAL.includes(f) ? <span className="muted" style={{ fontWeight: 500 }}>{` (${t("aff.optional")})`}</span> : null}
         </label>
         {extra?.area ? (
-          <textarea {...common} rows={4} maxLength={2000} />
+          <textarea {...common} rows={4} maxLength={AFFILIATE_MAX.info} />
         ) : (
-          <input {...common} type={type} inputMode={extra?.inputMode} maxLength={f === "website" || f === "address" ? 200 : 120} />
+          <input {...common} type={type} inputMode={extra?.inputMode} maxLength={f in AFFILIATE_MAX ? AFFILIATE_MAX[f as keyof typeof AFFILIATE_MAX] : 12} />
         )}
         {bad ? (
           <div className="field-err" id={`af-${f}-err`}>
@@ -142,7 +153,7 @@ export function AffiliateForm({ messages, privacyHref, fallbackHref }: { message
         {field("fleetSize", "text", "off", { inputMode: "numeric" })}
         {field("years", "text", "off", { inputMode: "numeric" })}
         {field("country", "text", "country-name")}
-        {field("address", "text", "street-address", { full: true })}
+        {field("address", "text", "address-line1", { full: true })}
         {field("state", "text", "address-level1")}
         {field("airportLocations", "text", "off", { inputMode: "numeric" })}
         {field("localLocations", "text", "off", { inputMode: "numeric" })}
