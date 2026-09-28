@@ -9,7 +9,10 @@ vi.mock("@/lib/affiliate/delivery", async (orig) => ({
   ...(await orig<typeof import("@/lib/affiliate/delivery")>()),
   affiliateFormEnabled: () => form.on,
 }));
-vi.mock("@/lib/search/locations", () => ({ activeLocations: async () => [loc("MCO", "US"), loc("MIA", "US"), loc("CUN", "MX")] }));
+const live = vi.hoisted(() => ({ down: false }));
+vi.mock("@/lib/search/locations", () => ({
+  activeLocations: async () => (live.down ? [] : [loc("MCO", "US"), loc("MIA", "US"), loc("CUN", "MX")]),
+}));
 
 import Affiliates from "./page";
 
@@ -38,6 +41,17 @@ describe("/[lang]/affiliates", () => {
     const html = await render();
     expect(html).toMatch(/<dd>3<\/dd>/);
     expect(html).toMatch(/<dd>2<\/dd>/);
+  });
+
+  it("still renders, without the figures, when TSD's location list is unavailable", async () => {
+    live.down = true;
+    try {
+      const html = await render();
+      expect(html).not.toContain("<dl");
+      expect(html).toContain('href="https://advantage.com/become-an-affiliate/"');
+    } finally {
+      live.down = false;
+    }
   });
 
   it("speaks Spanish", async () => {

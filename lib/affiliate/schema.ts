@@ -18,7 +18,9 @@ const count = (max: number) =>
     z.number().int(),
     z
       .string()
-      .transform((s) => s.trim().replace(/[,\s]/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, ""))
+      // Only a separator followed by exactly three digits is a thousands separator: "2,5" stays
+      // invalid rather than becoming 25.
+      .transform((s) => s.trim().replace(/\s/g, "").replace(/[.,](?=\d{3}(?:\D|$))/g, ""))
       .pipe(z.string().regex(/^\d{1,7}$/))
       .transform(Number),
   ]).pipe(z.number().int().min(0).max(max));

@@ -31,6 +31,9 @@ describe("affiliate inquiry", () => {
     expect(affiliateInquirySchema.safeParse({ ...VALID, fleetSize: "1,200" }).data?.fleetSize).toBe(1200);
     expect(affiliateInquirySchema.safeParse({ ...VALID, fleetSize: "1.200" }).data?.fleetSize).toBe(1200);
     expect(affiliateInquirySchema.safeParse({ ...VALID, fleetSize: "1.2345" }).success).toBe(false);
+    for (const decimal of ["2,5", "12,00", "1,5"]) {
+      expect(affiliateInquirySchema.safeParse({ ...VALID, years: decimal }).success, decimal).toBe(false);
+    }
     for (const bad of ["1e2", "0x10", null, true, "12.5"]) {
       expect(affiliateInquirySchema.safeParse({ ...VALID, years: bad }).success, String(bad)).toBe(false);
     }
