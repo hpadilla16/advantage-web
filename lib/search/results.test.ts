@@ -108,14 +108,13 @@ describe("searchResults: money", () => {
 });
 
 describe("searchResults: photos", () => {
-  it("every mock class gets a stand-in photo", async () => {
+  it("every mock class gets Advantage's own class photo", async () => {
     const r = await search({ location: "MCO" });
     expect(r.offers.length).toBeGreaterThan(0);
-    for (const o of r.offers) expect(o.photo).toMatchObject({ kind: "interim", src: expect.stringMatching(/^\/fleet\/interim\//) });
-    // MVAR's model is "Chrysler Voyager", so it gets that model photo, not the generic minivan.
-    expect(r.offers.find((o) => o.classCode === "MVAR")?.photo?.src).toBe("/fleet/interim/models/chrysler-voyager.jpg");
-    // SFAR's model (Nissan Rogue) has no model photo, so it falls back to the body-type stand-in.
-    expect(r.offers.find((o) => o.classCode === "SFAR")?.photo?.src).toBe("/fleet/interim/large-suv.jpg");
+    // MCO's mock classes are all in Advantage's fleet set, so each shows a licensed class photo.
+    for (const o of r.offers) expect(o.photo).toMatchObject({ kind: "class", src: expect.stringMatching(/^\/fleet\/classes\//) });
+    expect(r.offers.find((o) => o.classCode === "MVAR")?.photo?.src).toBe("/fleet/classes/ivah.jpg");
+    expect(r.offers.find((o) => o.classCode === "SFAR")?.photo?.src).toBe("/fleet/classes/sfar.jpg");
   });
 });
 

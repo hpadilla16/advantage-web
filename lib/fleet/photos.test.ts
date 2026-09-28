@@ -3,73 +3,54 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import nextConfig from "@/next.config";
-import { classPhoto, INTERIM_DIR, modelPhoto } from "./photos";
+import CLASS_PHOTOS from "./class-photos.json";
+import { classPhoto, CLASSES_DIR, INTERIM_DIR } from "./photos";
 
 const src = (code: string) => classPhoto(code)?.src;
 
 describe("classPhoto", () => {
-  it("picks a stand-in by body type and size", () => {
-    for (const c of ["ECAR", "CCAR", "ICAR", "SCAR", "FCAR", "icar"]) expect(src(c)).toBe("/fleet/interim/sedan.jpg");
-    expect(src("CFAR")).toBe("/fleet/interim/small-suv.jpg");
-    expect(src("IFAR")).toBe("/fleet/interim/suv.jpg");
-    expect(src("SFAR")).toBe("/fleet/interim/large-suv.jpg");
-    expect(src("FFAR")).toBe("/fleet/interim/large-suv.jpg");
-    for (const c of ["MVAR", "IVAR", "SVAR", "PVAR", "mvar", "FMAR"]) expect(src(c)).toBe("/fleet/interim/minivan.jpg");
-    for (const c of ["FVAR", "GVAR"]) expect(src(c)).toBe("/fleet/interim/passenger-van.jpg");
-    for (const c of ["PCAR", "LCAR", "EC"]) expect(src(c)).toBe("/fleet/interim/sedan.jpg");
-    expect(src("cfar")).toBe("/fleet/interim/small-suv.jpg");
-    expect(src("IJAR")).toBe("/fleet/interim/suv.jpg");
-    expect(src("SGAR")).toBe("/fleet/interim/large-suv.jpg");
-    expect(classPhoto("ECAR")?.kind).toBe("interim");
-  });
-
-  it("matches TSD model names to a model photo, tolerating 'or similar' and misspellings", () => {
-    // As TSD/advantage.com return them (incl. "Volkswagon", "Nissan Kick", "RAV 4").
-    expect(modelPhoto("Nissan Versa or similar")?.src).toBe("/fleet/interim/models/nissan-versa.jpg");
-    expect(modelPhoto("Toyota Yaris or similar")?.src).toBe("/fleet/interim/models/toyota-yaris.jpg");
-    expect(modelPhoto("Toyota Corolla")?.src).toBe("/fleet/interim/models/toyota-corolla.jpg");
-    expect(modelPhoto("Volkswagon Jetta or simliar")?.src).toBe("/fleet/interim/models/volkswagen-jetta.jpg");
-    expect(modelPhoto("Nissan Altima or simliar")?.src).toBe("/fleet/interim/models/nissan-altima.jpg");
-    expect(modelPhoto("Nissan Kick or similar")?.src).toBe("/fleet/interim/models/nissan-kicks.jpg");
-    expect(modelPhoto("Nissan Kicks")?.src).toBe("/fleet/interim/models/nissan-kicks.jpg");
-    expect(modelPhoto("Toyota RAV 4 or similar")?.src).toBe("/fleet/interim/models/toyota-rav4.jpg");
-    expect(modelPhoto("Toyota Highlander")?.src).toBe("/fleet/interim/models/toyota-highlander.jpg");
-    expect(modelPhoto("Chrysler Voyager")?.src).toBe("/fleet/interim/models/chrysler-voyager.jpg");
-    expect(modelPhoto("Nissan Versa")?.kind).toBe("interim");
-  });
-
-  it("falls back (undefined) for models we have no photo of, and for junk", () => {
-    // Nissan Rogue (SFAR) and the special have no model photo → body-type / placeholder handles them.
-    for (const m of ["Nissan Rogue", "Compact or Larger, Car Selected by Advantage", "", undefined, "Kia"]) {
-      expect(modelPhoto(m)).toBeUndefined();
+  it("serves Advantage's own photo for a class it covers", () => {
+    // Covered by the fleet master; the file lives under /fleet/classes.
+    for (const c of ["ECAR", "CCAR", "ICAR", "FCAR", "CFAR", "IFAR", "SFAR", "FFAR", "MVAR"]) {
+      const p = classPhoto(c);
+      expect(p, c).toMatchObject({ kind: "class" });
+      expect(p!.src.startsWith(CLASSES_DIR + "/"), c).toBe(true);
     }
+    expect(classPhoto("ecar")?.src).toBe(classPhoto("ECAR")?.src); // case-insensitive
   });
 
-  it("every model photo it names exists", () => {
-    for (const m of ["Nissan Versa", "Toyota Highlander", "Chrysler Voyager", "Volkswagon Jetta", "Toyota RAV 4"]) {
-      expect(existsSync(join(process.cwd(), "public", modelPhoto(m)!.src))).toBe(true);
+  it("falls back to a body-type stand-in for a class the set doesn't cover", () => {
+    // WCAR/NCAR/RCAR aren't in the master; they get the generic body-type interim.
+    expect(src("WCAR")).toBe("/fleet/interim/sedan.jpg");
+    expect(classPhoto("WCAR")?.kind).toBe("interim");
+  });
+
+  it("keeps the placeholder for specials, uncovered convertibles/pickups, and junk", () => {
+    // Specials (X) keep the placeholder even though the master lists an XXAR image.
+    // ITAR/PKAR aren't in the master and are a convertible/pickup, which have no body-type stand-in.
+    for (const c of ["XXAR", "XFAR", "ITAR", "PKAR", "", "E"]) expect(classPhoto(c), c).toBeUndefined();
+    // But a convertible Advantage *does* have a photo for shows it (STAR is in the master).
+    expect(classPhoto("STAR")).toMatchObject({ kind: "class" });
+  });
+
+  it("every class photo it names exists on disk, and none is empty", () => {
+    for (const [code, file] of Object.entries(CLASS_PHOTOS as Record<string, string>)) {
+      expect(existsSync(join(process.cwd(), "public", CLASSES_DIR, file)), `${code} -> ${file}`).toBe(true);
     }
-  });
-
-  it("keeps the placeholder where no photo fits", () => {
-    // Specials, a special SUV, convertible, pickup, commercial van, junk.
-    for (const c of ["XXAR", "XFAR", "STAR", "PPAR", "FKAR", "", "E"]) expect(classPhoto(c)).toBeUndefined();
-  });
-
-  it("every photo it names exists", () => {
-    for (const c of ["ECAR", "CFAR", "IFAR", "SFAR", "MVAR", "FVAR"]) {
+    for (const c of ["ECAR", "CFAR", "IFAR", "SFAR", "MVAR"]) {
       expect(existsSync(join(process.cwd(), "public", src(c)!))).toBe(true);
     }
   });
 });
 
 /**
- * The interim photos are not licensed for a public site. While classPhoto can return one,
- * the site must stay out of search engines. Turning indexing on fails here: replace the
- * photos in lib/fleet/photos.ts first.
+ * The body-type interim stand-ins are not licensed for a public site. While classPhoto can still
+ * return one (for a class Advantage's own set doesn't cover), the site must stay out of search
+ * engines. Turning indexing on fails here.
  */
-describe("interim photos stay behind noindex", () => {
-  const usesInterim = ["ECAR", "CFAR", "MVAR"].some((c) => src(c)?.startsWith(INTERIM_DIR));
+describe("interim stand-ins stay behind noindex", () => {
+  // A class with no Advantage photo, so it still resolves to an interim stand-in.
+  const usesInterim = src("WCAR")?.startsWith(INTERIM_DIR);
 
   it("robots.txt disallows everything", () => {
     if (!usesInterim) return;
