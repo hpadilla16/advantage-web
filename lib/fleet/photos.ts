@@ -1,9 +1,11 @@
 import { classInfo, sizeRank } from "./acriss";
+import CLASS_PHOTOS from "./class-photos.json";
 
 /**
- * A class's photo and where it came from. "interim" photos are white-background studio
- * shots the site blends onto a plate and labels "Representative photo"; "class" photos
- * will be Advantage's own, shown as they are.
+ * A class's photo and where it came from. "class" photos are Advantage's own, licensed fleet
+ * photos, shown as a representative photo of the class. "interim" photos are white-background
+ * stand-ins from an earlier RideFleet project (not licensed for the public site), kept only as a
+ * fallback for the few classes Advantage's set doesn't cover.
  */
 export interface ClassPhoto {
   src: string;
@@ -11,61 +13,28 @@ export interface ClassPhoto {
 }
 
 /**
- * INTERIM: stand-in photos, one per body type, until Advantage's own class photos arrive
- * through TSD. They come from an earlier RideFleet project and are not licensed for
- * Advantage's public site: replace them before launch. photos.test.ts fails if the site
- * stops being noindexed while they are in use.
- *
- * TODO(TSD photos): TSD sends relative paths (ClassImageURL, e.g. "carimages/ECAR.jpg",
- * already mapped to Offer.images / CarClass.images). Once the base URL is known: add it to
- * config, allow its host in next.config.ts images.remotePatterns, and resolve
- * `tsdPhoto(offer.images, cls.images) ?? classPhoto(code)` with kind "class".
+ * Advantage's own fleet photos, one representative image per ACRISS class, extracted from the
+ * fleet master (2026-09-28) and deduplicated (identical images shared between classes are stored
+ * once). code → file under /fleet/classes. These are licensed; they need no noindex guard.
  */
-export const INTERIM_DIR = "/fleet/interim";
-
-const interim = (file: string): ClassPhoto => ({ src: `${INTERIM_DIR}/${file}`, kind: "interim" });
+const classFile: Record<string, string> = CLASS_PHOTOS;
+export const CLASSES_DIR = "/fleet/classes";
 
 /**
- * INTERIM model photos: white-background studio shots for the exact models TSD names, so a
- * "Nissan Kicks or similar" card shows a Kicks rather than a generic body-type stand-in. Same
- * licensing status and noindex guard as the body-type interims above (see photos.test.ts).
- *
- * Keyed by the model name reduced to lowercase letters+digits, matched as a substring of TSD's
- * model string (which carries a trailing "or similar" and, at some locations, misspellings like
- * "Volkswagon" or "Nissan Kick"). Longest keys first so a specific model wins.
+ * INTERIM: body-type stand-ins for classes Advantage's set doesn't cover. From an earlier
+ * RideFleet project and not licensed for the public site — photos.test.ts keeps the site
+ * noindexed while any of these can still be served.
  */
-const MODEL_PHOTOS = (
-  [
-    ["chryslervoyager", "chrysler-voyager.jpg"],
-    ["toyotahighlander", "toyota-highlander.jpg"],
-    ["volkswagenjetta", "volkswagen-jetta.jpg"],
-    ["volkswagonjetta", "volkswagen-jetta.jpg"],
-    ["toyotacorolla", "toyota-corolla.jpg"],
-    ["nissanaltima", "nissan-altima.jpg"],
-    ["toyotarav4", "toyota-rav4.jpg"],
-    ["toyotayaris", "toyota-yaris.jpg"],
-    ["nissanversa", "nissan-versa.jpg"],
-    ["nissankick", "nissan-kicks.jpg"],
-  ] as [key: string, file: string][]
-).sort((a, b) => b[0].length - a[0].length);
+export const INTERIM_DIR = "/fleet/interim";
+const interim = (file: string): ClassPhoto => ({ src: `${INTERIM_DIR}/${file}`, kind: "interim" });
 
-/** A photo of the exact model TSD names, or undefined to fall back to the body-type photo. */
-export function modelPhoto(model: string | undefined): ClassPhoto | undefined {
-  const key = (model ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (!key) return undefined;
-  const hit = MODEL_PHOTOS.find(([k]) => key.includes(k));
-  return hit ? interim(`models/${hit[1]}`) : undefined;
-}
-
-/** A representative photo for a class, or undefined to keep the drawn placeholder. */
-export function classPhoto(code: string): ClassPhoto | undefined {
+/** The body-type stand-in for a class, or undefined to keep the drawn placeholder. */
+function interimPhoto(code: string): ClassPhoto | undefined {
   const { group, category } = classInfo(code);
-  // Specials are "compact or larger, chosen at pickup": no one body to show.
   if (category === "X") return undefined;
   const type = code[1]?.toUpperCase();
   if (group === "cars") {
-    // Convertibles and roadsters look nothing like a sedan.
-    if (type === "T" || type === "N") return undefined;
+    if (type === "T" || type === "N") return undefined; // convertibles/roadsters: not a sedan
     return interim("sedan.jpg");
   }
   if (group === "suvs") {
@@ -75,11 +44,22 @@ export function classPhoto(code: string): ClassPhoto | undefined {
     return interim("large-suv.jpg");
   }
   if (group === "vans") {
-    // Commercial vans (K) have no stand-in: better the placeholder than a people-mover.
-    if (type === "K") return undefined;
-    // Full-size (F/G) V codes are 12–15 seat passenger vans; the rest (MVAR, IVAR, PVAR...)
-    // are minivans in US fleets.
+    if (type === "K") return undefined; // commercial vans: better the placeholder than a people-mover
     return type === "V" && (category === "F" || category === "G") ? interim("passenger-van.jpg") : interim("minivan.jpg");
   }
   return undefined;
+}
+
+/**
+ * A representative photo for a class: Advantage's own where we have it, otherwise a body-type
+ * stand-in, otherwise undefined to keep the drawn placeholder. Specials ("compact or larger,
+ * chosen at pickup") keep the placeholder even if the master lists an image, since no one car
+ * represents them.
+ */
+export function classPhoto(code: string): ClassPhoto | undefined {
+  const c = code?.toUpperCase();
+  if (classInfo(c).category === "X") return undefined;
+  const own = classFile[c];
+  if (own) return { src: `${CLASSES_DIR}/${own}`, kind: "class" };
+  return interimPhoto(c);
 }

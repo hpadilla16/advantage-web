@@ -2,7 +2,7 @@ import "server-only";
 import { counterChargesFor, locationContent } from "@/lib/content/locations";
 import type { Cents, Location, OptionalService, TsdPricing } from "@/lib/domain/types";
 import { classInfo, debitAllowed, sizeRank, type BodyGroup } from "@/lib/fleet/acriss";
-import { classPhoto, modelPhoto, type ClassPhoto } from "@/lib/fleet/photos";
+import { classPhoto, type ClassPhoto } from "@/lib/fleet/photos";
 import { isUsLocation, regionOf, type Region } from "@/lib/geo";
 import { translator, type Locale } from "@/lib/i18n";
 import { modelName } from "@/lib/text";
@@ -200,7 +200,7 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
         minAge: o.minAge,
         freeMiles: o.freeMiles,
         debitAllowed: debitAllowed(o.classCode),
-        photo: modelPhoto(o.model ?? cls?.similar) ?? classPhoto(o.classCode),
+        photo: classPhoto(o.classCode),
         estimate: o.pricing
           ? incompleteIf(feeMissing(fee, o.classCode, o.pricing), buildEstimate({ pricing: o.pricing, currency: o.currency, counterCharges }))
           : undefined,
