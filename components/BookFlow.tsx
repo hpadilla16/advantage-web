@@ -75,7 +75,8 @@ export function BookFlow(p: BookProps) {
   const [values, setValues] = useState<Record<Field, string>>({ firstName: "", lastName: "", email: "", phone: "", flight: "" });
   const [invalid, setInvalid] = useState<Field[]>([]);
   const [emailOffers, setEmailOffers] = useState(false);
-  const [agree, setAgree] = useState({ terms: false, privacy: false, comms: false });
+  const [agree, setAgree] = useState({ terms: false, privacy: false });
+  const [textUpdates, setTextUpdates] = useState(false);
   const [agreeMissing, setAgreeMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,14 +118,14 @@ export function BookFlow(p: BookProps) {
     setError(null);
     const bad = validate(values, p.flightRequired);
     setInvalid(bad);
-    const allAgreed = agree.terms && agree.privacy && agree.comms;
+    const allAgreed = agree.terms && agree.privacy;
     setAgreeMissing(!allAgreed);
     if (bad.length) {
       document.getElementById(`bk-${bad[0]}`)?.focus();
       return;
     }
     if (!allAgreed) {
-      const first = (["terms", "privacy", "comms"] as const).find((k) => !agree[k])!;
+      const first = (["terms", "privacy"] as const).find((k) => !agree[k])!;
       document.getElementById(`bk-agree-${first}`)?.focus();
       return;
     }
@@ -148,7 +149,7 @@ export function BookFlow(p: BookProps) {
           },
           flight: values.flight.trim() || undefined,
           termsAccepted: true,
-          textUpdates: true,
+          textUpdates,
           emailOffers,
         }),
       });
@@ -595,24 +596,29 @@ export function BookFlow(p: BookProps) {
                     .
                   </span>
                 </label>
-                <label className="check">
-                  <input
-                    id="bk-agree-comms"
-                    type="checkbox"
-                    checked={agree.comms}
-                    aria-invalid={agreeMissing && !agree.comms ? true : undefined}
-                    aria-describedby={agreeMissing && !agree.comms ? "bk-agree-err" : undefined}
-                    onChange={(ev) => setAgree((a) => ({ ...a, comms: ev.target.checked }))}
-                  />
-                  <span>{t("book.agreeComms")}</span>
-                </label>
-                {agreeMissing && !(agree.terms && agree.privacy && agree.comms) ? (
+                {agreeMissing && !(agree.terms && agree.privacy) ? (
                   <div className="field-err" id="bk-agree-err">
                     {t("book.agreeNeeded")}
                   </div>
                 ) : null}
               </fieldset>
+              <p className="muted" style={{ fontSize: 13.5, marginTop: 10 }}>
+                {t("book.emailNotice")}
+              </p>
               <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
+              <label className="check opt-sms">
+                <input type="checkbox" checked={textUpdates} onChange={(ev) => setTextUpdates(ev.target.checked)} />
+                <span>
+                  {t("book.smsOpt")}{" "}
+                  <span className="muted" style={{ fontSize: 12.5 }}>
+                    {t("book.smsFine")}{" "}
+                    <a href={p.privacyHref} target="_blank" rel="noopener noreferrer">
+                      {t("book.smsPrivacy")}
+                      <span className="sr"> {t("misc.newTab")}</span>
+                    </a>
+                  </span>
+                </span>
+              </label>
               <label className="check" style={{ margin: "6px 0" }}>
                 <input type="checkbox" checked={emailOffers} onChange={(ev) => setEmailOffers(ev.target.checked)} /> {t("rev.optEmail")}
               </label>

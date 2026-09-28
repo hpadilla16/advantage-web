@@ -105,6 +105,27 @@ describe("createBooking (mock TSD)", () => {
     expect(sent[0].payload.CompanyNumber).toBeUndefined();
   });
 
+  it("logs which terms and wording were agreed to (no PII), and sends texts only when opted in", async () => {
+    const mock = createMockTsd({ record: true });
+    const tsd = createTsd({}, { transport: mock });
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      const req = parse({ rateId: await rateFor(tsd, "CCAR"), textUpdates: true }).data!;
+      const out = await createBooking(tsd, req);
+      expect(out.ok).toBe(true);
+      const sent = mock.requests.filter((r) => r.messageId === "ADDREZ");
+      expect(sent[0].payload).toMatchObject({ TermsAndConditions: "Y", TextOK: "Y" });
+      const line = info.mock.calls.map((c) => String(c[0])).find((l) => l.includes('"booking.consent"'))!;
+      const logged = JSON.parse(line);
+      expect(logged).toMatchObject({ location: "MCO", consent: expect.any(String), textOK: true, emailOptIn: false });
+      expect(logged.terms).toMatch(/^[0-9a-f]{12}$/);
+      expect(logged.confirmation).toBe(out.ok ? out.confirmation : "");
+      expect(line).not.toMatch(/Núñez|ana@example|555-0100/);
+    } finally {
+      info.mockRestore();
+    }
+  });
+
   it("carries the location's TSD underage fee for a 21–24 driver, as the quote did", async () => {
     const mock = createMockTsd({ record: true });
     const tsd = createTsd({}, { transport: mock });
