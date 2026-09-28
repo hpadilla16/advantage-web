@@ -614,6 +614,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .aff-form textarea[aria-invalid="true"]{border-color:var(--bad)}
 .aff-send{width:100%;margin-top:14px}
 .aff-note{font-size:12.5px;margin-top:10px;text-align:center}
+.aff-note a{display:inline-block;padding-block:8px}
 .aff-done{display:flex;gap:12px;align-items:flex-start;background:var(--teal-tint);border-radius:var(--r-md);padding:16px;color:var(--teal-text)}
 .aff-done b{color:var(--ink);font-size:16px}
 .aff-done p{margin-top:4px}
