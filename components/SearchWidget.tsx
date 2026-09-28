@@ -63,7 +63,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
 
   const loc = byId.get(locId);
   const ret = returnElse ? byId.get(retId) : loc;
-  const label = (l?: WidgetLocation) => (l ? `${l.id} · ${l.name}` : "");
+  // "CHA" rather than "CHA · CHA" for a location TSD sends with no name and no city.
+  const label = (l?: WidgetLocation) => (l ? (l.name === l.id ? l.id : `${l.id} · ${l.name}`) : "");
 
   // The times actually used: the customer's choice moved to the nearest open time (a location
   // change can make the previous time invalid). Derived, not stored, so it can't drift.
@@ -119,6 +120,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
 
   useEffect(() => {
     if (!dpOpen) return;
+    // The picker now opens below the hero: bring its times and Apply button on screen.
+    dpRef.current?.scrollIntoView({ block: "nearest" });
     const onDown = (e: MouseEvent) => {
       if (dpRef.current && !dpRef.current.contains(e.target as Node) && !dateBtnRef.current?.contains(e.target as Node)) setDpOpen(false);
     };
@@ -273,9 +276,13 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                       >
                         <span className="code">{l.id}</span>
                         <span>
-                          <span className="nm">{l.name}</span>
-                          <br />
-                          <span className="sub">{l.city}</span>
+                          {l.name !== l.id ? <span className="nm">{l.name}</span> : null}
+                          {l.city && l.city !== l.name ? (
+                            <>
+                              <br />
+                              <span className="sub">{l.city}</span>
+                            </>
+                          ) : null}
                         </span>
                       </div>
                     ))}
@@ -285,7 +292,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
               {preview ? (
                 <div className="ta-prev">
                   <h4>
-                    {preview.name} ({preview.id})
+                    {preview.name === preview.id ? preview.id : `${preview.name} (${preview.id})`}
                   </h4>
                   <div className="muted">{[preview.city, preview.countryName].filter(Boolean).join(" · ")}</div>
                   <div className="loc-meta">

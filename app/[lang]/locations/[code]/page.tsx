@@ -18,7 +18,7 @@ import { getTsd } from "@/lib/tsd";
 export async function generateMetadata({ params }: PageProps<"/[lang]/locations/[code]">): Promise<Metadata> {
   const { code } = await params;
   const l = (await activeLocations()).find((x) => x.id === code.toUpperCase());
-  return { title: l ? `${l.name} (${l.id})` : code.toUpperCase() };
+  return { title: l ? (l.name === l.id ? l.id : `${l.name} (${l.id})`) : code.toUpperCase() };
 }
 
 export default async function LocationPage({ params }: PageProps<"/[lang]/locations/[code]">) {
