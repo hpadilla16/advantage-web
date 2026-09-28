@@ -95,6 +95,14 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
                 <li>
                   <a href="tel:18007775500">1-800-777-5500</a>
                 </li>
+                <li>
+                  <Link href={`/${lang}/locations`}>{t("foot.terms")}</Link>
+                </li>
+                <li>
+                  <a href="https://advantage.com/privacy-policy/" target="_blank" rel="noopener noreferrer">
+                    {t("foot.privacy")}
+                  </a>
+                </li>
               </ul>
             </div>
           </div>

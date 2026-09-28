@@ -9,6 +9,7 @@ import { locationContent } from "@/lib/content/locations";
 import type { OptionalService, Policy } from "@/lib/domain/types";
 import { hasMessage, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { BOOK_MESSAGES } from "@/lib/i18n/prefixes";
+import { policiesFor } from "@/lib/policies";
 import { contextFromHeaders } from "@/lib/request";
 import { searchToParams } from "@/lib/search/params";
 import { parseSearch, pickupOf } from "@/lib/search/query";
@@ -85,8 +86,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       ? [{ code: e.code, description: e.description, amount: e.amount, calc: e.calc }]
       : [],
   );
-  const wanted = lang === "es" ? "SPANISH" : "ENGLISH";
-  const shown = policies.some((p) => p.language === wanted) ? policies.filter((p) => p.language === wanted) : policies.filter((p) => p.language === "ENGLISH");
+  const shown = policiesFor(policies, lang);
   const content = locationContent(l.id, { includeSample: tsd.mode === "mock", lang });
 
   return (
@@ -95,6 +95,8 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       messages={messagesFor(lang, BOOK_MESSAGES)}
       search={q}
       resultsHref={resultsHref}
+      policiesHref={`/${lang}/locations/${l.id}/policies`}
+      privacyHref="https://advantage.com/privacy-policy/"
       offer={offer}
       currency={outcome.currency}
       region={outcome.region}

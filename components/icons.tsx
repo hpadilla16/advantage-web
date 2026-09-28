@@ -142,7 +142,8 @@ export const Icon = {
 
 /**
  * The class's photo on a light plate, or a neutral car silhouette on a dark frame when there
- * is none. `caption` labels either: "Representative photo" under a photo, "Fleet photo" on the drawing.
+ * is none. Photos carry no visible caption; `caption` is the frame's accessible name (unless
+ * decorative) and the visible label under the drawing.
  */
 export function CarFrame({
   group,
@@ -172,7 +173,6 @@ export function CarFrame({
           sizes="(max-width: 760px) 100vw, (max-width: 1060px) 220px, 260px"
           {...(eager ? ({ loading: "eager", fetchPriority: "high" } as const) : {})}
         />
-        <span className="cap">{caption}</span>
         {tag ? <span className="tag">{tag}</span> : null}
       </div>
     );

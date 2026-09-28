@@ -29,7 +29,7 @@
   --nav-btn-line:rgba(255,255,255,.18); --nav-seg:rgba(255,255,255,.09); --nav-seg-on-bg:#fff; --nav-seg-on:#0B0D13; --nav-menu-bg:#0B0D13;
   --nav-shade:rgba(0,0,0,.82);
   --teal-text:#8CB0FF; --teal-tint:#111D38; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
-  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --shadow-2:0 22px 56px rgba(0,0,0,.6); --photo-plate:#C9CFDA;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --shadow-2:0 22px 56px rgba(0,0,0,.6); --photo-plate:#D6D9DE;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -181,10 +181,9 @@ button{font-family:inherit}
 .frame .tag{position:absolute;top:10px;left:10px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:var(--r-pill);background:var(--orange);color:var(--orange-ink)}
 /* class photos; interim ones are studio shots on white: multiply melts the white into the plate */
 .frame.photo::before{content:none}
-.frame.photo img{object-fit:contain;padding:14px 18px 30px}
-.frame.interim{background:var(--photo-plate);isolation:isolate}
-.frame.interim img{mix-blend-mode:multiply}
-.frame.interim .cap{color:rgba(28,33,48,.75);font-size:10.5px;letter-spacing:.12em;font-weight:700}
+.frame.photo img{object-fit:contain;padding:12px 16px}
+.frame.photo{background:var(--photo-plate);isolation:isolate}
+.frame.photo img{mix-blend-mode:multiply}
 
 /* funnel */
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
@@ -306,6 +305,14 @@ summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
 .sum-car{display:flex;gap:12px;align-items:center;margin-bottom:12px}
 .sum-car .frame{width:96px;min-height:60px;aspect-ratio:auto;border-radius:8px}
 .sum-car .frame svg{width:70%}
+.sum-car .frame.photo img{padding:5px 8px}
+.pol-sec + .pol-sec{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.pol-sec h2{font-size:18px}
+.pol-sec p{font-size:15px;margin-top:6px;max-width:68ch;white-space:pre-line}
+fieldset.agree{border:0;margin:0;padding:0;min-width:0}
+.agree legend{padding:0;font-weight:600;font-size:14px;margin-bottom:2px}
+.agree .check,.check.opt{display:flex;align-items:flex-start;margin:8px 0}
+.agree .check input,.check.opt input{flex:none;margin-top:2px;scroll-margin-bottom:96px}
 .sum-car .frame .cap{display:none}
 .ledger{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .ledger .bl{font-size:14px}
@@ -554,7 +561,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 
 /* Printing a booking confirmation: page content only, dark text on white. */
 @media print{
-  .nav,.foot,.help-fab,.mbar,.sumbar,.steps,.btn,.banner.sample{display:none!important}
+  .nav,.foot,.help-fab,.mbar,.sumbar,.steps,.btn,.banner.sample,.no-print{display:none!important}
   body{background:#fff}
   .hero-min,.refbox div{background:none!important;color:#000!important;border-color:#999!important}
   .hero-min p{color:#222!important}
@@ -563,3 +570,4 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
   .aside{position:static}
   .panel{box-shadow:none;break-inside:avoid}
 }
+@media print{.pol-panel{break-inside:auto}.pol-sec{break-inside:avoid}.pol-sec h2{break-after:avoid}}

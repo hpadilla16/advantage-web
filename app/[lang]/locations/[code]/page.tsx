@@ -10,6 +10,7 @@ import { nowIn, regionOf, timeZoneOf } from "@/lib/geo";
 import { addDays } from "@/lib/hours";
 import { formatMoney, hasMessage, intlLocale, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
+import { policiesFor } from "@/lib/policies";
 import { activeLocations } from "@/lib/search/locations";
 import { defaultSearch, toWidgetLocation } from "@/lib/search/widget";
 import { countryLabel, sentenceCase } from "@/lib/text";
@@ -37,10 +38,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
     tsd.policies(l.id).catch((): Policy[] => []),
     tsd.cards(l.id).catch(() => []),
   ]);
-  const wanted = lang === "es" ? "SPANISH" : "ENGLISH";
-  const shownPolicies = policies.some((p) => p.language === wanted)
-    ? policies.filter((p) => p.language === wanted)
-    : policies.filter((p) => p.language === "ENGLISH");
+  const shownPolicies = policiesFor(policies, lang);
   const money = (c: number) => formatMoney(c, l.currency, lang);
   const region = regionOf(l.address);
   const insurance = t(region === "FL" ? "ins.FL" : region === "MX" ? "ins.MX" : region === "CR" ? "ins.CR" : "ins.none");
@@ -240,6 +238,9 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
           {shownPolicies.length ? (
             <>
               <h3 style={{ marginTop: 16 }}>{t("loc.policies")}</h3>
+              <p style={{ marginTop: 6 }}>
+                <Link href={`/${lang}/locations/${l.id}/policies`}>{t("pol.viewAll")} →</Link>
+              </p>
               {shownPolicies.map((p, i) => {
                 const key = `pol.${p.type.toUpperCase()}`;
                 return (
