@@ -13,8 +13,11 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
   try {
-    return NextResponse.json(await helpFor(lang, code), {
-      headers: { "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600" },
+    const data = await helpFor(lang, code);
+    // Never let the CDN hold on to an outage: an empty list or unloadable answers are retried.
+    const failed = data.locations.length === 0 || data.answers === null;
+    return NextResponse.json(data, {
+      headers: { "Cache-Control": failed ? "no-store" : "public, max-age=0, s-maxage=300, stale-while-revalidate=3600" },
     });
   } catch (err) {
     return failure(err);

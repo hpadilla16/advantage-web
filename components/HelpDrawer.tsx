@@ -74,30 +74,43 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
   const [answers, setAnswers] = useState<HelpAnswer[] | null | undefined>();
   const [loading, setLoading] = useState(false);
   const cache = useRef(new Map<string, HelpPayload>());
-  const searchRef = useRef<HTMLSelectElement>(null);
+  // Each load gets a number; a reply that isn't for the latest one is dropped, so picking SJU then
+  // MCO quickly can never leave SJU's answers under the MCO name.
+  const seq = useRef(0);
+  const locRef = useRef<HTMLSelectElement>(null);
   const returnFocus = useRef<Element | null>(null);
   const drawerRef = useRef<HTMLElement>(null);
   useFocusTrap(drawerRef, open);
 
   async function load(id: string) {
+    const my = ++seq.current;
     setPicked(id);
     setExpanded(null);
     const key = id || "-";
     const hit = cache.current.get(key);
-    if (hit) return show(hit);
+    if (hit) {
+      setLoading(false);
+      return show(hit);
+    }
+    // Don't leave the previous location's answers up under the new name while this one loads.
+    setLocation(undefined);
+    setAnswers(undefined);
     setLoading(true);
     try {
       const res = await fetch(`/api/help?lang=${encodeURIComponent(lang)}${id ? `&location=${encodeURIComponent(id)}` : ""}`);
       if (!res.ok) throw new Error(String(res.status));
       const data = (await res.json()) as HelpPayload;
-      cache.current.set(key, data);
+      if (my !== seq.current) return;
+      // Only good answers are kept: a failure is retried the next time.
+      if (data.answers !== null && data.locations.length) cache.current.set(key, data);
       show(data);
     } catch {
+      if (my !== seq.current) return;
       // The picker couldn't load: keep what we have; a picked location shows the call line.
       setLocation(undefined);
       setAnswers(id ? null : undefined);
     } finally {
-      setLoading(false);
+      if (my === seq.current) setLoading(false);
     }
   }
 
@@ -123,7 +136,7 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
 
   useEffect(() => {
     if (!open) return;
-    searchRef.current?.focus();
+    locRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -142,13 +155,15 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
 
   const item = (k: string, question: string, answer: string, source?: string) => {
     const isOpen = expanded === k;
+    // TSD categories have spaces ("DEPOSIT RULES"); an id can't.
+    const id = `fa-${k.replace(/[^A-Za-z0-9_-]/g, "-")}`;
     return (
       <div className="faq" key={k}>
-        <button type="button" aria-expanded={isOpen} aria-controls={`fa-${k}`} onClick={() => setExpanded(isOpen ? null : k)}>
+        <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => setExpanded(isOpen ? null : k)}>
           {question}
           <span aria-hidden="true">{isOpen ? "−" : "+"}</span>
         </button>
-        <div className="a" id={`fa-${k}`} hidden={!isOpen}>
+        <div className="a" id={id} hidden={!isOpen}>
           <span style={{ whiteSpace: "pre-line" }}>{answer}</span>
           {source ? <span className="src">{source}</span> : null}
         </div>
@@ -175,9 +190,9 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
             {text.loc}
           </label>
           <select
-            ref={searchRef}
+            ref={locRef}
             id="help-loc"
-            className="search help-loc"
+            className={`search help-loc${picked ? " picked" : ""}`}
             value={picked}
             onChange={(e) => {
               remember(e.target.value);
@@ -206,7 +221,8 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
                   </a>
                 ) : null}
                 <a className="btn btn-ghost btn-sm" href={location.termsHref} target="_blank" rel="noopener noreferrer">
-                  {text.allTerms} ↗<span className="sr"> {text.newTab}</span>
+                  {text.allTerms} <span aria-hidden="true">↗</span>
+                  <span className="sr"> {text.newTab}</span>
                 </a>
               </div>
             </div>
@@ -219,7 +235,7 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
           </label>
           <input id="faq-search" className="search" type="search" placeholder={text.search} value={query} onChange={(e) => setQuery(e.target.value)} />
 
-          <div aria-live="polite">
+          <div aria-live="polite" aria-busy={loading}>
             {loading ? <p className="muted help-hint">{text.loading}</p> : null}
             {!loading && picked && answers === null ? (
               <div className="banner" style={{ marginTop: 12 }}>
