@@ -29,7 +29,7 @@
   --nav-btn-line:rgba(255,255,255,.18); --nav-seg:rgba(255,255,255,.09); --nav-seg-on-bg:#fff; --nav-seg-on:#0B0D13; --nav-menu-bg:#0B0D13;
   --nav-shade:rgba(0,0,0,.82);
   --teal-text:#8CB0FF; --teal-tint:#111D38; --ok:#3FBF84; --ok-tint:#10301F; --warn:#E7B45A; --warn-tint:#33280F; --bad:#FF7A6E;
-  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --photo-plate:#D6D9DE;
+  --shadow-1:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); --glass-light:rgba(22,26,37,.96); --shadow-2:0 22px 56px rgba(0,0,0,.6); --photo-plate:#D6D9DE;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -78,8 +78,10 @@ button{font-family:inherit}
 .menu-btn{display:none}
 
 /* hero */
-.hero{position:relative;background:linear-gradient(165deg,#1B2030 0%,#0B0D13 72%);color:#fff;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:-20%;background:radial-gradient(42% 42% at 78% 18%,var(--teal-glow),transparent 62%);animation:drift 22s ease-in-out infinite;pointer-events:none}
+/* Clip sideways only (the glow is wider than the page); vertically the location list and the
+   date picker must be able to open past the bottom of the hero. */
+.hero{position:relative;background:linear-gradient(165deg,#1B2030 0%,#0B0D13 72%);color:#fff;overflow-x:clip;overflow-y:visible}
+.hero::before{content:"";position:absolute;inset:0 -20%;background:radial-gradient(42% 42% at 78% 18%,var(--teal-glow),transparent 62%);animation:drift 22s ease-in-out infinite;pointer-events:none}
 .hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 75%);mask-image:linear-gradient(180deg,#000 0%,transparent 75%);pointer-events:none}
 @keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-4%,3%)}}
 .hero .wrap{position:relative;z-index:1;padding-block:56px 40px}
@@ -395,6 +397,9 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
   .mobile-menu .seg{display:inline-flex}
   .wgrid{grid-template-columns:1fr}
   .ta-pop,.dp-pop{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;border-radius:18px 18px 0 0;max-height:86vh;overflow:auto}
+  /* backdrop-filter makes the widget the containing block for fixed children: drop it so the
+     sheets sit at the bottom of the screen, not of the widget (it's 95% opaque anyway). */
+  .widget{backdrop-filter:none}
   .ta-pop{grid-template-columns:1fr}
   .ta-prev{display:none}
   .dp-months{grid-template-columns:1fr}
@@ -486,7 +491,7 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 .sumbar .trip{margin:0}
 
 /* ---- Home banner: the white car by day, the black car by night (Sept 2026) ---- */
-.hero.has-photo{background:#fff;color:var(--ink);isolation:isolate;margin-top:-64px}
+.hero.has-photo{background:#fff;color:var(--ink);isolation:isolate;margin-top:-64px;z-index:1}
 .hero.has-photo::before,.hero.has-photo::after{display:none}
 .hero.has-photo .wrap{padding-top:120px}
 .hero.has-photo h1{color:#0B0D13}
