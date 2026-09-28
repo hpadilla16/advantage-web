@@ -14,6 +14,7 @@ import type {
   Weekday,
 } from "@/lib/domain/types";
 import { toIso2 } from "@/lib/geo";
+import { placeName } from "@/lib/text";
 import { fromTsdDateTime, parseHours } from "./dates";
 import { asArray, asRecord, bool, cents, int, num, str } from "./xml";
 
@@ -72,15 +73,22 @@ export function mapLocation(n: Node): Location {
   }
   const shuttleMinutes = int(n.ShuttleTime);
   const shuttleDistance = num(n.ShuttleDistance);
+  const id = str(n.RentalLocationID) ?? "";
+  // Keep the location's code and its state/province code ("HOUSTON TX" -> "Houston TX").
+  const keep = [id, str(n.AddressState)?.toUpperCase()].filter((k): k is string => !!k);
+  const city = placeName(str(n.AddressCity), keep) || undefined;
+  const given = placeName(str(n.RentalLocationName), keep);
   return {
-    id: str(n.RentalLocationID) ?? "",
-    name: str(n.RentalLocationName) ?? "",
+    id,
+    // Some locations come with no name, just their code ("DFW"), or in capitals: show a readable
+    // name, falling back to the city, then the code, so the search box never reads "CED · ".
+    name: given && given !== id ? given : city || id,
     type: type === "1" || type.startsWith("affil") ? "affiliate" : "corporate",
     status: locationStatus(str(n.RentalLocationStatus)),
     address: {
       line1: str(n.AddressLine1),
       line2: str(n.AddressLine2),
-      city: str(n.AddressCity),
+      city,
       state: str(n.AddressState)?.toUpperCase(),
       stateName: str(n.AddressStateName),
       postalCode: str(n.AddressZipCode),
@@ -309,7 +317,7 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
       name: str(vendor.VendorName),
       phone: str(vendor.PhoneNumber),
       email: str(vendor.VendorEmailAddress),
-      city: str(vendor.AddressCity),
+      city: placeName(str(vendor.AddressCity), [str(vendor.AddressState)?.toUpperCase() ?? ""]) || undefined,
       country: toIso2(str(vendor.AddressCountry)),
     },
     classCode: str(p.ClassCode),
