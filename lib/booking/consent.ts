@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Policy } from "@/lib/domain/types";
+import type { Tsd } from "@/lib/tsd";
+import type { BookingRequest } from "./schema";
 
 /**
  * Bump whenever the wording of the booking agreements changes (components/BookFlow.tsx and the
@@ -17,4 +19,38 @@ export function termsFingerprint(policies: Policy[]): string {
     .sort()
     .join("\u0002");
   return createHash("sha256").update(canon).digest("hex").slice(0, 12);
+}
+
+/**
+ * With no customer database, the reservation in TSD (TermsAndConditions/TextOK/OptInEmail) is the
+ * record of consent; this line adds which terms text and which on-screen wording it was. No PII.
+ * Runs after the response (next/server `after`), so the renter never waits on it.
+ */
+export async function logConsent(tsd: Tsd, req: BookingRequest, confirmation: string): Promise<void> {
+  let terms = "unavailable";
+  try {
+    // Usually a cache hit; the cap bounds how long the function stays alive after responding.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error("timeout")), 1500);
+    });
+    try {
+      terms = termsFingerprint(await Promise.race([tsd.policies(req.search.location), timeout]));
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    // The reference cache couldn't load the terms; still log the rest.
+  }
+  console.info(
+    JSON.stringify({
+      at: "booking.consent",
+      confirmation,
+      location: req.search.location,
+      terms,
+      consent: CONSENT_VERSION,
+      textOK: req.textUpdates,
+      emailOptIn: req.emailOffers,
+    }),
+  );
 }

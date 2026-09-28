@@ -606,7 +606,7 @@ export function BookFlow(p: BookProps) {
                 {t("book.emailNotice")}
               </p>
               <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
-              <label className="check opt-sms">
+              <label className="check opt">
                 <input type="checkbox" checked={textUpdates} onChange={(ev) => setTextUpdates(ev.target.checked)} />
                 <span>
                   {t("book.smsOpt")}{" "}
@@ -619,8 +619,9 @@ export function BookFlow(p: BookProps) {
                   </span>
                 </span>
               </label>
-              <label className="check" style={{ margin: "6px 0" }}>
-                <input type="checkbox" checked={emailOffers} onChange={(ev) => setEmailOffers(ev.target.checked)} /> {t("rev.optEmail")}
+              <label className="check opt">
+                <input type="checkbox" checked={emailOffers} onChange={(ev) => setEmailOffers(ev.target.checked)} />
+                <span>{t("rev.optEmail")}</span>
               </label>
 
               {error ? (

@@ -3,6 +3,7 @@ import { createTsd } from "@/lib/tsd";
 import { TsdTransportError } from "@/lib/tsd/errors";
 import { createMockTsd } from "@/lib/tsd/mock/server";
 import type { TsdTransport } from "@/lib/tsd/transport";
+import { logConsent } from "./consent";
 import { bookingRequestSchema, createBooking, splitFlight } from "./create";
 import { bookingEnabled } from "./enabled";
 import { fieldsFromPaths } from "./schema";
@@ -115,6 +116,7 @@ describe("createBooking (mock TSD)", () => {
       expect(out.ok).toBe(true);
       const sent = mock.requests.filter((r) => r.messageId === "ADDREZ");
       expect(sent[0].payload).toMatchObject({ TermsAndConditions: "Y", TextOK: "Y" });
+      await logConsent(tsd, req, out.ok ? out.confirmation : "");
       const line = info.mock.calls.map((c) => String(c[0])).find((l) => l.includes('"booking.consent"'))!;
       const logged = JSON.parse(line);
       expect(logged).toMatchObject({ location: "MCO", consent: expect.any(String), textOK: true, emailOptIn: false });

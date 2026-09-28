@@ -6,7 +6,6 @@ import type { Tsd } from "@/lib/tsd";
 import type { RequestContext } from "@/lib/tsd/envelope";
 import { TsdError, TsdTransportError } from "@/lib/tsd/errors";
 import { logTsdFailure } from "@/lib/tsd/log";
-import { CONSENT_VERSION, termsFingerprint } from "./consent";
 import { bookingRequestSchema, type BookingRequest } from "./schema";
 
 /** "AA 1234", "AA1234" or "1234": airline code (optional) and flight number. */
@@ -97,7 +96,6 @@ export async function createBooking(tsd: Tsd, req: BookingRequest, context?: Req
       logTsdFailure("booking.underage", err);
       confirmation = await send(undefined);
     }
-    await logConsent(tsd, req, confirmation);
     return { ok: true, confirmation };
   } catch (err) {
     // Only an RSPERR reply proves TSD didn't create it. Anything else (timeout, dropped body,
@@ -119,33 +117,6 @@ export async function createBooking(tsd: Tsd, req: BookingRequest, context?: Req
     );
     return { ok: false, error: "unconfirmed" };
   }
-}
-
-/**
- * With no customer database, the reservation in TSD (TermsAndConditions/TextOK/OptInEmail) is the
- * record of consent; this line adds which terms text and which on-screen wording it was. No PII.
- * Never fails a booking that TSD has already confirmed.
- */
-async function logConsent(tsd: Tsd, req: BookingRequest, confirmation: string): Promise<void> {
-  let terms = "unavailable";
-  try {
-    // Normally a cache hit (the book page just read them); never hold the confirmation for it.
-    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 1500).unref?.());
-    terms = termsFingerprint(await Promise.race([tsd.policies(req.search.location), timeout]));
-  } catch {
-    // The reference cache couldn't load the terms; still log the rest.
-  }
-  console.info(
-    JSON.stringify({
-      at: "booking.consent",
-      confirmation,
-      location: req.search.location,
-      terms,
-      consent: CONSENT_VERSION,
-      textOK: req.textUpdates,
-      emailOptIn: req.emailOffers,
-    }),
-  );
 }
 
 export { splitFlight };
