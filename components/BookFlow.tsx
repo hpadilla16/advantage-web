@@ -75,8 +75,8 @@ export function BookFlow(p: BookProps) {
   const [values, setValues] = useState<Record<Field, string>>({ firstName: "", lastName: "", email: "", phone: "", flight: "" });
   const [invalid, setInvalid] = useState<Field[]>([]);
   const [emailOffers, setEmailOffers] = useState(false);
-  const [accepted, setAccepted] = useState(false);
-  const [acceptMissing, setAcceptMissing] = useState(false);
+  const [agree, setAgree] = useState({ terms: false, privacy: false, comms: false });
+  const [agreeMissing, setAgreeMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // After an unconfirmed attempt the button stays off: a second ADDREZ could double-book.
@@ -117,13 +117,15 @@ export function BookFlow(p: BookProps) {
     setError(null);
     const bad = validate(values, p.flightRequired);
     setInvalid(bad);
-    setAcceptMissing(!accepted);
+    const allAgreed = agree.terms && agree.privacy && agree.comms;
+    setAgreeMissing(!allAgreed);
     if (bad.length) {
       document.getElementById(`bk-${bad[0]}`)?.focus();
       return;
     }
-    if (!accepted) {
-      document.getElementById("bk-accept")?.focus();
+    if (!allAgreed) {
+      const first = (["terms", "privacy", "comms"] as const).find((k) => !agree[k])!;
+      document.getElementById(`bk-agree-${first}`)?.focus();
       return;
     }
     inFlight.current = true;
@@ -559,34 +561,56 @@ export function BookFlow(p: BookProps) {
                 <input type="checkbox" checked={emailOffers} onChange={(ev) => setEmailOffers(ev.target.checked)} /> {t("rev.optEmail")}
               </label>
               <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
-              <label className="check" style={{ alignItems: "flex-start" }}>
-                <input
-                  id="bk-accept"
-                  type="checkbox"
-                  checked={accepted}
-                  style={{ marginTop: 3 }}
-                  aria-invalid={acceptMissing && !accepted ? true : undefined}
-                  aria-describedby={acceptMissing && !accepted ? "bk-accept-err" : undefined}
-                  onChange={(ev) => {
-                    setAccepted(ev.target.checked);
-                    if (ev.target.checked) setAcceptMissing(false);
-                  }}
-                />{" "}
-                <span>
-                  {t("book.acceptPre")}{" "}
-                  <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
-                    {t("book.acceptTerms")}
-                  </a>{" "}
-                  {t("book.acceptAnd")}{" "}
-                  <a href={p.privacyHref} target="_blank" rel="noopener noreferrer">
-                    {t("book.acceptPrivacy")}
-                  </a>
-                  {t("book.acceptComms")}
-                </span>
-              </label>
-              {acceptMissing && !accepted ? (
-                <div className="field-err" id="bk-accept-err">
-                  {t("book.acceptNeeded")}
+              <div className="agree" role="group" aria-label={t("rev.termsT")}>
+                <label className="check" style={{ alignItems: "flex-start", margin: "8px 0" }}>
+                  <input
+                    id="bk-agree-terms"
+                    type="checkbox"
+                    checked={agree.terms}
+                    style={{ marginTop: 3 }}
+                    aria-invalid={agreeMissing && !agree.terms ? true : undefined}
+                    onChange={(ev) => setAgree((a) => ({ ...a, terms: ev.target.checked }))}
+                  />{" "}
+                  <span>
+                    {t("book.agreeTermsPre")}{" "}
+                    <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
+                      {t("book.agreeTermsLink")}
+                    </a>{" "}
+                    {t("book.agreeTermsPost", { loc: p.location.name })}
+                  </span>
+                </label>
+                <label className="check" style={{ alignItems: "flex-start", margin: "8px 0" }}>
+                  <input
+                    id="bk-agree-privacy"
+                    type="checkbox"
+                    checked={agree.privacy}
+                    style={{ marginTop: 3 }}
+                    aria-invalid={agreeMissing && !agree.privacy ? true : undefined}
+                    onChange={(ev) => setAgree((a) => ({ ...a, privacy: ev.target.checked }))}
+                  />{" "}
+                  <span>
+                    {t("book.agreePrivacyPre")}{" "}
+                    <a href={p.privacyHref} target="_blank" rel="noopener noreferrer">
+                      {t("book.agreePrivacyLink")}
+                    </a>
+                    .
+                  </span>
+                </label>
+                <label className="check" style={{ alignItems: "flex-start", margin: "8px 0" }}>
+                  <input
+                    id="bk-agree-comms"
+                    type="checkbox"
+                    checked={agree.comms}
+                    style={{ marginTop: 3 }}
+                    aria-invalid={agreeMissing && !agree.comms ? true : undefined}
+                    onChange={(ev) => setAgree((a) => ({ ...a, comms: ev.target.checked }))}
+                  />{" "}
+                  <span>{t("book.agreeComms")}</span>
+                </label>
+              </div>
+              {agreeMissing && !(agree.terms && agree.privacy && agree.comms) ? (
+                <div className="field-err" id="bk-agree-err">
+                  {t("book.agreeNeeded")}
                 </div>
               ) : null}
 

@@ -172,7 +172,6 @@ export function CarFrame({
           sizes="(max-width: 760px) 100vw, (max-width: 1060px) 220px, 260px"
           {...(eager ? ({ loading: "eager", fetchPriority: "high" } as const) : {})}
         />
-        <span className="cap">{caption}</span>
         {tag ? <span className="tag">{tag}</span> : null}
       </div>
     );
