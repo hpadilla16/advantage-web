@@ -26,6 +26,30 @@ export function sentenceCase(s: string): string {
 }
 
 
+/** Short words that stay lower case inside a place name ("Isla de Margarita", "Isle of Man"). */
+const PLACE_SMALL = new Set(["de", "del", "la", "las", "los", "el", "y", "of", "the", "and", "on", "at"]);
+
+/**
+ * A place name as people write it. TSD sends some names in capitals ("ADVANTAGE ORLANDO",
+ * "OLYMPIC DAM"): those become title case, keeping airport-style codes and acronyms (the
+ * `keep` words, e.g. the location's own code). Mixed-case names are left as they are.
+ */
+export function placeName(s: string | undefined, keep: string[] = []): string {
+  const text = (s ?? "").trim().replace(/\s+/g, " ");
+  if (!text || text !== text.toUpperCase() || !/\p{Lu}/u.test(text)) return text;
+  const kept = new Set([...keep.map((k) => k.toUpperCase()), ...ACRONYMS]);
+  return text
+    .split(" ")
+    .map((w, i) => {
+      if (kept.has(w.replace(/[^\p{L}\d]/gu, ""))) return w;
+      const lower = w.toLowerCase();
+      if (i > 0 && PLACE_SMALL.has(lower)) return lower;
+      // Capitalise each part of "WINSTON-SALEM", "O'HARE" and "ST.MAARTEN".
+      return lower.replace(/(^|[-'’./(])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
+    })
+    .join(" ");
+}
+
 /**
  * A country name in the reader's language from TSD's code ("US" or "USA"); TSD's own name
  * ("UNITED STATES") is only a fallback, in title case.

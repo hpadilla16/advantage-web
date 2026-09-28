@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapOptionalService, mapReservation } from "./map";
+import { mapLocation, mapOptionalService, mapReservation } from "./map";
 
 const extra = (code: string, desc: string, type = "CUSTOM") =>
   mapOptionalService({ ExtraCode: code, ExtraDesc: desc, ExtraAmount: "24.95", ExtraCalcType: "DAILY", ExtraChargeType: type });
@@ -50,5 +50,24 @@ describe("mapReservation: booking channel", () => {
   it("treats an agency number or a tour operator as another site", () => {
     expect(channel("12345678", "NO")).toBe(true);
     expect(channel("WebLink", "YES")).toBe(true);
+  });
+});
+
+describe("mapLocation: display name", () => {
+  // Live (2026-09-28): TIA and CED came with no name ("CED · " in the search box), MCO in capitals.
+  const loc = (id: string, name: string | undefined, city: string) =>
+    mapLocation({ RentalLocationID: id, RentalLocationName: name, AddressCity: city, AddressCountry: "US" });
+
+  it("falls back to the city, then the code, when TSD sends no name", () => {
+    expect(loc("CED", "", "CEDUNA").name).toBe("Ceduna");
+    expect(loc("TIA", undefined, "Tirana").name).toBe("Tirana");
+    expect(loc("ZZZ", "", "").name).toBe("ZZZ");
+  });
+
+  it("makes capitalised names and cities readable", () => {
+    const l = loc("MCO", "ADVANTAGE ORLANDO", "ORLANDO");
+    expect(l.name).toBe("Advantage Orlando");
+    expect(l.address.city).toBe("Orlando");
+    expect(loc("OLP", "", "OLYMPIC DAM").name).toBe("Olympic Dam");
   });
 });

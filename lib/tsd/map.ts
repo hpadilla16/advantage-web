@@ -14,6 +14,7 @@ import type {
   Weekday,
 } from "@/lib/domain/types";
 import { toIso2 } from "@/lib/geo";
+import { placeName } from "@/lib/text";
 import { fromTsdDateTime, parseHours } from "./dates";
 import { asArray, asRecord, bool, cents, int, num, str } from "./xml";
 
@@ -72,15 +73,19 @@ export function mapLocation(n: Node): Location {
   }
   const shuttleMinutes = int(n.ShuttleTime);
   const shuttleDistance = num(n.ShuttleDistance);
+  const id = str(n.RentalLocationID) ?? "";
+  const city = placeName(str(n.AddressCity), [id]) || undefined;
   return {
-    id: str(n.RentalLocationID) ?? "",
-    name: str(n.RentalLocationName) ?? "",
+    id,
+    // Some locations come with no name, or in capitals: show a readable name, falling back to
+    // the city, then the code, so the search box never reads "CED · ".
+    name: placeName(str(n.RentalLocationName), [id]) || city || id,
     type: type === "1" || type.startsWith("affil") ? "affiliate" : "corporate",
     status: locationStatus(str(n.RentalLocationStatus)),
     address: {
       line1: str(n.AddressLine1),
       line2: str(n.AddressLine2),
-      city: str(n.AddressCity),
+      city,
       state: str(n.AddressState)?.toUpperCase(),
       stateName: str(n.AddressStateName),
       postalCode: str(n.AddressZipCode),
