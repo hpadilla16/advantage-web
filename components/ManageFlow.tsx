@@ -207,7 +207,7 @@ export function ManageFlow(p: ManageProps) {
                     <option value="">{t("man.chooseLocation")}</option>
                     {p.locations.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {l.id} · {l.name}
+                        {l.name === l.id ? l.id : `${l.id} · ${l.name}`}
                       </option>
                     ))}
                   </select>

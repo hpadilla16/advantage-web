@@ -27,9 +27,31 @@ export function sentenceCase(s: string): string {
 
 
 /** Short words that stay lower case inside a place name ("Isla de Margarita", "Isle of Man"). */
-const PLACE_SMALL = new Set(["de", "del", "la", "las", "los", "el", "y", "of", "the", "and", "on", "at"]);
+const PLACE_SMALL = new Set(["de", "del", "la", "las", "los", "el", "y", "of", "the", "and", "on", "at", "a"]);
 /** Words that begin place names and can also be location codes (SAN = San Diego). */
 const PLACE_START = new Set(["SAN", "SANTA", "SAO", "PORT", "ST", "FORT", "NEW"]);
+/** Acronyms in live location names that have vowels, so the no-vowel rule can't catch them. */
+const PLACE_ACRONYMS = new Set(["AICM", "AIFA", "USA", "UK", "EU", "UAE", "OTP"]);
+/** Abbreviations without vowels that are still words: "St Lucia", "Mt Hood". */
+const PLACE_ABBR = new Set(["ST", "FT", "MT", "DR", "PT"]);
+
+/**
+ * One part of a capitalised name. Left exactly as TSD sent it: anything with a digit or a
+ * symbol ("3B", "A+C", "24SEVEN"), a kept code, a known acronym, or a letters-only token with no
+ * vowel ("CDMX", "SRL", "PC"). Otherwise capitalised: "Orlando", "O'Hare", "McAllen", "Advantage's".
+ */
+function placePart(part: string, kept: Set<string>): string {
+  if (!part) return part;
+  if (/[^\p{L}'’.()]/u.test(part)) return part;
+  const bare = part.replace(/[^\p{L}]/gu, "");
+  if (kept.has(bare) || PLACE_ACRONYMS.has(bare)) return part;
+  if (bare.length > 1 && !/[AEIOUYÁÉÍÓÚÜ]/u.test(bare) && !PLACE_ABBR.has(bare)) return part;
+  return part
+    .toLowerCase()
+    .replace(/(^|[.(])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase())
+    .replace(/(['’])(\p{L}{2,})/gu, (_, q: string, rest: string) => q + rest.charAt(0).toUpperCase() + rest.slice(1))
+    .replace(/^Mc(\p{L})/u, (_, c: string) => `Mc${c.toUpperCase()}`); // McAllen (not "Mac": Macon)
+}
 
 /**
  * A place name as people write it. TSD sends some names in capitals ("ADVANTAGE ORLANDO",
@@ -50,10 +72,13 @@ export function placeName(s: string | undefined, keep: string[] = []): string {
       if (kept.has(bare) && (!wordy || i === words.length - 1)) return w;
       const lower = w.toLowerCase();
       if (i > 0 && PLACE_SMALL.has(lower)) return lower;
-      // Capitalise each part of "WINSTON-SALEM", "O'HARE" and "ST.MAARTEN".
-      return lower
-        .replace(/(^|[-'’./(])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toUpperCase())
-        .replace(/^Mc(\p{L})/u, (_, c: string) => `Mc${c.toUpperCase()}`); // McAllen (not "Mac": Macon)
+      // Each side of "WINSTON-SALEM" / "CDMX-AICM" on its own; a code that is also a word
+      // doesn't count as kept here (handled above).
+      const partKept = new Set([...kept].filter((k) => !(PLACE_SMALL.has(k.toLowerCase()) || PLACE_START.has(k))));
+      return w
+        .split(/([-/])/)
+        .map((part) => (part === "-" || part === "/" ? part : placePart(part, partKept)))
+        .join("");
     })
     .join(" ");
 }

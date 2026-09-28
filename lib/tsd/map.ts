@@ -77,11 +77,12 @@ export function mapLocation(n: Node): Location {
   // Keep the location's code and its state/province code ("HOUSTON TX" -> "Houston TX").
   const keep = [id, str(n.AddressState)?.toUpperCase()].filter((k): k is string => !!k);
   const city = placeName(str(n.AddressCity), keep) || undefined;
+  const given = placeName(str(n.RentalLocationName), keep);
   return {
     id,
-    // Some locations come with no name, or in capitals: show a readable name, falling back to
-    // the city, then the code, so the search box never reads "CED · ".
-    name: placeName(str(n.RentalLocationName), keep) || city || id,
+    // Some locations come with no name, just their code ("DFW"), or in capitals: show a readable
+    // name, falling back to the city, then the code, so the search box never reads "CED · ".
+    name: given && given !== id ? given : city || id,
     type: type === "1" || type.startsWith("affil") ? "affiliate" : "corporate",
     status: locationStatus(str(n.RentalLocationStatus)),
     address: {

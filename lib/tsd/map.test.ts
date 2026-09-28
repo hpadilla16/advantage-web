@@ -71,6 +71,11 @@ describe("mapLocation: display name", () => {
     expect(loc("OLP", "", "OLYMPIC DAM").name).toBe("Olympic Dam");
   });
 
+  it("uses the city when the name is just the code (live: DFW, HOU, IAH)", () => {
+    expect(loc("DFW", "DFW", "DALLAS", "TX").name).toBe("Dallas");
+    expect(loc("CHA", "", "").name).toBe("CHA");
+  });
+
   it("keeps the state code in a city (live: IAH is \"HOUSTON TX\")", () => {
     expect(loc("IAH", "", "HOUSTON TX", "TX").address.city).toBe("Houston TX");
     expect(loc("MSY", "", "NEW ORLEANS LA", "LA").address.city).toBe("New Orleans LA");
