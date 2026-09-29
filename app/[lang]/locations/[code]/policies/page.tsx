@@ -40,17 +40,13 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
     <>
       <section className="hero-min">
         <div className="wrap">
-          <div className="eyebrow">{t("pol.ey")}</div>
           <h1>{t("pol.title")}</h1>
           <p>{t("pol.sub", { loc: l.name })}</p>
         </div>
       </section>
 
       <div className="wrap stack" style={{ paddingBlock: "24px 60px", maxWidth: 820 }}>
-        <div className="banner info" role="note">
-          <Icon.info style={{ width: 18, height: 18, flex: "none" }} />
-          <span>{t("pol.counterNote")}</span>
-        </div>
+        <p className="muted">{t("pol.counterNote")}</p>
 
         {policies.length ? (
           <div className="panel pol-panel">

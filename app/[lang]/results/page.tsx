@@ -94,7 +94,7 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
           </span>
           <span className="sep"> · </span>
           <span>
-            {formatDate(q.pickupDate, lang)} {formatTime(q.pickupTime, lang)} → {formatDate(q.dropoffDate, lang)}{" "}
+            {formatDate(q.pickupDate, lang)} {formatTime(q.pickupTime, lang)} – {formatDate(q.dropoffDate, lang)}{" "}
             {formatTime(q.dropoffTime, lang)}
           </span>
           {days ? (
@@ -103,10 +103,6 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
               <span>{t("trip.days", { n: days })}</span>
             </>
           ) : null}
-          <span className="sep"> · </span>
-          <span>
-            {t("w.age")} {q.age === "30" ? "30+" : q.age}
-          </span>
         </p>
         <span className="spacer" />
         <a className="btn btn-ghost btn-sm" href="#edit">

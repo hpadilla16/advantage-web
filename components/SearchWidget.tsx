@@ -334,7 +334,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
             onClick={() => (dpOpen ? setDpOpen(false) : openDates())}
           >
             <span id={`${uid}-dv`} suppressHydrationWarning>
-              {formatDate(pickup.date, lang)} · {formatTime(pickupTime, lang)} → {formatDate(dropoff.date, lang)} ·{" "}
+              {formatDate(pickup.date, lang)}, {formatTime(pickupTime, lang)} – {formatDate(dropoff.date, lang)},{" "}
               {formatTime(dropoffTime, lang)}
             </span>
           </button>

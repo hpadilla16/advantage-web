@@ -5,13 +5,11 @@ import { Icon } from "@/components/icons";
 import { hoursLine, pickupLine } from "@/components/LocationCard";
 import { SearchWidget } from "@/components/SearchWidget";
 import { locationContent } from "@/lib/content/locations";
-import type { Policy } from "@/lib/domain/types";
 import { nowIn, regionOf, timeZoneOf } from "@/lib/geo";
 import { addDays } from "@/lib/hours";
-import { formatMoney, hasMessage, intlLocale, isLocale, messagesFor, translator } from "@/lib/i18n";
+import { formatMoney, intlLocale, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
 import { fullLabel } from "@/lib/locations/identity";
-import { policiesFor } from "@/lib/policies";
 import { activeLocations } from "@/lib/search/locations";
 import { defaultSearch, toWidgetLocation } from "@/lib/search/widget";
 import { countryLabel, sentenceCase } from "@/lib/text";
@@ -35,11 +33,8 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
   const zone = timeZoneOf({ ...l.address, utcOffsetMinutes: l.utcOffsetMinutes });
   const today = nowIn(zone).date;
   const content = locationContent(l.id, { includeSample: tsd.mode === "mock", lang });
-  const [policies, cards] = await Promise.all([
-    tsd.policies(l.id).catch((): Policy[] => []),
-    tsd.cards(l.id).catch(() => []),
-  ]);
-  const shownPolicies = policiesFor(policies, lang, l.phone);
+  // The full terms live on their own page (linked below), so only the cards are loaded here.
+  const cards = await tsd.cards(l.id).catch(() => []);
   const money = (c: number) => formatMoney(c, l.currency, lang);
   const region = regionOf(l.address);
   const insurance = t(region === "FL" ? "ins.FL" : region === "MX" ? "ins.MX" : region === "CR" ? "ins.CR" : "ins.none");
@@ -57,40 +52,35 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
     <>
       <section className="hero-min">
         <div className="wrap">
-          <div className="eyebrow">
-            {t("loc.ey")}
-            {l.code ? ` · ${l.code}` : ""}
-          </div>
-          <h1>{l.name}</h1>
-          <p>{country}</p>
-          <div className="loc-meta" style={{ borderTopColor: "rgba(255,255,255,.12)", color: "rgba(255,255,255,.78)" }}>
-            <span>
-              {l.airport === "in" || l.airport === "city" ? <Icon.pin /> : <Icon.bus />}
-              {pickupLine(l, t)}
-            </span>
-            <span>
-              <Icon.clock />
-              {t("loc.today")}: {hoursLine(l, today, lang)}
-            </span>
-          </div>
-          <div className="hero-actions">
-            <a className="btn btn-primary" href="#book">
-              {t("loc.showCars")}
-            </a>
-            <a className="btn btn-ghost" style={{ color: "#fff", borderColor: "rgba(255,255,255,.3)" }} href={phoneHref}>
-              <Icon.phone style={{ width: 18, height: 18 }} /> {l.phone ?? "1-800-777-5500"}
-            </a>
-          </div>
+          <h1>{l.code ? `${l.name} (${l.code})` : l.name}</h1>
+          <p>
+            {country} · {pickupLine(l, t)}
+          </p>
         </div>
       </section>
 
-      <div className="wrap stack" style={{ paddingBlock: "24px 60px" }}>
+      <div className="wrap stack" style={{ paddingBlock: "20px 60px" }}>
         {tsd.mode === "mock" ? (
           <div className="banner sample">
             <Icon.info style={{ width: 18, height: 18, flex: "none" }} />
             <span>{t("sample.notice")}</span>
           </div>
         ) : null}
+
+        <section className="panel" id="book" aria-labelledby="book-h">
+          <h2 id="book-h" className="sr">
+            {t("loc.book")}
+          </h2>
+          <div className="widget widget-inline">
+            <SearchWidget
+              lang={lang}
+              messages={messagesFor(lang, WIDGET_MESSAGES)}
+              today={today}
+              locations={locations.map((x) => toWidgetLocation(x, lang))}
+              defaults={defaultSearch(today, l.id)}
+            />
+          </div>
+        </section>
 
         <section className="panel" aria-labelledby="getting-there">
           <h2 id="getting-there">{t("loc.gettingThere")}</h2>
@@ -102,6 +92,11 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
                   {[l.address.line1, l.address.city, l.address.state, l.address.postalCode].filter(Boolean).join(", ")}
                 </p>
               ) : null}
+              <p style={{ marginTop: 10 }}>
+                <a className="call-inline" href={phoneHref}>
+                  <Icon.phone style={{ width: 16, height: 16, verticalAlign: "-3px" }} /> {l.phone ?? "1-800-777-5500"}
+                </a>
+              </p>
               {content?.afterHoursReturns ? (
                 <p className="muted" style={{ fontSize: 14, marginTop: 10 }}>
                   <b>{t("loc.returns")}:</b> {content.afterHoursReturns.how}
@@ -197,6 +192,12 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
               {t("loc.notConfirmed")}
             </p>
           )}
+          <h3 style={{ marginTop: 16 }}>{t("loc.bring")}</h3>
+          <ul style={{ fontSize: 14, paddingLeft: 18, margin: "6px 0 0", display: "grid", gap: 4 }}>
+            <li>{t("loc.bring1")}</li>
+            <li>{content?.deposit.debitAccepted === "no" ? t("loc.bring2Credit") : t("loc.bring2")}</li>
+            <li>{t("loc.bring3")}</li>
+          </ul>
         </section>
 
         <section className="panel" aria-labelledby="protection">
@@ -222,45 +223,11 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
           ) : null}
         </section>
 
-        <section className="panel" aria-labelledby="bring">
-          <h2 id="bring">{t("loc.bring")}</h2>
-          <ul style={{ fontSize: 14, paddingLeft: 18, margin: "6px 0 0", display: "grid", gap: 6 }}>
-            <li>{t("loc.bring1")}</li>
-            <li>{content?.deposit.debitAccepted === "no" ? t("loc.bring2Credit") : t("loc.bring2")}</li>
-            <li>{t("loc.bring3")}</li>
-          </ul>
-          {shownPolicies.length ? (
-            <>
-              <h3 style={{ marginTop: 16 }}>{t("loc.policies")}</h3>
-              <p style={{ marginTop: 6 }}>
-                <Link href={`/${lang}/locations/${l.id}/policies`}>{t("pol.viewAll")} →</Link>
-              </p>
-              {shownPolicies.map((p, i) => {
-                const key = `pol.${p.type.toUpperCase()}`;
-                return (
-                  <details key={`${p.type}-${i}`}>
-                    <summary>{hasMessage(key) ? t(key) : sentenceCase(p.type)}</summary>
-                    <p className="muted" style={{ fontSize: 14, marginTop: 6 }}>
-                      {p.text}
-                    </p>
-                  </details>
-                );
-              })}
-            </>
-          ) : null}
-        </section>
-
-        <section className="panel" id="book" aria-labelledby="book-h">
-          <h2 id="book-h">{t("loc.book")}</h2>
-          <div className="widget" style={{ marginTop: 12, boxShadow: "none", padding: 0, background: "transparent" }}>
-            <SearchWidget
-              lang={lang}
-              messages={messagesFor(lang, WIDGET_MESSAGES)}
-              today={today}
-              locations={locations.map((x) => toWidgetLocation(x, lang))}
-              defaults={defaultSearch(today, l.id)}
-            />
-          </div>
+        <section className="panel" aria-labelledby="terms-h">
+          <h2 id="terms-h">{t("loc.policies")}</h2>
+          <p style={{ marginTop: 6 }}>
+            <Link href={`/${lang}/locations/${l.id}/policies`}>{t("pol.viewAll")}</Link>
+          </p>
         </section>
 
         <section className="panel" aria-labelledby="nearby">
@@ -274,7 +241,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
               </Link>
             ))}
             <Link className="chip" href={`/${lang}/locations`}>
-              {t("loc.allLink")} →
+              {t("loc.allLink")}
             </Link>
           </div>
         </section>

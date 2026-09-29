@@ -37,10 +37,8 @@ describe("/[lang]/affiliates", () => {
     expect(html).toContain('id="af-consent"');
   });
 
-  it("counts locations and countries live", async () => {
-    const html = await render();
-    expect(html).toMatch(/<dd>3<\/dd>/);
-    expect(html).toMatch(/<dd>2<\/dd>/);
+  it("keeps it plain: no big-number stats row (declutter pass, 2026-09-29)", async () => {
+    expect(await render()).not.toContain("<dl");
   });
 
   it("still renders, without the figures, when TSD's location list is unavailable", async () => {
@@ -55,6 +53,6 @@ describe("/[lang]/affiliates", () => {
   });
 
   it("speaks Spanish", async () => {
-    expect(await render("es")).toMatch(/Crece con Advantage/);
+    expect(await render("es")).toMatch(/Hazte afiliado de Advantage/);
   });
 });
