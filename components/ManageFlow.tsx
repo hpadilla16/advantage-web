@@ -370,11 +370,6 @@ export function ManageFlow(p: ManageProps) {
           </span>
           <b>{r.operator.phone ?? "1-800-777-5500"}</b>
         </a>
-        {r.operator.email ? (
-          <p style={{ fontSize: 14, marginTop: 10 }}>
-            <a href={`mailto:${r.operator.email}`}>{r.operator.email}</a>
-          </p>
-        ) : null}
         {r.thirdParty ? null : (
           <>
             <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />

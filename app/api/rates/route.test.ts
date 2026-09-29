@@ -73,5 +73,8 @@ describe("GET /api/locations (mock TSD)", () => {
     const text = await res.text();
     expect(JSON.parse(text).locations.map((l: { id: string }) => l.id)).toEqual(["MCO", "MIA", "CUN"]);
     expect(text).not.toMatch(/41001|mock-mco|mock-master|Passcode|RentalLocationTSD/);
+    // The mock sends a location email, as live TSD does; it must never come out (Advantage, 2026-09-29).
+    expect(text).not.toContain("@");
+    expect(text).not.toMatch(/confirmMessage/);
   });
 });
