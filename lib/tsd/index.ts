@@ -2,6 +2,7 @@ import "server-only";
 import { confirmationPrefixes } from "@/lib/content/locations";
 import { ttlCache } from "@/lib/cache";
 import type { Location, OptionalService, Policy, VehicleClass } from "@/lib/domain/types";
+import { withUniqueSlugs } from "@/lib/locations/find";
 import { ALWAYS_HIDDEN, isKnownLocation } from "@/lib/locations/identity";
 import { nowIn, timeZoneOf } from "@/lib/geo";
 import { openWithin } from "@/lib/hours";
@@ -91,7 +92,7 @@ export function createTsd(
   const locations = ttlCache(
     async () => {
       const all = await client.listLocations();
-      const offered = offeredLocations(all, new Date(), hidden);
+      const offered = withUniqueSlugs(offeredLocations(all, new Date(), hidden));
       // TSD answered but nothing looks open: more likely a bad response than every location
       // closing at once. Fail the refresh so the last good list keeps being served.
       if (all.length > 0 && offered.length === 0) throw new Error("TSD location list has no open locations");

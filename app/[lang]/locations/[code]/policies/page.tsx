@@ -26,7 +26,10 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
   const t = translator(lang);
   const found = findLocation(await activeLocations(lang), code);
   if (!found) notFound();
-  if (!found.canonical && found.location.slug !== code.toLowerCase()) permanentRedirect(`/${lang}/locations/${found.location.slug}/policies`);
+  // Old links used TSD's ID (/locations/MIAADV, /locations/MCO): send them, and search engines,
+  // to the one URL (/locations/mia). A 308 only while nothing above this page suspends (a
+  // loading.tsx or <Suspense> would turn it into a 200 with a client redirect).
+  if (code !== found.location.slug) permanentRedirect(`/${lang}/locations/${found.location.slug}/policies`);
   const l = found.location;
 
   // A failed load is not the same as a location with no written terms: say so, and give the phone.

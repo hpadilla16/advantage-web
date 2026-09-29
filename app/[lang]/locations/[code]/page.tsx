@@ -42,8 +42,10 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
   const locations = await activeLocations(lang);
   const found = findLocation(locations, code);
   if (!found) notFound();
-  // Old links used TSD's ID (/locations/MIAADV): send them, and search engines, to /locations/mia.
-  if (!found.canonical && found.location.slug !== code.toLowerCase()) permanentRedirect(`/${lang}/locations/${found.location.slug}`);
+  // Old links used TSD's ID (/locations/MIAADV, /locations/MCO): send them, and search engines,
+  // to the one URL (/locations/mia). A 308 only while nothing above this page suspends (a
+  // loading.tsx or <Suspense> would turn it into a 200 with a client redirect).
+  if (code !== found.location.slug) permanentRedirect(`/${lang}/locations/${found.location.slug}`);
   const l = found.location;
 
   const zone = timeZoneOf({ ...l.address, utcOffsetMinutes: l.utcOffsetMinutes });

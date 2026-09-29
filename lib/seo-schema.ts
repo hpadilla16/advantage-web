@@ -8,6 +8,7 @@ import { SITE_URL } from "@/lib/seo";
  */
 
 const BRAND = { "@type": "Brand", name: "Advantage Rent A Car" } as const;
+const ORG_ID = `${SITE_URL}/#organization`;
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
@@ -49,7 +50,7 @@ export function locationSchema(l: Location, lang: "en" | "es", today: string) {
     ...(l.geo ? { geo: { "@type": "GeoCoordinates", latitude: l.geo.lat, longitude: l.geo.lng } } : {}),
     ...(openingHours(l, today) ? { openingHoursSpecification: openingHours(l, today) } : {}),
     currenciesAccepted: l.currency,
-    paymentAccepted: "Pay at pickup",
+    parentOrganization: { "@id": ORG_ID },
   };
 }
 
@@ -59,6 +60,7 @@ export function siteSchema(lang: "en" | "es") {
     {
       "@context": "https://schema.org",
       "@type": "Organization",
+      "@id": ORG_ID,
       name: "Advantage Rent A Car",
       url: SITE_URL,
       logo: `${SITE_URL}/brand/advantage-logo.jpg`,

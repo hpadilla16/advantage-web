@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Location } from "@/lib/domain/types";
-import { findLocation } from "@/lib/locations/find";
+import { findLocation, withUniqueSlugs } from "@/lib/locations/find";
 import { slugOf } from "@/lib/locations/identity";
 import { alternates, indexingEnabled } from "./seo";
 import { jsonLd, locationSchema, siteSchema } from "./seo-schema";
@@ -22,9 +22,12 @@ const loc = (id: string, slug: string) =>
   }) as unknown as Location;
 
 describe("search engines stay out until the one switch is on", () => {
-  it("is off unless SITE_INDEX=on", () => {
+  it("needs SITE_INDEX=on and SITE_URL on a real domain, never the vercel.app copy", () => {
     expect(indexingEnabled({})).toBe(false);
-    expect(indexingEnabled({ SITE_INDEX: "on" })).toBe(true);
+    expect(indexingEnabled({ SITE_INDEX: "on" })).toBe(false);
+    expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "https://advantage-web-dun.vercel.app" })).toBe(false);
+    expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "not a url" })).toBe(false);
+    expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "https://www.advantage.com" })).toBe(true);
   });
 });
 
@@ -37,9 +40,16 @@ describe("clean location URLs", () => {
 
   it("finds a location by its slug, and by an old TSD-ID link (which then redirects)", () => {
     const list = [loc("MIAADV", "mia")];
-    expect(findLocation(list, "mia")).toMatchObject({ canonical: true });
-    expect(findLocation(list, "MIAADV")).toMatchObject({ canonical: false, location: { slug: "mia" } });
+    expect(findLocation(list, "mia")?.location.id).toBe("MIAADV");
+    expect(findLocation(list, "MIAADV")?.location.slug).toBe("mia");
     expect(findLocation(list, "zzz")).toBeUndefined();
+  });
+
+  it("keeps slugs unique when both IDs of a pair are offered, so no URL shows another's terms", () => {
+    const list = withUniqueSlugs([loc("MIAADV", "mia"), loc("MIA", "mia")]);
+    expect(list.map((l) => [l.id, l.slug])).toEqual([["MIAADV", "miaadv"], ["MIA", "mia"]]);
+    expect(findLocation(list, "mia")?.location.id).toBe("MIA");
+    expect(findLocation(list, "MIAADV")?.location.id).toBe("MIAADV");
   });
 });
 
