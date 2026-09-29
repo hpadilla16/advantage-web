@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HeroPhotos } from "@/components/HeroPhotos";
 import { Icon } from "@/components/icons";
@@ -58,8 +59,20 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
+      <section className="affil">
+        <div className="wrap">
+          <div>
+            <h2>{t("affil.t")}</h2>
+            <p>{t("affil.d")}</p>
+          </div>
+          <Link className="btn btn-light" href={`/${lang}/affiliates`}>
+            {t("affil.cta")} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+
       {locations.length ? (
-        <section className="sec" style={{ paddingTop: 0 }}>
+        <section className="sec">
           <div className="wrap">
             <div className="sec-head">
               <div>

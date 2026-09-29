@@ -15,15 +15,21 @@ export const withNoStore = (res: NextResponse) => {
   return res;
 };
 
+type Guarded = { ok: true; body: unknown; ctx: RequestContext } | { ok: false; res: NextResponse };
+type Limit = { key: string; max: number; windowMs: number };
+
 /**
- * The checks every online-reservation POST runs, cheapest first: switched on, BotID, a per-IP
- * limit, a small JSON body. Returns the parsed body and context, or the response to send.
+ * The checks every online-reservation POST runs, cheapest first: switched on, then the checks
+ * every public form POST runs (guardFormPost). Returns the parsed body and context, or the
+ * response to send.
  */
-export async function guardPost(
-  req: NextRequest,
-  limit: { key: string; max: number; windowMs: number },
-): Promise<{ ok: true; body: unknown; ctx: RequestContext } | { ok: false; res: NextResponse }> {
+export async function guardPost(req: NextRequest, limit: Limit): Promise<Guarded> {
   if (!bookingEnabled()) return { ok: false, res: json({ error: "not_found" }, 404) };
+  return guardFormPost(req, limit);
+}
+
+/** BotID, a per-IP limit, a small JSON body: for any public form (bookings, affiliate inquiries). */
+export async function guardFormPost(req: NextRequest, limit: Limit): Promise<Guarded> {
   const bot = await botCheck();
   if (bot === "bot") return { ok: false, res: json({ error: "bot" }, 403) };
   if (bot === "unavailable") return { ok: false, res: json({ error: "unavailable" }, 503) };

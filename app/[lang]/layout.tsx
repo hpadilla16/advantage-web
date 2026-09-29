@@ -56,6 +56,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
             rent: t("nav.rent"),
             locations: t("nav.locations"),
             manage: t("nav.manage"),
+            affiliates: t("nav.affiliates"),
             help: t("nav.help"),
             book: t("nav.book"),
             theme: t("misc.theme"),
@@ -83,6 +84,14 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
                 </li>
                 <li>
                   <Link href={`/${lang}/locations`}>{t("nav.locations")}</Link>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="foot-h">{t("foot.company")}</h2>
+              <ul>
+                <li>
+                  <Link href={`/${lang}/affiliates`}>{t("affil.cta")}</Link>
                 </li>
               </ul>
             </div>
