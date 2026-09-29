@@ -37,6 +37,8 @@ describe("POST /api/manage/lookup (mock TSD)", () => {
     });
     // Card, DOB, licence, insurance and the full last name never leave the server.
     expect(text).not.toMatch(/4111|1980|R123|POL-|Rivera|Main St|ana\.rivera/i);
+    // Nor the operator's email (the mock sends one, as live TSD does).
+    expect(text).not.toContain("@");
   });
 
   it("says nothing more than 'not found' for a wrong name or number", async () => {

@@ -30,7 +30,7 @@ export interface ReservationView {
   dropoff?: { date: string; time: string };
   locationId?: string;
   returnLocationId?: string;
-  operator: { name?: string; phone?: string; email?: string; city?: string };
+  operator: { name?: string; phone?: string; city?: string };
   car?: string;
   classCode?: string;
   driver?: string;
