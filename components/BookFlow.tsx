@@ -36,7 +36,8 @@ export interface BookProps {
   returnLocation?: string;
   flightRequired: boolean;
   extras: BookExtra[];
-  policies: { type: string; text: string }[];
+  /** Whether TSD has written terms for this location (else the counter gives them). */
+  hasTerms: boolean;
   cards: string[];
 }
 
@@ -321,14 +322,12 @@ export function BookFlow(p: BookProps) {
               <div className="panel">
                 <h3>{t("book.contact")}</h3>
                 <p style={{ fontWeight: 600 }}>{p.location.name}</p>
-                {p.location.phone ? (
-                  <a className="call" style={{ marginTop: 10 }} href={`tel:${p.location.phone.replace(/[^\d+]/g, "")}`}>
-                    <span className="ic">
-                      <Icon.phone />
-                    </span>
-                    <b>{p.location.phone}</b>
-                  </a>
-                ) : null}
+                <a className="call" style={{ marginTop: 10 }} href={`tel:${(p.location.phone ?? "18007775500").replace(/[^\d+]/g, "")}`}>
+                  <span className="ic">
+                    <Icon.phone />
+                  </span>
+                  <b>{p.location.phone ?? "1-800-777-5500"}</b>
+                </a>
               </div>
             </div>
             {aside}
@@ -489,22 +488,19 @@ export function BookFlow(p: BookProps) {
               <h2>{t("rev.termsT")}</h2>
               <ul className="terms-sum">
                 {ruleNotes.map((x) => (
-                  <li key={x}>
-                    <b>{x}</b>
-                  </li>
+                  <li key={x}>{x}</li>
                 ))}
                 <li>{t(insuranceKey)}</li>
+                <li>
+                  {t("req.cancel")}{" "}
+                  <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
+                    {t("req.terms")}
+                    <span className="sr"> {t("misc.newTab")}</span>
+                  </a>
+                  .
+                </li>
               </ul>
-              {p.policies.length ? (
-                <>
-                  <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
-                    {t("book.termsIntro")}{" "}
-                    <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
-                      {t("book.viewTerms", { loc: p.location.name })}
-                    </a>
-                  </p>
-                </>
-              ) : (
+              {p.hasTerms ? null : (
                 <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
                   {t("book.termsNone")}
                 </p>

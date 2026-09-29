@@ -4,10 +4,11 @@ import type { Tsd } from "@/lib/tsd";
 import type { BookingRequest } from "./schema";
 
 /**
- * Bump whenever the wording of the booking agreements changes (components/BookFlow.tsx and the
- * book.agree* / book.sms* strings), so a logged consent can be matched to what was on screen.
+ * Bump whenever what the renter sees when agreeing changes: the agreements (book.agree*,
+ * book.sms*), the key-terms panel, the payment text (rev.payLaterD) or the submit button
+ * (rev.bookLater) in components/BookFlow.tsx, so a logged consent matches what was on screen.
  */
-export const CONSENT_VERSION = "2026-09-28";
+export const CONSENT_VERSION = "2026-09-29";
 
 /**
  * A short fingerprint of a location's rental terms as TSD had them at booking time. Order- and

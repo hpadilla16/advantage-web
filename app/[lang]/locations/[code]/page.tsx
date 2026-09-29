@@ -21,6 +21,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/locations/
   return { title: l ? (l.code ? `${l.name} (${l.code})` : l.name) : code.toUpperCase() };
 }
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 export default async function LocationPage({ params }: PageProps<"/[lang]/locations/[code]">) {
   const { lang, code } = await params;
   if (!isLocale(lang)) notFound();
@@ -112,8 +114,8 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
                   return (
                     <tr key={d} className={i === 0 ? "today" : undefined}>
                       <td>
-                        {new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`))}
-                        {i === 0 ? ` (${t("loc.today")})` : ""}
+                        {capitalize(new Intl.DateTimeFormat(intlLocale(lang), { weekday: "long", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`)))}
+                        {i === 0 ? ` (${t("loc.today").toLowerCase()})` : ""}
                       </td>
                       <td>{hoursLine(l, d, lang)}</td>
                     </tr>
@@ -198,6 +200,9 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
             <li>{content?.deposit.debitAccepted === "no" ? t("loc.bring2Credit") : t("loc.bring2")}</li>
             <li>{t("loc.bring3")}</li>
           </ul>
+          <p style={{ marginTop: 12 }}>
+            <Link href={`/${lang}/locations/${l.id}/policies`}>{t("pol.viewAll")}</Link>
+          </p>
         </section>
 
         <section className="panel" aria-labelledby="protection">
@@ -221,13 +226,6 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
               ))}
             </div>
           ) : null}
-        </section>
-
-        <section className="panel" aria-labelledby="terms-h">
-          <h2 id="terms-h">{t("loc.policies")}</h2>
-          <p style={{ marginTop: 6 }}>
-            <Link href={`/${lang}/locations/${l.id}/policies`}>{t("pol.viewAll")}</Link>
-          </p>
         </section>
 
         <section className="panel" aria-labelledby="nearby">

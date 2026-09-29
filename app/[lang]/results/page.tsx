@@ -155,6 +155,7 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
           rules={outcome.rules}
           locationCode={outcome.location.code ?? outcome.location.names[lang]}
           bookHref={bookingEnabled() ? `/${lang}/book?${key}` : undefined}
+          policiesHref={`/${lang}/locations/${outcome.location.id}/policies`}
         />
         <section id="edit" style={{ paddingBlock: "32px 60px" }}>
           <h2 style={{ fontSize: 20, marginBottom: 12 }}>{t("res.edit")}</h2>

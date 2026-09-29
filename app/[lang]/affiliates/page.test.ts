@@ -1,17 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Location } from "@/lib/domain/types";
 
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_FOUND"); } }));
-const loc = (id: string, country: string) => ({ id, name: id, address: { country } }) as unknown as Location;
 const form = vi.hoisted(() => ({ on: false }));
 vi.mock("@/lib/affiliate/delivery", async (orig) => ({
   ...(await orig<typeof import("@/lib/affiliate/delivery")>()),
   affiliateFormEnabled: () => form.on,
-}));
-const live = vi.hoisted(() => ({ down: false }));
-vi.mock("@/lib/search/locations", () => ({
-  activeLocations: async () => (live.down ? [] : [loc("MCO", "US"), loc("MIA", "US"), loc("CUN", "MX")]),
 }));
 
 import Affiliates from "./page";
@@ -39,17 +33,6 @@ describe("/[lang]/affiliates", () => {
 
   it("keeps it plain: no big-number stats row (declutter pass, 2026-09-29)", async () => {
     expect(await render()).not.toContain("<dl");
-  });
-
-  it("still renders, without the figures, when TSD's location list is unavailable", async () => {
-    live.down = true;
-    try {
-      const html = await render();
-      expect(html).not.toContain("<dl");
-      expect(html).toContain('href="https://advantage.com/become-an-affiliate/"');
-    } finally {
-      live.down = false;
-    }
   });
 
   it("speaks Spanish", async () => {

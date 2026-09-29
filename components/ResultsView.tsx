@@ -23,6 +23,8 @@ export interface ResultsProps {
   locationCode: string;
   /** Booking page for this search (`/{lang}/book?…`), when online booking is on; else reserve by phone. */
   bookHref?: string;
+  /** This location's rental terms page. */
+  policiesHref: string;
 }
 
 const CHIPS: { id: Chip; key: string; match: (o: OfferView) => boolean }[] = [
@@ -36,6 +38,7 @@ const CHIPS: { id: Chip; key: string; match: (o: OfferView) => boolean }[] = [
 ];
 
 const PHONE_HREF = "tel:18007775500";
+const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
 const total = (o: OfferView) => o.estimate?.total ?? Number.POSITIVE_INFINITY;
 
 export function ResultsView(p: ResultsProps) {
@@ -71,7 +74,6 @@ export function ResultsView(p: ResultsProps) {
     if (r === "florida-local") {
       return [
         t("req.creditOnly"),
-        p.rules.deposit ? t("req.deposit", { v: money(p.rules.deposit, true) }) : null,
         p.rules.milesPerDay ? t("req.miles", { n: p.rules.milesPerDay }) : null,
       ]
         .filter(Boolean)
@@ -133,15 +135,17 @@ export function ResultsView(p: ResultsProps) {
 
         {/* Said once for the whole list, not on every car. */}
         <div className="req-box">
-          <b>{t("req.title")}</b>
+          <h2 className="req-h">{t("req.title")}</h2>
           <ul>
             <li>{p.rules.deposit ? t("req.payDeposit", { v: money(p.rules.deposit, true) }) : t("req.pay")}</li>
-            <li>{p.pickupType === "shuttle" ? t("card.shuttle") : t("card.terminal")}</li>
-            <li>{t(insuranceKey)}</li>
+            <li>{sentence(p.pickupType === "shuttle" ? t("card.shuttle") : t("card.terminal"))}</li>
+            <li>{sentence(t(insuranceKey))}</li>
             {p.rules.notes.map((n) => (
-              <li key={n}>{ruleText(n)}</li>
+              <li key={n}>{sentence(ruleText(n))}</li>
             ))}
-            <li>{t("req.cancel")}</li>
+            <li>
+              {t("req.cancel")} <a href={p.policiesHref}>{t("req.terms")}</a>.
+            </li>
           </ul>
         </div>
 
@@ -213,7 +217,7 @@ export function ResultsView(p: ResultsProps) {
                       {!p.rules.creditCardOnly && !o.debitAllowed ? <span className="badge warn">{t("card.debitNo")}</span> : null}
                     </div>
                   ) : null}
-                  {showDetails && e ? <EstimateBreakdown estimate={e} lang={p.lang} t={t} /> : null}
+                  {showDetails && e ? <EstimateBreakdown estimate={e} lang={p.lang} t={t} showPaidNote={false} /> : null}
                 </div>
                 <div className="vprice">
                   <div>
@@ -259,15 +263,23 @@ export function ResultsView(p: ResultsProps) {
                         {showDetails ? t("card.hideBreak") : t("card.breakdown")}
                       </button>
                     ) : null}
-                    <button
-                      type="button"
-                      className={`btn ${isOpen ? "btn-ghost" : "btn-primary"} btn-sm`}
-                      aria-expanded={isOpen}
-                      onClick={() => setOpen(isOpen ? null : o.offerId)}
-                    >
-                      {isOpen ? t("card.close") : t("card.choose")}
-                      <span className="sr"> {name(o)}</span>
-                    </button>
+                    {bookLink(o) ? (
+                      // Online booking: Choose goes straight to the booking page.
+                      <a className="btn btn-primary btn-sm" href={bookLink(o)}>
+                        {t("card.choose")}
+                        <span className="sr"> {name(o)}</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`btn ${isOpen ? "btn-ghost" : "btn-primary"} btn-sm`}
+                        aria-expanded={isOpen}
+                        onClick={() => setOpen(isOpen ? null : o.offerId)}
+                      >
+                        {isOpen ? t("card.close") : t("card.choose")}
+                        <span className="sr"> {name(o)}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

@@ -175,7 +175,7 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
 
   return (
     <>
-      <button type="button" className="help-fab" aria-haspopup="dialog" onClick={openHelp}>
+      <button type="button" className="help-fab" aria-haspopup="dialog" aria-label={text.open} onClick={openHelp}>
         <Icon.help />
         <span>{text.open}</span>
       </button>
