@@ -11,6 +11,8 @@ export { isFlorida } from "@/lib/geo";
 export interface WidgetLocation {
   id: string;
   name: string;
+  /** IATA code shown for an airport; none for a city office. */
+  code?: string;
   city?: string;
   state?: string;
   country?: string;
@@ -34,7 +36,8 @@ export function toWidgetLocation(l: Location, lang: "en" | "es"): WidgetLocation
   const advance = Object.values(l.advanceBookingHours);
   return {
     id: l.id,
-    name: l.name,
+    name: l.names[lang],
+    code: l.code,
     city: l.address.city,
     state: l.address.state,
     country: l.address.country,

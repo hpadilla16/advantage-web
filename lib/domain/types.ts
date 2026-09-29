@@ -16,8 +16,14 @@ export interface HoursSeason {
 export type AirportPosition = "in" | "on" | "off" | "north" | "south" | "east" | "west" | "city" | "none";
 
 export interface Location {
+  /** TSD's ID: internal (URLs, TSD calls), never shown. */
   id: string;
+  /** The Advantage name in English ("Advantage Miami"); see names for Spanish. */
   name: string;
+  /** "Advantage Miami" / "Advantage Ciudad de México" (lib/locations/identity). */
+  names: { en: string; es: string };
+  /** The IATA code shown for an airport location; none for a city or resort office. */
+  code?: string;
   type: "corporate" | "affiliate";
   status: "active" | "inactive" | "no-book";
   address: {
@@ -177,7 +183,7 @@ export interface SafeReservation {
   dropoff?: LocalDateTime;
   locationId?: string;
   returnLocationId?: string;
-  operator: { name?: string; phone?: string; city?: string; country?: string };
+  operator: { phone?: string; city?: string; country?: string };
   classCode?: string;
   className?: string;
   model?: string;

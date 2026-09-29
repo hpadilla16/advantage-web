@@ -32,7 +32,7 @@ export interface BookProps {
   region: Region;
   rules: DriverRules;
   sample: boolean;
-  location: { id: string; name: string; phone?: string; operator?: string; pickup: string };
+  location: { id: string; name: string; code?: string; phone?: string; pickup: string };
   returnLocation?: string;
   flightRequired: boolean;
   extras: BookExtra[];
@@ -213,18 +213,13 @@ export function BookFlow(p: BookProps) {
         <dl className="kv" style={{ fontSize: 13.5 }}>
           <dt>{t("sum.pickupAt")}</dt>
           <dd>
-            {p.location.id} · {when(q.pickupDate, q.pickupTime)}
+            {p.location.code ?? p.location.name} · {when(q.pickupDate, q.pickupTime)}
           </dd>
           <dt>{t("sum.returnAt")}</dt>
           <dd>
-            {p.returnLocation ?? p.location.id} · {when(q.dropoffDate, q.dropoffTime)}
+            {p.returnLocation ?? p.location.code ?? p.location.name} · {when(q.dropoffDate, q.dropoffTime)}
           </dd>
         </dl>
-        {p.location.operator ? (
-          <p className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>
-            {t("sum.operated", { o: p.location.operator })}
-          </p>
-        ) : null}
         {e ? (
           <div className="ledger">
             <EstimateBreakdown estimate={e} lang={p.lang} t={t} showPaidNote={false} />
@@ -257,7 +252,7 @@ export function BookFlow(p: BookProps) {
       <div className="wrap">
         <p className="trip">
           <span>
-            {p.location.id}
+            {p.location.code ?? p.location.name}
             {p.returnLocation ? ` → ${p.returnLocation}` : ""}
           </span>
           <span className="sep"> · </span>
@@ -341,8 +336,7 @@ export function BookFlow(p: BookProps) {
               </div>
               <div className="panel">
                 <h3>{t("book.contact")}</h3>
-                <p style={{ fontWeight: 600 }}>{p.location.operator ?? p.location.name}</p>
-                {p.location.operator ? <p className="muted" style={{ fontSize: 14, marginTop: 4 }}>{p.location.name}</p> : null}
+                <p style={{ fontWeight: 600 }}>{p.location.name}</p>
                 {p.location.phone ? (
                   <a className="call" style={{ marginTop: 10 }} href={`tel:${p.location.phone.replace(/[^\d+]/g, "")}`}>
                     <span className="ic">

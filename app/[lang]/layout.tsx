@@ -137,6 +137,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
             loadFail: t("help.loadFail"),
             source: t("help.source"),
             moreLoc: t("help.moreLoc"),
+            forLocation: t("help.forLocation"),
             newTab: t("misc.newTab"),
           }}
         />

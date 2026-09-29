@@ -10,6 +10,7 @@ import { nowIn, regionOf, timeZoneOf } from "@/lib/geo";
 import { addDays } from "@/lib/hours";
 import { formatMoney, hasMessage, intlLocale, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
+import { fullLabel } from "@/lib/locations/identity";
 import { policiesFor } from "@/lib/policies";
 import { activeLocations } from "@/lib/search/locations";
 import { defaultSearch, toWidgetLocation } from "@/lib/search/widget";
@@ -17,9 +18,9 @@ import { countryLabel, sentenceCase } from "@/lib/text";
 import { getTsd } from "@/lib/tsd";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/locations/[code]">): Promise<Metadata> {
-  const { code } = await params;
-  const l = (await activeLocations()).find((x) => x.id === code.toUpperCase());
-  return { title: l ? (l.name === l.id ? l.id : `${l.name} (${l.id})`) : code.toUpperCase() };
+  const { lang, code } = await params;
+  const l = (await activeLocations(isLocale(lang) ? lang : "en")).find((x) => x.id === code.toUpperCase());
+  return { title: l ? (l.code ? `${l.name} (${l.code})` : l.name) : code.toUpperCase() };
 }
 
 export default async function LocationPage({ params }: PageProps<"/[lang]/locations/[code]">) {
@@ -27,7 +28,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
   const tsd = getTsd();
-  const locations = await activeLocations();
+  const locations = await activeLocations(lang);
   const l = locations.find((x) => x.id === code.toUpperCase());
   if (!l) notFound();
 
@@ -38,7 +39,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
     tsd.policies(l.id).catch((): Policy[] => []),
     tsd.cards(l.id).catch(() => []),
   ]);
-  const shownPolicies = policiesFor(policies, lang);
+  const shownPolicies = policiesFor(policies, lang, l.phone);
   const money = (c: number) => formatMoney(c, l.currency, lang);
   const region = regionOf(l.address);
   const insurance = t(region === "FL" ? "ins.FL" : region === "MX" ? "ins.MX" : region === "CR" ? "ins.CR" : "ins.none");
@@ -57,10 +58,11 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
       <section className="hero-min">
         <div className="wrap">
           <div className="eyebrow">
-            {t("loc.ey")} · {l.id}
+            {t("loc.ey")}
+            {l.code ? ` · ${l.code}` : ""}
           </div>
           <h1>{l.name}</h1>
-          <p>{[l.address.city, country].filter(Boolean).join(" · ")}</p>
+          <p>{country}</p>
           <div className="loc-meta" style={{ borderTopColor: "rgba(255,255,255,.12)", color: "rgba(255,255,255,.78)" }}>
             <span>
               {l.airport === "in" || l.airport === "city" ? <Icon.pin /> : <Icon.bus />}
@@ -69,9 +71,6 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
             <span>
               <Icon.clock />
               {t("loc.today")}: {hoursLine(l, today, lang)}
-            </span>
-            <span>
-              {t("loc.operated")}: {content?.operator ?? (l.type === "affiliate" ? t("loc.affiliate") : "Advantage Rent A Car")}
             </span>
           </div>
           <div className="hero-actions">
@@ -271,7 +270,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
           <div className="badges">
             {nearby.map((x) => (
               <Link key={x.id} className="chip" href={`/${lang}/locations/${x.id}`}>
-                {x.id} · {x.address.city}
+                {fullLabel(x)}
               </Link>
             ))}
             <Link className="chip" href={`/${lang}/locations`}>

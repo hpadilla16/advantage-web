@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { CancelResponse, LookupResponse, ReservationView } from "@/lib/booking/manage-schema";
 import { createT, formatDate, formatMoney, formatTime, type Locale, type Messages } from "@/lib/i18n/format";
+import { advantageName, fullLabel, identityOf, shortLabel } from "@/lib/locations/identity";
 import { Icon } from "./icons";
 
 export interface ManageProps {
@@ -10,7 +11,7 @@ export interface ManageProps {
   /** MANAGE_MESSAGES, sliced on the server. */
   messages: Messages;
   /** For a confirmation whose prefix doesn't tell us the location. */
-  locations: { id: string; name: string }[];
+  locations: { id: string; name: string; code?: string }[];
   /** Mock builds: offer the demo booking. */
   sample: boolean;
 }
@@ -124,6 +125,11 @@ export function ManageFlow(p: ManageProps) {
     setConfirming(false);
   };
 
+  // A return location from the list this page already has; otherwise the table's short label.
+  const returnLabel = (id: string) => {
+    const x = p.locations.find((l) => l.id === id);
+    return x ? (x.code ?? x.name) : shortLabel(id, p.lang);
+  };
   const when = (v?: { date: string; time: string }) => (v ? `${formatDate(v.date, p.lang)} ${formatTime(v.time, p.lang)}` : "—");
   const r = found?.reservation;
   const statusBadge =
@@ -207,7 +213,7 @@ export function ManageFlow(p: ManageProps) {
                     <option value="">{t("man.chooseLocation")}</option>
                     {p.locations.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {l.name === l.id ? l.id : `${l.id} · ${l.name}`}
+                        {fullLabel(l)}
                       </option>
                     ))}
                   </select>
@@ -254,12 +260,12 @@ export function ManageFlow(p: ManageProps) {
           <dl className="kv" style={{ marginTop: 12 }}>
             <dt>{t("sum.pickupAt")}</dt>
             <dd>
-              {r.locationId ? `${r.locationId} · ` : ""}
+              {r.locationId ? `${shortLabel(r.locationId, p.lang, r.operator.city)} · ` : ""}
               {when(r.pickup)}
             </dd>
             <dt>{t("sum.returnAt")}</dt>
             <dd>
-              {r.returnLocationId && r.returnLocationId !== r.locationId ? `${r.returnLocationId} · ` : ""}
+              {r.returnLocationId && r.returnLocationId !== r.locationId ? `${returnLabel(r.returnLocationId)} · ` : ""}
               {when(r.dropoff)}
             </dd>
             {r.car || r.classCode ? (
@@ -358,12 +364,7 @@ export function ManageFlow(p: ManageProps) {
       </div>
       <div className="panel">
         <h3>{t("man.contact")}</h3>
-        {r.operator.name ? <p style={{ fontWeight: 600 }}>{r.operator.name}</p> : null}
-        {r.operator.city ? (
-          <p className="muted" style={{ fontSize: 14, marginTop: 4 }}>
-            {r.operator.city}
-          </p>
-        ) : null}
+        {r.locationId ? <p style={{ fontWeight: 600 }}>{advantageName(identityOf(r.locationId, r.operator.city), p.lang)}</p> : null}
         <a className="call" style={{ marginTop: 10 }} href={r.operator.phone ? `tel:${r.operator.phone.replace(/[^\d+]/g, "")}` : PHONE}>
           <span className="ic">
             <Icon.phone />

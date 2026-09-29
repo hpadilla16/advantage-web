@@ -13,7 +13,7 @@ const ORDER = [
  * one per category, most-read first. Every page that shows the terms uses this, so the summary at
  * booking and the terms page the renter agrees to always match.
  */
-export function policiesFor(all: Policy[], lang: string): Policy[] {
+export function policiesFor(all: Policy[], lang: string, phone?: string): Policy[] {
   const wanted = lang === "es" ? "SPANISH" : "ENGLISH";
   const shown = all.some((p) => p.language === wanted) ? all.filter((p) => p.language === wanted) : all.filter((p) => p.language === "ENGLISH");
   const seen = new Set<string>();
@@ -28,5 +28,19 @@ export function policiesFor(all: Policy[], lang: string): Policy[] {
       seen.add(k);
       return true;
     })
-    .sort((a, b) => rank(a.type) - rank(b.type));
+    .sort((a, b) => rank(a.type) - rank(b.type))
+    .map((p) => ({ ...p, text: withoutEmails(p.text, p.language === "SPANISH" ? "es" : "en", phone) }));
+}
+
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+/**
+ * Operators sometimes type an address into their policy text, often a personal one ("contact us on
+ * someone@gmail.com"). Advantage asked that none be shown (2026-09-29): give the location's phone
+ * number instead.
+ */
+export function withoutEmails(text: string, lang: string, phone = "1-800-777-5500"): string {
+  // Just the number: it reads after "on", "at", "en" or "a" alike.
+  void lang;
+  return text.replace(EMAIL, phone);
 }

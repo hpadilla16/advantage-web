@@ -7,6 +7,7 @@ import { SearchWidget } from "@/components/SearchWidget";
 import { bookingEnabled } from "@/lib/booking/enabled";
 import { formatDate, formatTime, hasMessage, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { RESULTS_MESSAGES, WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
+import { shortLabel } from "@/lib/locations/identity";
 import { contextFromHeaders } from "@/lib/request";
 import { activeLocations, defaultLocationId } from "@/lib/search/locations";
 import { searchToParams } from "@/lib/search/params";
@@ -28,8 +29,12 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
 
   const t = translator(lang);
   const today = todayInOrlando();
-  const locations = await activeLocations();
+  const locations = await activeLocations(lang);
   const widgetLocations = locations.map((l) => toWidgetLocation(l, lang));
+  const labelOf = (id: string) => {
+    const x = locations.find((l) => l.id === id);
+    return x ? (x.code ?? x.name) : shortLabel(id, lang);
+  };
   const widgetMessages = messagesFor(lang, WIDGET_MESSAGES);
   const parsed = parseSearch(sp);
 
@@ -84,8 +89,8 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
       <div className="wrap">
         <p className="trip">
           <span>
-            {q.location}
-            {q.returnLocation && q.returnLocation !== q.location ? ` → ${q.returnLocation}` : ""}
+            {labelOf(q.location)}
+            {q.returnLocation && q.returnLocation !== q.location ? ` → ${labelOf(q.returnLocation)}` : ""}
           </span>
           <span className="sep"> · </span>
           <span>
@@ -152,7 +157,7 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
           region={outcome.region}
           pickupType={outcome.pickupType}
           rules={outcome.rules}
-          locationCode={outcome.location.id}
+          locationCode={outcome.location.code ?? outcome.location.names[lang]}
           bookHref={bookingEnabled() ? `/${lang}/book?${key}` : undefined}
         />
         <section id="edit" style={{ paddingBlock: "32px 60px" }}>

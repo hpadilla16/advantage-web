@@ -26,7 +26,7 @@ export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
   if (bookingEnabled()) {
-    const locations = await activeLocations().catch(() => []);
+    const locations = await activeLocations(lang).catch(() => []);
     return (
       <>
         <section className="hero-min">
@@ -40,7 +40,7 @@ export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
           <ManageFlow
             lang={lang}
             messages={messagesFor(lang, MANAGE_MESSAGES)}
-            locations={locations.map((l) => ({ id: l.id, name: l.name }))}
+            locations={locations.map((l) => ({ id: l.id, name: l.name, code: l.code }))}
             sample={getTsd().mode === "mock"}
           />
         </div>

@@ -53,37 +53,35 @@ describe("mapReservation: booking channel", () => {
   });
 });
 
-describe("mapLocation: display name", () => {
-  // Live (2026-09-28): TIA and CED came with no name ("CED · " in the search box), MCO in capitals.
+describe("mapLocation: Advantage name and IATA code", () => {
+  // Advantage, 2026-09-29: show "Advantage <city>" (never the affiliate's company) and, at an
+  // airport, the IATA code rather than TSD's ID. Live values below.
   const loc = (id: string, name: string | undefined, city: string, state?: string) =>
     mapLocation({ RentalLocationID: id, RentalLocationName: name, AddressCity: city, AddressState: state, AddressCountry: "US" });
 
-  it("falls back to the city, then the code, when TSD sends no name", () => {
-    expect(loc("CED", "", "CEDUNA").name).toBe("Ceduna");
-    expect(loc("TIA", undefined, "Tirana").name).toBe("Tirana");
-    expect(loc("ZZZ", "", "").name).toBe("ZZZ");
+  it("shows the Advantage name and the IATA code, not the affiliate or TSD's ID", () => {
+    expect(loc("FLL", "Capital Rent a Car", "FORT LAUDERDALE", "FL")).toMatchObject({ name: "Advantage Fort Lauderdale", code: "FLL" });
+    expect(loc("MIAADV", "Advantage Miami", "MIAMI", "FL")).toMatchObject({ name: "Advantage Miami", code: "MIA" });
+    expect(loc("SJU", "United Car and Truck Rental", "CAROLINA")).toMatchObject({ name: "Advantage San Juan", code: "SJU" });
   });
 
-  it("makes capitalised names and cities readable", () => {
-    const l = loc("MCO", "ADVANTAGE ORLANDO", "ORLANDO");
-    expect(l.name).toBe("Advantage Orlando");
-    expect(l.address.city).toBe("Orlando");
-    expect(loc("OLP", "", "OLYMPIC DAM").name).toBe("Olympic Dam");
+  it("names the place travellers know, in both languages", () => {
+    expect(loc("MEX", "CDMX - AICM - TERMINAL 1", "CIUDAD DE MEXICO").names).toEqual({ en: "Advantage Mexico City", es: "Advantage Ciudad de México" });
+    expect(loc("OTP", "Getgo SRL", "OTOPENI").names.es).toBe("Advantage Bucarest");
   });
 
-  it("uses the city when the name is just the code (live: DFW, HOU, IAH)", () => {
-    expect(loc("DFW", "DFW", "DALLAS", "TX").name).toBe("Dallas");
-    expect(loc("CHA", "", "").name).toBe("CHA");
+  it("gives a city office no code", () => {
+    expect(loc("LCAC01", "Advantage Nicosia Downtown", "Nicosia")).toMatchObject({ name: "Advantage Nicosia Downtown", code: undefined });
   });
 
-  it("keeps the state code in a city (live: IAH is \"HOUSTON TX\")", () => {
+  it("for a location TSD adds later: its city, and its ID as the code when it looks like one", () => {
+    expect(loc("ABQ", "Some Affiliate LLC", "ALBUQUERQUE", "NM")).toMatchObject({ name: "Advantage Albuquerque", code: "ABQ" });
+    // Never a TSD ID as the city: with nothing to go on, just "Advantage".
+    expect(loc("XYZ01", "", "", "")).toMatchObject({ name: "Advantage", code: undefined });
+  });
+
+  it("still keeps the state code in a city (live: IAH is \"HOUSTON TX\")", () => {
     expect(loc("IAH", "", "HOUSTON TX", "TX").address.city).toBe("Houston TX");
-    expect(loc("MSY", "", "NEW ORLEANS LA", "LA").address.city).toBe("New Orleans LA");
-  });
-
-  it("doesn't keep a code that is also a word at the start of the name", () => {
-    expect(loc("LAS", "LAS VEGAS AIRPORT", "LAS VEGAS", "NV").name).toBe("Las Vegas Airport");
-    expect(loc("SAN", "SAN DIEGO AIRPORT", "SAN DIEGO", "CA").name).toBe("San Diego Airport");
   });
 });
 

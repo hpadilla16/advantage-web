@@ -4,6 +4,8 @@ import type { Location, Policy } from "@/lib/domain/types";
 const SJU = {
   id: "SJU",
   name: "San Juan Airport",
+  names: { en: "San Juan Airport", es: "San Juan Airport" },
+  code: "SJU",
   type: "corporate",
   status: "active",
   address: { city: "Carolina", state: "PR", country: "US" },
@@ -15,7 +17,7 @@ const SJU = {
   mileageUnit: "mi",
   hours: [],
 } as unknown as Location;
-const MCO = { ...SJU, id: "MCO", name: "Orlando International Airport", phone: "407-555-0100" } as Location;
+const MCO = { ...SJU, id: "MCO", name: "Orlando International Airport", names: { en: "Orlando International Airport", es: "Orlando International Airport" }, code: "MCO", phone: "407-555-0100" } as Location;
 
 const tsd = vi.hoisted(() => ({ fail: false }));
 const POLICIES: Policy[] = [
@@ -40,7 +42,7 @@ describe("helpFor", () => {
   it("lists the locations for the picker, sorted, without a location's answers", async () => {
     const out = await helpFor("en");
     expect(out.locations.map((l) => l.id)).toEqual(["MCO", "SJU"]);
-    expect(out.locations[1].label).toBe("San Juan Airport (SJU)");
+    expect(out.locations[1].label).toBe("SJU · San Juan Airport");
     expect(out.location).toBeUndefined();
   });
 

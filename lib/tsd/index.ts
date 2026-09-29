@@ -2,6 +2,7 @@ import "server-only";
 import { confirmationPrefixes } from "@/lib/content/locations";
 import { ttlCache } from "@/lib/cache";
 import type { Location, OptionalService, Policy, VehicleClass } from "@/lib/domain/types";
+import { ALWAYS_HIDDEN, isKnownLocation } from "@/lib/locations/identity";
 import { nowIn, timeZoneOf } from "@/lib/geo";
 import { openWithin } from "@/lib/hours";
 import { TsdClient, type TsdLogEvent } from "./client";
@@ -86,7 +87,7 @@ export function createTsd(
 
   const staleWarning = (what: string) => (key: string, err: unknown) =>
     console.warn(JSON.stringify({ at: "tsd", warning: `${what}_refresh_failed_serving_stale`, key, detail: String(err) }));
-  const hidden = new Set((c.TSD_HIDDEN_LOCATIONS ?? "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean));
+  const hidden = new Set([...(c.TSD_HIDDEN_LOCATIONS ?? "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean), ...ALWAYS_HIDDEN]);
   const locations = ttlCache(
     async () => {
       const all = await client.listLocations();
@@ -95,7 +96,9 @@ export function createTsd(
       // closing at once. Fail the refresh so the last good list keeps being served.
       if (all.length > 0 && offered.length === 0) throw new Error("TSD location list has no open locations");
       const ids = new Set(offered.map((l) => l.id));
-      console.info(JSON.stringify({ at: "tsd", locations: { listed: all.length, offered: offered.length, notOffered: all.filter((l) => !ids.has(l.id)).map((l) => l.id) } }));
+      // unmapped: offered but not in lib/locations/identity, so shown under a guessed name/code.
+      const unmapped = offered.filter((l) => !isKnownLocation(l.id)).map((l) => l.id);
+      console.info(JSON.stringify({ at: "tsd", locations: { listed: all.length, offered: offered.length, notOffered: all.filter((l) => !ids.has(l.id)).map((l) => l.id), unmapped } }));
       return offered;
     },
     { ttlMs: LOCATIONS_TTL_MS, onStaleError: staleWarning("locations") },

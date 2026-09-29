@@ -5,10 +5,10 @@ import { BookFlow, type BookExtra } from "@/components/BookFlow";
 import { Icon } from "@/components/icons";
 import { pickupLine } from "@/components/LocationCard";
 import { bookingEnabled } from "@/lib/booking/enabled";
-import { locationContent } from "@/lib/content/locations";
 import type { OptionalService, Policy } from "@/lib/domain/types";
 import { hasMessage, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { BOOK_MESSAGES } from "@/lib/i18n/prefixes";
+import { shortLabel } from "@/lib/locations/identity";
 import { policiesFor } from "@/lib/policies";
 import { contextFromHeaders } from "@/lib/request";
 import { searchToParams } from "@/lib/search/params";
@@ -86,8 +86,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       ? [{ code: e.code, description: e.description, amount: e.amount, calc: e.calc }]
       : [],
   );
-  const shown = policiesFor(policies, lang);
-  const content = locationContent(l.id, { includeSample: tsd.mode === "mock", lang });
+  const shown = policiesFor(policies, lang, l.phone);
 
   return (
     <BookFlow
@@ -104,12 +103,12 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       sample={outcome.sample}
       location={{
         id: l.id,
-        name: l.name,
+        name: l.names[lang],
+        code: l.code,
         phone: l.phone,
-        operator: content?.operator,
         pickup: pickupLine(l, t),
       }}
-      returnLocation={q.returnLocation && q.returnLocation !== l.id ? q.returnLocation : undefined}
+      returnLocation={q.returnLocation && q.returnLocation !== l.id ? shortLabel(q.returnLocation, lang) : undefined}
       flightRequired={l.requiredFields.some((f) => /^flight/i.test(f))}
       extras={extras}
       policies={shown.map((p) => ({ type: p.type.toUpperCase(), text: p.text }))}
