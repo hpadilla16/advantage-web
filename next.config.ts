@@ -26,9 +26,6 @@ const nextConfig: NextConfig = {
       { source: "/:lang(en|es)/results", missing: [{ type: "query", key: "location" }], destination: "/:lang#search", permanent: false },
     ];
   },
-  async rewrites() {
-    return [{ source: "/prototype", destination: "/prototype/index.html" }];
-  },
 };
 
 export default withBotId(nextConfig);

@@ -17,14 +17,15 @@ deployments sit behind Vercel Authentication.
 | `/[lang]/results` | Cars with the pay-at-pickup estimate, filters, sort, total/per-day, compare. |
 | `/[lang]/locations`, `/[lang]/locations/[code]` | Location list and pages: hours, directions, deposit, counter charges, protection, policies, cards. |
 | `/[lang]/manage` | Placeholder until the manage-booking release (lookup/change/cancel ships with rate limiting). |
-| `/prototype` | The approved v6.3 clickable prototype (static HTML in `public/prototype/`). |
 
 Pages are built from the prototype's styles (`app/site.css`) and texts (`lib/i18n/*.json`, EN/ES).
 Car classes are read from their ACRISS code (`lib/fleet/acriss.ts`), which also carries Advantage's debit-card rule.
 
-The prototype is generated. Edit `mockup/v6/src.html` in the project workspace and
-run `python mockup/v6/build.py <artifact-out>`, which refreshes
-`public/prototype/index.html` here as well.
+The original v6.3 clickable prototype is kept for reference in `doc/prototype/` and is **not
+served** (removed from the site 2026-09-29: it carried pre-launch claims such as free
+cancellation and "Concept prototype by RideFleet"). It is generated: edit `mockup/v6/src.html` in
+the project workspace and run `python mockup/v6/build.py <artifact-out>`, which refreshes
+`doc/prototype/index.html` here as well. Never put it back under `public/`.
 
 ## Develop
 
