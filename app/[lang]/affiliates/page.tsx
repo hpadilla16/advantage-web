@@ -5,7 +5,6 @@ import { Icon } from "@/components/icons";
 import { ADVANTAGE_AFFILIATE_FORM, affiliateFormEnabled } from "@/lib/affiliate/delivery";
 import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { AFFILIATE_MESSAGES } from "@/lib/i18n/prefixes";
-import { activeLocations } from "@/lib/search/locations";
 
 const PRIVACY = "https://advantage.com/privacy-policy/";
 
@@ -20,21 +19,13 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
-  // Counted live, so the figures stay current as locations join or leave.
-  const locations = await activeLocations();
-  const countries = new Set(locations.map((l) => l.address.country).filter(Boolean)).size;
   const formOn = affiliateFormEnabled();
 
   return (
     <>
       <section className="hero-min">
         <div className="wrap">
-          <div className="eyebrow">{t("aff.ey")}</div>
-          <h1>
-            {t("aff.h1a")}
-            <br />
-            {t("aff.h1b")}
-          </h1>
+          <h1>{t("aff.h1")}</h1>
           <p style={{ maxWidth: "62ch" }}>{t("aff.lead")}</p>
         </div>
       </section>
@@ -46,31 +37,10 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
           </h2>
           {[1, 2, 3].map((n) => (
             <div className="aff-pt" key={n}>
-              <span className="ic" aria-hidden="true">
-                {n}
-              </span>
-              <div>
-                <b>{t(`aff.w${n}t`)}</b>
-                <p className="muted">{t(`aff.w${n}d`)}</p>
-              </div>
+              <b>{t(`aff.w${n}t`)}</b>
+              <p className="muted">{t(`aff.w${n}d`)}</p>
             </div>
           ))}
-          {locations.length ? (
-            <dl className="aff-stats">
-              <div>
-                <dt>{t("aff.statLoc")}</dt>
-                <dd>{locations.length}</dd>
-              </div>
-              <div>
-                <dt>{t("aff.statCountries")}</dt>
-                <dd>{countries}</dd>
-              </div>
-              <div>
-                <dt>{t("aff.statOnline")}</dt>
-                <dd>24/7</dd>
-              </div>
-            </dl>
-          ) : null}
         </section>
 
         <section className="panel aff-panel" aria-labelledby="aff-form">

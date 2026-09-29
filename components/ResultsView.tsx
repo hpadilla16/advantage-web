@@ -1,16 +1,15 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { classInfo } from "@/lib/fleet/acriss";
 import type { Region } from "@/lib/geo";
 import { createT, formatMoney, type Locale, type Messages } from "@/lib/i18n/format";
 import type { DriverRules, OfferView } from "@/lib/search/results";
 import { EstimateBreakdown, estimateHeadline } from "./EstimateBreakdown";
 import { CarFrame, Icon } from "./icons";
-import { useFocusTrap } from "./useFocusTrap";
 
 type Sort = "priceAsc" | "priceDesc" | "size" | "mpg";
-type Chip = "all" | "economy" | "compact" | "suvs" | "vans" | "special";
+type Chip = "all" | "economy" | "compact" | "suvs" | "vans" | "seats7" | "special";
 
 export interface ResultsProps {
   lang: Locale;
@@ -24,6 +23,8 @@ export interface ResultsProps {
   locationCode: string;
   /** Booking page for this search (`/{lang}/book?…`), when online booking is on; else reserve by phone. */
   bookHref?: string;
+  /** This location's rental terms page. */
+  policiesHref: string;
 }
 
 const CHIPS: { id: Chip; key: string; match: (o: OfferView) => boolean }[] = [
@@ -32,10 +33,12 @@ const CHIPS: { id: Chip; key: string; match: (o: OfferView) => boolean }[] = [
   { id: "compact", key: "chip.compact", match: (o) => "CDIJSR".includes(o.classCode[0]) && o.group === "cars" },
   { id: "suvs", key: "chip.suv", match: (o) => o.group === "suvs" },
   { id: "vans", key: "chip.van", match: (o) => o.group === "vans" },
+  { id: "seats7", key: "f.seats7", match: (o) => (o.passengers ?? 0) >= 7 },
   { id: "special", key: "chip.special", match: (o) => o.special },
 ];
 
 const PHONE_HREF = "tel:18007775500";
+const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
 const total = (o: OfferView) => o.estimate?.total ?? Number.POSITIVE_INFINITY;
 
 export function ResultsView(p: ResultsProps) {
@@ -44,47 +47,33 @@ export function ResultsView(p: ResultsProps) {
   const [disp, setDisp] = useState<"total" | "day">("total");
   const [sort, setSort] = useState<Sort>("priceAsc");
   const [chip, setChip] = useState<Chip>("all");
-  const [groups, setGroups] = useState<Record<string, boolean>>({});
-  const [seats7, setSeats7] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [details, setDetails] = useState<Record<string, boolean>>({});
-  const [compare, setCompare] = useState<string[]>([]);
-  const [comparing, setComparing] = useState(false);
-  const compareBtn = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(dialogRef, comparing);
 
-  const anyGroup = Object.values(groups).some(Boolean);
-  const filtered = chip !== "all" || anyGroup || seats7;
+  const filtered = chip !== "all";
   const list = useMemo(() => {
     const chipMatch = CHIPS.find((c) => c.id === chip)!.match;
-    const out = p.offers.filter((o) => chipMatch(o) && (!anyGroup || groups[o.group]) && (!seats7 || (o.passengers ?? 0) >= 7));
+    const out = p.offers.filter(chipMatch);
     return out.sort((a, b) => {
       if (sort === "priceDesc") return total(b) - total(a);
       if (sort === "size") return b.sizeRank - a.sizeRank || total(a) - total(b);
       if (sort === "mpg") return (b.mpg?.highway ?? 0) - (a.mpg?.highway ?? 0);
       return total(a) - total(b);
     });
-  }, [p.offers, chip, groups, anyGroup, seats7, sort]);
+  }, [p.offers, chip, sort]);
 
   // "From" prices are shown in whole units, rounded up so they never undercut the real total.
   const minFor = (pred: (o: OfferView) => boolean) => {
     const totals = p.offers.filter(pred).map(total).filter(Number.isFinite);
     return totals.length ? Math.ceil(Math.min(...totals) / 100) * 100 : undefined;
   };
-  const clearFilters = () => {
-    setGroups({});
-    setSeats7(false);
-    setChip("all");
-  };
+  const clearFilters = () => setChip("all");
 
   const insuranceKey = p.region === "FL" ? "ins.FL" : p.region === "MX" ? "ins.MX" : p.region === "CR" ? "ins.CR" : "ins.none";
   const ruleText = (r: DriverRules["notes"][number]) => {
     if (r === "florida-local") {
       return [
         t("req.creditOnly"),
-        p.rules.deposit ? t("req.deposit", { v: money(p.rules.deposit, true) }) : null,
         p.rules.milesPerDay ? t("req.miles", { n: p.rules.milesPerDay }) : null,
       ]
         .filter(Boolean)
@@ -96,58 +85,18 @@ export function ResultsView(p: ResultsProps) {
     return t("req.intl");
   };
 
-  const groupOption = (g: "cars" | "suvs" | "vans", key: string) => {
-    const n = p.offers.filter((o) => o.group === g).length;
-    if (!n) return null;
-    const from = minFor((o) => o.group === g);
-    return (
-      <label className="fopt" key={g}>
-        <input type="checkbox" checked={!!groups[g]} onChange={(e) => setGroups((s) => ({ ...s, [g]: e.target.checked }))} /> {t(key)}
-        <span className="c">
-          {n}
-          {from !== undefined ? ` · ${money(from, true)}` : ""}
-        </span>
-      </label>
-    );
-  };
-
-  const compared = compare.map((id) => p.offers.find((o) => o.offerId === id)).filter((o): o is OfferView => !!o);
   const openOffer = p.offers.find((o) => o.offerId === open);
-  const closeCompare = () => {
-    setComparing(false);
-    compareBtn.current?.focus();
-  };
   const name = (o: OfferView) => (o.special ? t("card.ourChoice") : (o.model ?? classInfo(o.classCode).label[p.lang]));
   const bookLink = (o: OfferView) =>
     p.bookHref ? `${p.bookHref}&rate=${encodeURIComponent(o.rateId)}&cls=${encodeURIComponent(o.classCode)}` : undefined;
 
   return (
-    <div className="res-layout">
-      <aside className={`rail${filtersOpen ? " open" : ""}`} id="rail" aria-label={t("res.filters")}>
-        <h4>{t("f.type")}</h4>
-        {groupOption("cars", "f.cars")}
-        {groupOption("suvs", "f.suvs")}
-        {groupOption("vans", "f.vans")}
-        <h4>{t("f.seats")}</h4>
-        <label className="fopt">
-          <input type="checkbox" checked={seats7} onChange={(e) => setSeats7(e.target.checked)} /> {t("f.seats7")}
-          <span className="c">{p.offers.filter((o) => (o.passengers ?? 0) >= 7).length}</span>
-        </label>
-        <div style={{ marginTop: 12 }}>
-          <button type="button" className="btn-link" onClick={clearFilters}>
-            {t("f.clear")}
-          </button>
-        </div>
-      </aside>
-
+    <div className="res-layout single">
       <div>
         <div className="toolbar">
           <h1 className="res-title" aria-live="polite">
             {filtered ? t("res.showing", { n: list.length, t: p.offers.length }) : t("res.count", { n: list.length, loc: p.locationCode })}
           </h1>
-          <button type="button" className="chip filt-btn" aria-controls="rail" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
-            {t("res.filters")}
-          </button>
           <div className="seg2" role="group" aria-label={`${t("res.total")} / ${t("res.perDay")}`}>
             <button type="button" aria-pressed={disp === "total"} onClick={() => setDisp("total")}>
               {t("res.total")}
@@ -184,14 +133,21 @@ export function ResultsView(p: ResultsProps) {
           })}
         </div>
 
-        {p.rules.notes.length ? (
-          <div className="banner">
-            <Icon.info style={{ width: 18, height: 18, flex: "none" }} />
-            <span>
-              <b>{t("req.title")}:</b> {p.rules.notes.map(ruleText).join(" · ")}
-            </span>
-          </div>
-        ) : null}
+        {/* Said once for the whole list, not on every car. */}
+        <div className="req-box">
+          <h2 className="req-h">{t("req.title")}</h2>
+          <ul>
+            <li>{p.rules.deposit ? t("req.payDeposit", { v: money(p.rules.deposit, true) }) : t("req.pay")}</li>
+            <li>{sentence(p.pickupType === "shuttle" ? t("card.shuttle") : t("card.terminal"))}</li>
+            <li>{sentence(t(insuranceKey))}</li>
+            {p.rules.notes.map((n) => (
+              <li key={n}>{sentence(ruleText(n))}</li>
+            ))}
+            <li>
+              {t("req.cancel")} <a href={p.policiesHref}>{t("req.terms")}</a>.
+            </li>
+          </ul>
+        </div>
 
         {p.offers.length === 0 ? <p className="err-reason">{t("err.no_rates")}</p> : null}
         {p.offers.length > 0 && list.length === 0 ? (
@@ -216,14 +172,11 @@ export function ResultsView(p: ResultsProps) {
               <div className="vrow">
                 <CarFrame group={o.group} photo={o.photo} eager={i < 2} caption={t(o.photo ? "photo.sample" : "photo")} decorative />
                 <div className="vinfo">
-                  <div className="cls">
-                    {info.label[p.lang]} · {o.classCode}
-                  </div>
+                  <div className="cls">{info.label[p.lang]}</div>
                   <h2 className="vname">
                     {name(o)}
                     {o.special ? null : <small>{t("card.orSimilar")}</small>}
                   </h2>
-                  {o.special ? <p className="muted" style={{ fontSize: 13.5 }}>{t("card.ourChoiceD")}</p> : null}
                   <div className="specs">
                     {o.passengers ? (
                       <span>
@@ -247,6 +200,10 @@ export function ResultsView(p: ResultsProps) {
                         {t("card.mpg", { n: o.mpg.highway })}
                       </span>
                     ) : null}
+                    <span>
+                      <Icon.check />
+                      {p.rules.milesPerDay ? t("rate.incLocal", { n: p.rules.milesPerDay }) : miles}
+                    </span>
                     {o.minAge && !tooYoung ? (
                       <span>
                         <Icon.user />
@@ -254,28 +211,13 @@ export function ResultsView(p: ResultsProps) {
                       </span>
                     ) : null}
                   </div>
-                  <div className="labels">
-                    <span className="badge ok">
-                      <Icon.check />
-                      {t("card.freeCancel")}
-                    </span>
-                    <span className="badge">
-                      {p.pickupType === "shuttle" ? <Icon.bus /> : <Icon.pin />}
-                      {p.pickupType === "shuttle" ? t("card.shuttle") : t("card.terminal")}
-                    </span>
-                    {p.rules.deposit ? (
-                      <span className="badge">
-                        <Icon.card />
-                        {t("card.deposit", { v: money(p.rules.deposit, true) })}
-                      </span>
-                    ) : null}
-                    {tooYoung ? <span className="badge warn">{t("card.ageBlocked", { n: o.minAge! })}</span> : null}
-                    {!p.rules.creditCardOnly && !o.debitAllowed ? <span className="badge warn">{t("card.debitNo")}</span> : null}
-                  </div>
-                  <p className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>
-                    <Icon.shield style={{ width: 14, height: 14, verticalAlign: -2, color: "var(--teal-text)" }} /> {t(insuranceKey)}
-                  </p>
-                  {showDetails && e ? <EstimateBreakdown estimate={e} lang={p.lang} t={t} /> : null}
+                  {tooYoung || (!p.rules.creditCardOnly && !o.debitAllowed) ? (
+                    <div className="labels">
+                      {tooYoung ? <span className="badge warn">{t("card.ageBlocked", { n: o.minAge! })}</span> : null}
+                      {!p.rules.creditCardOnly && !o.debitAllowed ? <span className="badge warn">{t("card.debitNo")}</span> : null}
+                    </div>
+                  ) : null}
+                  {showDetails && e ? <EstimateBreakdown estimate={e} lang={p.lang} t={t} showPaidNote={false} /> : null}
                 </div>
                 <div className="vprice">
                   <div>
@@ -321,70 +263,34 @@ export function ResultsView(p: ResultsProps) {
                         {showDetails ? t("card.hideBreak") : t("card.breakdown")}
                       </button>
                     ) : null}
-                    <button
-                      type="button"
-                      className={`btn ${isOpen ? "btn-ghost" : "btn-primary"} btn-sm`}
-                      aria-expanded={isOpen}
-                      onClick={() => setOpen(isOpen ? null : o.offerId)}
-                    >
-                      {isOpen ? t("card.close") : t("card.choose")}
-                      <span className="sr"> {name(o)}</span>
-                    </button>
-                    <label className="cmp">
-                      <input
-                        type="checkbox"
-                        checked={compare.includes(o.offerId)}
-                        disabled={!compare.includes(o.offerId) && compare.length >= 3}
-                        onChange={(ev) => setCompare((c) => (ev.target.checked ? [...c, o.offerId] : c.filter((x) => x !== o.offerId)))}
-                      />{" "}
-                      {t("card.compare")}
-                    </label>
+                    {bookLink(o) ? (
+                      // Online booking: Choose goes straight to the booking page.
+                      <a className="btn btn-primary btn-sm" href={bookLink(o)}>
+                        {t("card.choose")}
+                        <span className="sr"> {name(o)}</span>
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        className={`btn ${isOpen ? "btn-ghost" : "btn-primary"} btn-sm`}
+                        aria-expanded={isOpen}
+                        onClick={() => setOpen(isOpen ? null : o.offerId)}
+                      >
+                        {isOpen ? t("card.close") : t("card.choose")}
+                        <span className="sr"> {name(o)}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
               {isOpen ? (
-                <div className="expand">
-                  <div>
-                    <h3 className="exp-h">{t("rate.title")}</h3>
-                    <div className="rate" style={{ cursor: "default", borderColor: "var(--teal)" }}>
-                      <span className="ic" style={{ flex: "none" }}>
-                        <Icon.card />
-                      </span>
-                      <span>
-                        <span className="t">{t("rate.later")}</span>
-                        <span className="d">{t("rate.laterD")}</span>
-                        <span className="d">{t("rate.laterD2")}</span>
-                      </span>
-                      {e ? <span className="p tnum">{money(e.total)}</span> : null}
-                    </div>
-                    {e ? <EstimateBreakdown estimate={e} lang={p.lang} t={t} showPaidNote={false} /> : null}
-                  </div>
-                  <div>
-                    <h3 className="exp-h">{t("rate.whats")}</h3>
-                    <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 8, fontSize: 14 }}>
-                      {[p.rules.milesPerDay ? t("rate.incLocal", { n: p.rules.milesPerDay }) : miles, t("rate.inc3")].map((x) => (
-                        <li key={x}>
-                          <Icon.check style={{ width: 16, height: 16, color: "var(--ok)", verticalAlign: -3 }} /> {x}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                <div className="expand single">
+                  {e ? <EstimateBreakdown estimate={e} lang={p.lang} t={t} showPaidNote={false} /> : null}
                   <div className="exp-foot">
                     {bookLink(o) ? (
-                      <>
-                        <span className="lock">
-                          <Icon.card /> {t("rate.later")}
-                        </span>
-                        <a className="btn btn-primary" href={bookLink(o)}>
-                          {t("rate.continue")}
-                          {e ? (
-                            <>
-                              {" · "}
-                              <span className="tnum">{money(e.total)}</span>
-                            </>
-                          ) : null}
-                        </a>
-                      </>
+                      <a className="btn btn-primary" href={bookLink(o)}>
+                        {t("rate.continue")}
+                      </a>
                     ) : (
                       <>
                         <span className="muted" style={{ fontSize: 13, maxWidth: "52ch" }}>
@@ -421,86 +327,6 @@ export function ResultsView(p: ResultsProps) {
         </div>
       ) : null}
 
-      {compare.length ? (
-        <div className="ctray">
-          <span>
-            {t("cmp.max")} · {compare.length}/3
-          </span>
-          <button type="button" className="btn-link" style={{ color: "#fff" }} onClick={() => setCompare([])}>
-            {t("cmp.clear")}
-          </button>
-          <button ref={compareBtn} type="button" className="btn btn-primary btn-sm" disabled={compare.length < 2} onClick={() => setComparing(true)}>
-            {t("cmp.btn", { n: compare.length })}
-          </button>
-        </div>
-      ) : null}
-
-      {comparing ? (
-        <div className="modal" onKeyDown={(e) => e.key === "Escape" && closeCompare()}>
-          <div className="scrim" onClick={closeCompare} />
-          <div ref={dialogRef} className="card" role="dialog" aria-modal="true" aria-labelledby="cmp-title" style={{ position: "relative", zIndex: 1 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <h2 id="cmp-title" style={{ fontSize: 22 }}>
-                {t("cmp.title")}
-              </h2>
-              <button
-                type="button"
-                className="icon-btn"
-                style={{ color: "var(--ink)", borderColor: "var(--line)" }}
-                aria-label={t("misc.close")}
-                autoFocus
-                onClick={closeCompare}
-              >
-                <Icon.close />
-              </button>
-            </div>
-            <div style={{ overflowX: "auto" }}>
-              <table className="ctable">
-                <tbody>
-                  <tr>
-                    <th scope="row" />
-                    {compared.map((o) => (
-                      <td key={o.offerId}>
-                        <b>{name(o)}</b>
-                        <br />
-                        <span className="muted">{classInfo(o.classCode).label[p.lang]}</span>
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row">{t("res.total")}</th>
-                    {compared.map((o) => (
-                      <td key={o.offerId}>
-                        <b className="tnum" style={{ color: "var(--teal-text)" }}>
-                          {o.estimate ? money(o.estimate.total) : "—"}
-                        </b>
-                      </td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row">{t("f.seats")}</th>
-                    {compared.map((o) => (
-                      <td key={o.offerId}>{o.passengers ?? "—"}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row">MPG</th>
-                    {compared.map((o) => (
-                      <td key={o.offerId}>{o.mpg?.highway ?? "—"}</td>
-                    ))}
-                  </tr>
-                  <tr>
-                    <th scope="row">{t("loc.deposit")}</th>
-                    {compared.map((o) => (
-                      <td key={o.offerId}>{p.rules.deposit ? money(p.rules.deposit, true) : "—"}</td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

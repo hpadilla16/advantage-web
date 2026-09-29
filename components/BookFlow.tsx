@@ -36,7 +36,8 @@ export interface BookProps {
   returnLocation?: string;
   flightRequired: boolean;
   extras: BookExtra[];
-  policies: { type: string; text: string }[];
+  /** Whether TSD has written terms for this location (else the counter gives them). */
+  hasTerms: boolean;
   cards: string[];
 }
 
@@ -66,6 +67,9 @@ function errorKey(status: number, code: string | undefined, has: (k: string) => 
   }
   return "book.err.failed";
 }
+
+/** Every item in a list of terms ends with a full stop. */
+const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
 
 export function BookFlow(p: BookProps) {
   const t = createT(p.messages);
@@ -225,24 +229,14 @@ export function BookFlow(p: BookProps) {
             <EstimateBreakdown estimate={e} lang={p.lang} t={t} showPaidNote={false} />
           </div>
         ) : null}
-        <div className="ledger">
-          <div className="bl">
-            <span>{t("sum.today")}</span>
-            <b className="tnum">{money(0)}</b>
-          </div>
-          {e ? (
-            <div className="bl">
-              <span>{t("sum.pickup")}</span>
-              <b className="tnum">{money(e.total)}</b>
-            </div>
-          ) : null}
-          {p.rules.deposit ? (
+        {p.rules.deposit ? (
+          <div className="ledger">
             <div className="bl">
               <span>{t("sum.deposit")}</span>
               <b className="tnum">{money(p.rules.deposit, true)}</b>
             </div>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </aside>
   );
@@ -257,7 +251,7 @@ export function BookFlow(p: BookProps) {
           </span>
           <span className="sep"> · </span>
           <span>
-            {when(q.pickupDate, q.pickupTime)} → {when(q.dropoffDate, q.dropoffTime)}
+            {when(q.pickupDate, q.pickupTime)} – {when(q.dropoffDate, q.dropoffTime)}
           </span>
           <span className="sep trip-car"> · </span>
           <span className="trip-car">{carName}</span>
@@ -293,9 +287,6 @@ export function BookFlow(p: BookProps) {
       <>
         <section className="hero-min">
           <div className="wrap">
-            <div className="eyebrow">
-              {t("conf.ey")}
-            </div>
             <h1 ref={heading} tabIndex={-1}>
               {t("conf.title")}
             </h1>
@@ -323,28 +314,23 @@ export function BookFlow(p: BookProps) {
                   <a className="btn btn-primary" href={`/${p.lang}/manage`}>
                     {t("conf.manage")}
                   </a>
-                  <a className="btn btn-ghost" href="tel:18007775500">
-                    <Icon.phone style={{ width: 18, height: 18 }} /> {t("misc.call")}
-                  </a>
-                  <a className="btn btn-ghost" href={`/${p.lang}/locations/${p.location.id}`}>
-                    {t("conf.location")}
-                  </a>
                   <button type="button" className="btn btn-ghost" onClick={() => window.print()}>
                     {t("book.confPrint")}
                   </button>
                 </div>
+                <p style={{ marginTop: 12 }}>
+                  <a href={`/${p.lang}/locations/${p.location.id}`}>{t("conf.location")}</a>
+                </p>
               </div>
               <div className="panel">
                 <h3>{t("book.contact")}</h3>
                 <p style={{ fontWeight: 600 }}>{p.location.name}</p>
-                {p.location.phone ? (
-                  <a className="call" style={{ marginTop: 10 }} href={`tel:${p.location.phone.replace(/[^\d+]/g, "")}`}>
-                    <span className="ic">
-                      <Icon.phone />
-                    </span>
-                    <b>{p.location.phone}</b>
-                  </a>
-                ) : null}
+                <a className="call" style={{ marginTop: 10 }} href={`tel:${(p.location.phone ?? "18007775500").replace(/[^\d+]/g, "")}`}>
+                  <span className="ic">
+                    <Icon.phone />
+                  </span>
+                  <b>{p.location.phone ?? "1-800-777-5500"}</b>
+                </a>
               </div>
             </div>
             {aside}
@@ -486,16 +472,7 @@ export function BookFlow(p: BookProps) {
 
             <div className="panel">
               <h2>{t("rev.payment")}</h2>
-              <div className="rate" style={{ cursor: "default", borderColor: "var(--teal)", marginTop: 12 }}>
-                <span className="ic" style={{ flex: "none" }}>
-                  <Icon.card />
-                </span>
-                <span>
-                  <span className="t">{t("rev.payLater")}</span>
-                  <span className="d">{t("rev.payLaterD")}</span>
-                </span>
-                {e ? <span className="p tnum">{money(e.total)}</span> : null}
-              </div>
+              <p style={{ marginTop: 6 }}>{t("rev.payLaterD")}</p>
               {p.cards.length ? (
                 <>
                   <div className="muted" style={{ fontSize: 13 }}>
@@ -514,31 +491,19 @@ export function BookFlow(p: BookProps) {
               <h2>{t("rev.termsT")}</h2>
               <ul className="terms-sum">
                 {ruleNotes.map((x) => (
-                  <li key={x}>
-                    <b>{x}</b>
-                  </li>
+                  <li key={x}>{sentence(x)}</li>
                 ))}
-                <li>{t("rate.laterD")}</li>
-                <li>{t(insuranceKey)}</li>
+                <li>{sentence(t(insuranceKey))}</li>
+                <li>
+                  {t("req.cancel")}{" "}
+                  <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
+                    {t("req.terms")}
+                    <span className="sr"> {t("misc.newTab")}</span>
+                  </a>
+                  .
+                </li>
               </ul>
-              {p.policies.length ? (
-                <>
-                  <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
-                    {t("book.termsIntro")}{" "}
-                    <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
-                      {t("book.viewTerms", { loc: p.location.name })}
-                    </a>
-                  </p>
-                  {p.policies.map((pol, i) => (
-                    <details key={`${pol.type}-${i}`}>
-                      <summary>{has(`pol.${pol.type}`) ? t(`pol.${pol.type}`) : sentenceCase(pol.type)}</summary>
-                      <p className="muted" style={{ fontSize: 13.5, marginTop: 6, whiteSpace: "pre-line" }}>
-                        {pol.text}
-                      </p>
-                    </details>
-                  ))}
-                </>
-              ) : (
+              {p.hasTerms ? null : (
                 <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
                   {t("book.termsNone")}
                 </p>

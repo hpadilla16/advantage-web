@@ -111,7 +111,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       returnLocation={q.returnLocation && q.returnLocation !== l.id ? shortLabel(q.returnLocation, lang) : undefined}
       flightRequired={l.requiredFields.some((f) => /^flight/i.test(f))}
       extras={extras}
-      policies={shown.map((p) => ({ type: p.type.toUpperCase(), text: p.text }))}
+      hasTerms={shown.length > 0}
       cards={cards.map((c) => c.name)}
     />
   );

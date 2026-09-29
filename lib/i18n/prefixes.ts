@@ -3,12 +3,12 @@
  * these (messagesFor), so the browser only downloads the texts it shows.
  */
 export const RESULTS_MESSAGES = [
-  "res.", "card.", "chip.", "f.", "sort.", "rate.", "est.", "fee.", "req.", "ins.", "cmp.", "misc.",
+  "res.", "card.", "chip.", "f.", "sort.", "rate.", "est.", "fee.", "req.", "ins.", "misc.",
   "home.from", "loc.deposit", "photo", "err.no_rates",
 ];
 
 export const BOOK_MESSAGES = [
-  "book.", "rev.", "ext.", "conf.", "step.", "sum.", "est.", "fee.", "req.", "ins.", "rate.", "err.", "pol.", "misc.",
+  "book.", "rev.", "ext.", "conf.", "step.", "sum.", "est.", "fee.", "req.", "ins.", "err.", "misc.",
   "card.orSimilar", "card.ourChoice", "photo", "sample.notice",
 ];
 

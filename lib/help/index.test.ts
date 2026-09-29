@@ -51,7 +51,7 @@ describe("helpFor", () => {
     expect(out.location).toMatchObject({ id: "SJU", phone: "787-791-1160", termsHref: "/en/locations/SJU/policies" });
     expect(out.answers?.map((a) => a.k)).toEqual(["CANCELLATION", "SMOKING"]);
     expect(out.answers?.[0]).toMatchObject({
-      question: "Can I cancel for free?",
+      question: "What's the cancellation policy?",
       answer: "72 hour advance cancellation required to avoid a $50.00 fee.",
       source: "Cancellation",
     });
@@ -59,7 +59,7 @@ describe("helpFor", () => {
 
   it("uses the renter's language when the location has it", async () => {
     const out = await helpFor("es", "SJU");
-    expect(out.answers?.[0].question).toBe("¿Puedo cancelar sin cargo?");
+    expect(out.answers?.[0].question).toBe("¿Cuál es la política de cancelación?");
     expect(out.answers?.[0].answer).toMatch(/72 horas/);
   });
 

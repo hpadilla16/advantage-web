@@ -1,13 +1,24 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HeroPhotos } from "@/components/HeroPhotos";
-import { Icon } from "@/components/icons";
 import { LocationCard } from "@/components/LocationCard";
 import { SearchWidget } from "@/components/SearchWidget";
+import type { Location } from "@/lib/domain/types";
 import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
 import { activeLocations, defaultLocationId } from "@/lib/search/locations";
 import { defaultSearch, todayInOrlando, toWidgetLocation } from "@/lib/search/widget";
+
+/** The busiest locations first on the home page; the rest follow in TSD's order. */
+const POPULAR = ["MCO", "MIAADV", "MIA", "FLL", "SJU", "CUN", "MEX", "IAH"];
+
+function popular(locations: Location[], n: number): Location[] {
+  const rank = (l: Location) => {
+    const i = POPULAR.indexOf(l.id);
+    return i === -1 ? POPULAR.length : i;
+  };
+  return [...locations].sort((a, b) => rank(a) - rank(b)).slice(0, n);
+}
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -21,10 +32,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="hero has-photo" id="search">
         <HeroPhotos />
         <div className="wrap">
-          <div className="eyebrow">{t("hero.eyebrow")}</div>
-          <h1>
-            {t("hero.h1a")} <span className="accent">{t("hero.h1b")}</span>
-          </h1>
+          <h1>{t("hero.h1")}</h1>
           <p className="lead">{t("hero.lead")}</p>
           <div className="widget">
             <SearchWidget
@@ -35,39 +43,6 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               defaults={defaultSearch(today, defaultLocationId(locations))}
             />
           </div>
-          <div className="reassure">
-            <span>{t("reas.1")}</span>
-            <span>{t("reas.2")}</span>
-            <span>{t("reas.3")}</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="sec">
-        <div className="wrap grid3">
-          {[
-            { icon: <Icon.check />, title: t("why.1t"), body: t("why.1d") },
-            { icon: <Icon.refresh />, title: t("why.2t"), body: t("why.2d") },
-            { icon: <Icon.help />, title: t("why.3t"), body: t("why.3d") },
-          ].map((w) => (
-            <div className="tile" key={w.title}>
-              <div className="ic">{w.icon}</div>
-              <h2 className="tile-h">{w.title}</h2>
-              <p>{w.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="affil">
-        <div className="wrap">
-          <div>
-            <h2>{t("affil.t")}</h2>
-            <p>{t("affil.d")}</p>
-          </div>
-          <Link className="btn btn-light" href={`/${lang}/affiliates`}>
-            {t("affil.cta")} <span aria-hidden="true">→</span>
-          </Link>
         </div>
       </section>
 
@@ -75,14 +50,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <section className="sec">
           <div className="wrap">
             <div className="sec-head">
-              <div>
-                <div className="eyebrow">{t("home.popularEy")}</div>
-                <h2>{t("home.popular")}</h2>
-                <p>{t("home.popularSub")}</p>
-              </div>
+              <h2>{t("home.popular")}</h2>
+              <Link className="btn-link" href={`/${lang}/locations`}>
+                {t("loc.allLink")}
+              </Link>
             </div>
             <div className="grid3">
-              {locations.slice(0, 6).map((l) => (
+              {popular(locations, 6).map((l) => (
                 <LocationCard key={l.id} location={l} lang={lang} today={today} />
               ))}
             </div>

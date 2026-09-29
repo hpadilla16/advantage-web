@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/locations/
   const { lang, code } = await params;
   const l = (await activeLocations(isLocale(lang) ? lang : "en")).find((x) => x.id === code.toUpperCase());
   const t = translator(isLocale(lang) ? lang : "en");
-  return { title: l ? `${t("title.policies")} — ${l.name}` : t("title.policies"), robots: { index: false, follow: false } };
+  return { title: l ? `${t("title.policies")} · ${l.name}` : t("title.policies"), robots: { index: false, follow: false } };
 }
 
 export default async function LocationPolicies({ params }: PageProps<"/[lang]/locations/[code]/policies">) {
@@ -40,17 +40,13 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
     <>
       <section className="hero-min">
         <div className="wrap">
-          <div className="eyebrow">{t("pol.ey")}</div>
           <h1>{t("pol.title")}</h1>
           <p>{t("pol.sub", { loc: l.name })}</p>
         </div>
       </section>
 
       <div className="wrap stack" style={{ paddingBlock: "24px 60px", maxWidth: 820 }}>
-        <div className="banner info" role="note">
-          <Icon.info style={{ width: 18, height: 18, flex: "none" }} />
-          <span>{t("pol.counterNote")}</span>
-        </div>
+        <p className="muted">{t("pol.counterNote")}</p>
 
         {policies.length ? (
           <div className="panel pol-panel">
@@ -74,7 +70,7 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
 
         <div className="hero-actions no-print">
           <Link className="btn btn-ghost btn-sm" href={`/${lang}/locations/${l.id}`}>
-            ← {t("pol.back", { loc: l.name })}
+            {t("pol.back", { loc: l.name })}
           </Link>
           <a className="btn btn-ghost btn-sm" href={`tel:${(l.phone ?? "18007775500").replace(/[^\d+]/g, "")}`}>
             <Icon.phone style={{ width: 16, height: 16 }} /> {l.phone ?? "1-800-777-5500"}
