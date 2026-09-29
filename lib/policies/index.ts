@@ -37,8 +37,10 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 /**
  * Operators sometimes type an address into their policy text, often a personal one ("contact us on
  * someone@gmail.com"). Advantage asked that none be shown (2026-09-29): give the location's phone
- * instead, in the language the policy is written in.
+ * number instead.
  */
 export function withoutEmails(text: string, lang: string, phone = "1-800-777-5500"): string {
-  return text.replace(EMAIL, lang === "es" ? `el ${phone}` : phone);
+  // Just the number: it reads after "on", "at", "en" or "a" alike.
+  void lang;
+  return text.replace(EMAIL, phone);
 }

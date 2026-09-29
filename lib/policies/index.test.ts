@@ -28,6 +28,6 @@ describe("no email in policy text", () => {
     const out = policiesFor([p("ONE WAY", "ENGLISH", "For more information contact us on someone.personal@gmail.com")], "es", "360-555-0100");
     // English policy on the Spanish page: the replacement follows the policy's language.
     expect(out[0].text).toBe("For more information contact us on 360-555-0100");
-    expect(withoutEmails("Escríbenos a a.b@x.mx.", "es")).toBe("Escríbenos a el 1-800-777-5500.");
+    expect(withoutEmails("Escríbenos a a.b@x.mx.", "es")).toBe("Escríbenos a 1-800-777-5500.");
   });
 });

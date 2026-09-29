@@ -125,6 +125,11 @@ export function ManageFlow(p: ManageProps) {
     setConfirming(false);
   };
 
+  // A return location from the list this page already has; otherwise the table's short label.
+  const returnLabel = (id: string) => {
+    const x = p.locations.find((l) => l.id === id);
+    return x ? (x.code ?? x.name) : shortLabel(id, p.lang);
+  };
   const when = (v?: { date: string; time: string }) => (v ? `${formatDate(v.date, p.lang)} ${formatTime(v.time, p.lang)}` : "—");
   const r = found?.reservation;
   const statusBadge =
@@ -260,7 +265,7 @@ export function ManageFlow(p: ManageProps) {
             </dd>
             <dt>{t("sum.returnAt")}</dt>
             <dd>
-              {r.returnLocationId && r.returnLocationId !== r.locationId ? `${shortLabel(r.returnLocationId, p.lang)} · ` : ""}
+              {r.returnLocationId && r.returnLocationId !== r.locationId ? `${returnLabel(r.returnLocationId)} · ` : ""}
               {when(r.dropoff)}
             </dd>
             {r.car || r.classCode ? (
