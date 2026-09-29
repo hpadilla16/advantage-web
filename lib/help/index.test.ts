@@ -6,6 +6,7 @@ const SJU = {
   name: "San Juan Airport",
   names: { en: "San Juan Airport", es: "San Juan Airport" },
   code: "SJU",
+  slug: "sju",
   type: "corporate",
   status: "active",
   address: { city: "Carolina", state: "PR", country: "US" },
@@ -17,7 +18,7 @@ const SJU = {
   mileageUnit: "mi",
   hours: [],
 } as unknown as Location;
-const MCO = { ...SJU, id: "MCO", name: "Orlando International Airport", names: { en: "Orlando International Airport", es: "Orlando International Airport" }, code: "MCO", phone: "407-555-0100" } as Location;
+const MCO = { ...SJU, id: "MCO", name: "Orlando International Airport", names: { en: "Orlando International Airport", es: "Orlando International Airport" }, code: "MCO", slug: "mco", phone: "407-555-0100" } as Location;
 
 const tsd = vi.hoisted(() => ({ fail: false }));
 const POLICIES: Policy[] = [
@@ -48,7 +49,7 @@ describe("helpFor", () => {
 
   it("answers from the location's own terms, as questions, in readable sentences", async () => {
     const out = await helpFor("en", "sju");
-    expect(out.location).toMatchObject({ id: "SJU", phone: "787-791-1160", termsHref: "/en/locations/SJU/policies" });
+    expect(out.location).toMatchObject({ id: "SJU", phone: "787-791-1160", termsHref: "/en/locations/sju/policies" });
     expect(out.answers?.map((a) => a.k)).toEqual(["CANCELLATION", "SMOKING"]);
     expect(out.answers?.[0]).toMatchObject({
       question: "What's the cancellation policy?",

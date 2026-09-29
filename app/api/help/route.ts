@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const lang = req.nextUrl.searchParams.get("lang") ?? "en";
   const code = req.nextUrl.searchParams.get("location") ?? undefined;
-  if (!isLocale(lang) || (code !== undefined && !/^[A-Za-z0-9]{2,20}$/.test(code))) {
+  if (!isLocale(lang) || (code !== undefined && !/^[A-Za-z0-9-]{2,30}$/.test(code))) {
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   }
   try {

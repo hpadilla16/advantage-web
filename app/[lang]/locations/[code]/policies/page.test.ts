@@ -6,6 +6,7 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_
 
 const MCO = {
   id: "MCO",
+  slug: "mco",
   name: "Orlando Airport",
   type: "corporate",
   status: "active",

@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { indexingEnabled, SITE_URL } from "@/lib/seo";
 
 /**
- * Pre-launch the whole site stays out of every crawler. Launch takes three switches together:
- * this flag, the X-Robots-Tag noindex header in next.config.ts, and `robots: { index: false }`
- * in app/[lang]/layout.tsx.
+ * Pre-launch the whole site stays out of every crawler. One switch opens it (lib/seo.ts
+ * indexingEnabled: SITE_INDEX=on): this file, the X-Robots-Tag header in next.config.ts and every
+ * page's robots tag all follow it.
  */
-export const PRE_LAUNCH = true;
+export const PRE_LAUNCH = !indexingEnabled();
 
 /**
  * AI crawlers that collect content to train models: kept out of the whole site (Hector,
@@ -41,6 +42,7 @@ export function robotsFor(preLaunch: boolean): MetadataRoute.Robots {
       { userAgent: AI_RETRIEVAL, allow: "/", disallow: LIVE_PATHS },
       { userAgent: "*", allow: "/", disallow: LIVE_PATHS },
     ],
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
 

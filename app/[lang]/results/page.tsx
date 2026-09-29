@@ -13,11 +13,12 @@ import { activeLocations, defaultLocationId } from "@/lib/search/locations";
 import { searchToParams } from "@/lib/search/params";
 import { parseSearch, type SearchQuery } from "@/lib/search/query";
 import { searchResults } from "@/lib/search/results";
+import { NO_INDEX } from "@/lib/seo";
 import { defaultSearch, todayInOrlando, toWidgetLocation } from "@/lib/search/widget";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/results">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: translator(isLocale(lang) ? lang : "en")("title.results") };
+  return { title: translator(isLocale(lang) ? lang : "en")("title.results"), robots: NO_INDEX };
 }
 
 export default async function Results({ params, searchParams }: PageProps<"/[lang]/results">) {
@@ -155,7 +156,7 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
           rules={outcome.rules}
           locationCode={outcome.location.code ?? outcome.location.names[lang]}
           bookHref={bookingEnabled() ? `/${lang}/book?${key}` : undefined}
-          policiesHref={`/${lang}/locations/${outcome.location.id}/policies`}
+          policiesHref={`/${lang}/locations/${outcome.location.slug}/policies`}
         />
         <section id="edit" style={{ paddingBlock: "32px 60px" }}>
           <h2 style={{ fontSize: 20, marginBottom: 12 }}>{t("res.edit")}</h2>

@@ -22,7 +22,7 @@ export function hoursLine(l: Location, date: string, lang: Locale): string {
 export function LocationCard({ location: l, lang, today }: { location: Location; lang: Locale; today: string }) {
   const t = translator(lang);
   return (
-    <Link className="loc-card" href={`/${lang}/locations/${l.id}`}>
+    <Link className="loc-card" href={`/${lang}/locations/${l.slug}`}>
       {l.code ? <span className="code">{l.code}</span> : null}
       <h3>{l.name}</h3>
       <p>{countryLabel(l.address.country, l.address.countryName, lang)}</p>

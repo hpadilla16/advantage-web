@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { HelpDrawer } from "@/components/HelpDrawer";
 import { SiteHeader } from "@/components/SiteHeader";
 import { faqFor, isLocale, LOCALES, translator } from "@/lib/i18n";
+import { indexingEnabled, NO_INDEX, SITE_URL } from "@/lib/seo";
 import "../site.css";
 
 const archivo = Archivo({ subsets: ["latin"], weight: ["600", "700", "800", "900"], variable: "--font-archivo" });
@@ -16,10 +17,12 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const { lang } = await params;
   const t = translator(isLocale(lang) ? lang : "en");
   return {
-    title: { default: "Advantage Rent A Car", template: "%s · Advantage Rent A Car" },
-    description: t("hero.lead"),
-    // Pre-launch: keep every page out of search engines.
-    robots: { index: false, follow: false },
+    metadataBase: new URL(SITE_URL),
+    title: { default: t("seo.homeTitle"), template: "%s · Advantage Rent A Car" },
+    description: t("seo.homeDesc"),
+    // One switch for search engines (lib/seo.ts): off until the site is on Advantage's domain.
+    robots: indexingEnabled() ? { index: true, follow: true } : NO_INDEX,
+    openGraph: { siteName: "Advantage Rent A Car", type: "website", locale: lang === "es" ? "es_US" : "en_US" },
   };
 }
 

@@ -14,7 +14,7 @@ import type {
   Weekday,
 } from "@/lib/domain/types";
 import { toIso2 } from "@/lib/geo";
-import { advantageName, identityOf } from "@/lib/locations/identity";
+import { advantageName, identityOf, slugOf } from "@/lib/locations/identity";
 import { placeName } from "@/lib/text";
 import { fromTsdDateTime, parseHours } from "./dates";
 import { asArray, asRecord, bool, cents, int, num, str } from "./xml";
@@ -85,6 +85,7 @@ export function mapLocation(n: Node): Location {
     name: advantageName(identity, "en"),
     names: { en: advantageName(identity, "en"), es: advantageName(identity, "es") },
     code: identity.code,
+    slug: slugOf(id, city),
     type: type === "1" || type.startsWith("affil") ? "affiliate" : "corporate",
     status: locationStatus(str(n.RentalLocationStatus)),
     address: {

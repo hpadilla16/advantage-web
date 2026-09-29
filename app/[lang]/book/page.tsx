@@ -94,7 +94,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       messages={messagesFor(lang, BOOK_MESSAGES)}
       search={q}
       resultsHref={resultsHref}
-      policiesHref={`/${lang}/locations/${l.id}/policies`}
+      policiesHref={`/${lang}/locations/${l.slug}/policies`}
       privacyHref="https://advantage.com/privacy-policy/"
       offer={offer}
       currency={outcome.currency}
@@ -103,6 +103,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       sample={outcome.sample}
       location={{
         id: l.id,
+        slug: l.slug,
         name: l.names[lang],
         code: l.code,
         phone: l.phone,

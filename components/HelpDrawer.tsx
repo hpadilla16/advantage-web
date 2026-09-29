@@ -38,8 +38,9 @@ const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 /** The location the visitor is already looking at: a location page, or a search/booking URL. */
 function locationFromPage(): string | undefined {
-  const m = /^\/[a-z]{2}\/locations\/([A-Za-z0-9]{2,20})(?:\/|$)/.exec(window.location.pathname);
-  if (m) return m[1].toUpperCase();
+  // A slug ("mia", "east-end") or an old TSD ID; the help API resolves either.
+  const m = /^\/[a-z]{2}\/locations\/([A-Za-z0-9-]{2,30})(?:\/|$)/.exec(window.location.pathname);
+  if (m) return m[1];
   const q = new URLSearchParams(window.location.search).get("location");
   return q && /^[A-Za-z0-9]{2,20}$/.test(q) ? q.toUpperCase() : undefined;
 }
@@ -119,6 +120,8 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
   function show(data: HelpPayload) {
     if (data.locations.length) setOptions(data.locations);
     setLocation(data.location);
+    // The page gave a slug ("mia"); the picker works in TSD IDs.
+    if (data.location) setPicked(data.location.id);
     setAnswers(data.location ? data.answers : undefined);
     // A remembered code that isn't offered any more: fall back to "choose".
     if (!data.location) setPicked("");
