@@ -21,7 +21,7 @@ export function withUniqueSlugs(list: Location[]): Location[] {
   return list.map((l) => {
     const same = bySlug.get(l.slug)!;
     if (same.length === 1) return l;
-    const owner = same.find((x) => x.id.toLowerCase() === l.slug) ?? same[0];
+    const owner = same.find((x) => x.id.toLowerCase() === l.slug) ?? [...same].sort((a, b) => a.id.localeCompare(b.id))[0];
     return owner === l ? l : { ...l, slug: l.id.toLowerCase() };
   });
 }

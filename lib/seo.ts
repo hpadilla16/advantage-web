@@ -5,7 +5,18 @@ import { LOCALES, type Locale } from "@/lib/i18n/format";
  * Where the site lives. Canonical links, hreflang alternates, the sitemap and structured data are
  * built on it. Set SITE_URL when the site moves to Advantage's own domain.
  */
-export const SITE_URL = (process.env.SITE_URL || "https://advantage-web-dun.vercel.app").replace(/\/+$/, "");
+export const SITE_URL = siteUrl(process.env.SITE_URL);
+
+/** A usable http(s) origin, or the current address: a typo must never take every page down. */
+export function siteUrl(value: string | undefined): string {
+  const fallback = "https://advantage-web-dun.vercel.app";
+  try {
+    const u = new URL(value ?? "");
+    return u.protocol === "https:" || u.protocol === "http:" ? u.origin : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 /** The launch switch (lib/seo-switch.ts): SITE_INDEX=on with SITE_URL on Advantage's domain. */
 export { indexingEnabled } from "./seo-switch";

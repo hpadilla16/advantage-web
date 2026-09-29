@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Location } from "@/lib/domain/types";
 import { findLocation, withUniqueSlugs } from "@/lib/locations/find";
 import { slugOf } from "@/lib/locations/identity";
-import { alternates, indexingEnabled } from "./seo";
+import { alternates, indexingEnabled, siteUrl } from "./seo";
 import { jsonLd, locationSchema, siteSchema } from "./seo-schema";
 
 vi.mock("@/lib/search/locations", () => ({ activeLocations: async () => [loc("MIAADV", "mia"), loc("EEO", "east-end")] }));
@@ -27,7 +27,9 @@ describe("search engines stay out until the one switch is on", () => {
     expect(indexingEnabled({ SITE_INDEX: "on" })).toBe(false);
     expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "https://advantage-web-dun.vercel.app" })).toBe(false);
     expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "not a url" })).toBe(false);
-    expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "https://www.advantage.com" })).toBe(true);
+    // Once every photo is Advantage's own (no interim stand-ins), a real domain opens it.
+    expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "https://www.advantage.com" }, false)).toBe(true);
+    expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "https://www.advantage.com" }, true)).toBe(false);
   });
 });
 
@@ -50,6 +52,22 @@ describe("clean location URLs", () => {
     expect(list.map((l) => [l.id, l.slug])).toEqual([["MIAADV", "miaadv"], ["MIA", "mia"]]);
     expect(findLocation(list, "mia")?.location.id).toBe("MIA");
     expect(findLocation(list, "MIAADV")?.location.id).toBe("MIAADV");
+  });
+});
+
+describe("a typo in SITE_URL can't take the site down", () => {
+  it("falls back to the current address", () => {
+    expect(siteUrl("www.advantage.com")).toBe("https://advantage-web-dun.vercel.app");
+    expect(siteUrl("https://www.advantage.com/")).toBe("https://www.advantage.com");
+    expect(siteUrl(undefined)).toBe("https://advantage-web-dun.vercel.app");
+  });
+});
+
+describe("slugs stay put as locations open and close", () => {
+  it("decides a shared slug by ID, not by TSD's order", () => {
+    const a = withUniqueSlugs([loc("EEO", "east-end"), loc("EEO2", "east-end")]);
+    const b = withUniqueSlugs([loc("EEO2", "east-end"), loc("EEO", "east-end")]);
+    expect(a.find((l) => l.id === "EEO")?.slug).toBe(b.find((l) => l.id === "EEO")?.slug);
   });
 });
 

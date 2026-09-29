@@ -31,6 +31,7 @@ function openingHours(l: Location, today: string) {
 /** A location page: an AutoRental (a LocalBusiness) under the Advantage brand. */
 export function locationSchema(l: Location, lang: "en" | "es", today: string) {
   const a = l.address;
+  const hours = openingHours(l, today);
   return {
     "@context": "https://schema.org",
     "@type": "AutoRental",
@@ -48,7 +49,7 @@ export function locationSchema(l: Location, lang: "en" | "es", today: string) {
       ...(a.country ? { addressCountry: a.country } : {}),
     },
     ...(l.geo ? { geo: { "@type": "GeoCoordinates", latitude: l.geo.lat, longitude: l.geo.lng } } : {}),
-    ...(openingHours(l, today) ? { openingHoursSpecification: openingHours(l, today) } : {}),
+    ...(hours ? { openingHoursSpecification: hours } : {}),
     currenciesAccepted: l.currency,
     parentOrganization: { "@id": ORG_ID },
   };
