@@ -6,11 +6,12 @@ import { bookingEnabled } from "@/lib/booking/enabled";
 import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { MANAGE_MESSAGES } from "@/lib/i18n/prefixes";
 import { activeLocations } from "@/lib/search/locations";
+import { NO_INDEX } from "@/lib/seo";
 import { getTsd } from "@/lib/tsd";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/manage">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: translator(isLocale(lang) ? lang : "en")("title.manage") };
+  return { title: translator(isLocale(lang) ? lang : "en")("title.manage"), robots: NO_INDEX };
 }
 
 // Reads the switch and the location list per request.

@@ -24,6 +24,8 @@ export interface Location {
   names: { en: string; es: string };
   /** The IATA code shown for an airport location; none for a city or resort office. */
   code?: string;
+  /** URL segment: "mia", "east-end" (lib/locations/identity slugOf). */
+  slug: string;
   type: "corporate" | "affiliate";
   status: "active" | "inactive" | "no-book";
   address: {

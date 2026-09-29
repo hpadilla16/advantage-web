@@ -4,14 +4,16 @@ import { AffiliateForm } from "@/components/AffiliateForm";
 import { Icon } from "@/components/icons";
 import { ADVANTAGE_AFFILIATE_FORM, affiliateFormEnabled } from "@/lib/affiliate/delivery";
 import { isLocale, messagesFor, translator } from "@/lib/i18n";
+import { alternates } from "@/lib/seo";
 import { AFFILIATE_MESSAGES } from "@/lib/i18n/prefixes";
 
 const PRIVACY = "https://advantage.com/privacy-policy/";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/affiliates">): Promise<Metadata> {
   const { lang } = await params;
-  const t = translator(isLocale(lang) ? lang : "en");
-  return { title: t("title.affiliates"), description: t("aff.lead") };
+  if (!isLocale(lang)) return {};
+  const t = translator(lang);
+  return { title: t("title.affiliates"), description: t("aff.lead"), alternates: alternates(lang, "/affiliates") };
 }
 
 /** Our version of advantage.com/become-an-affiliate: why join, and the inquiry. */

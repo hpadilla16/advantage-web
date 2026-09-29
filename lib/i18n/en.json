@@ -537,5 +537,10 @@
   "req.payDeposit": "Pay at pickup; a {v} refundable deposit is held on your card.",
   "req.cancel": "Cancellation rules depend on the location:",
   "aff.h1": "Become an Advantage affiliate",
-  "req.terms": "see its rental terms"
+  "req.terms": "see its rental terms",
+  "seo.homeTitle": "Car rental at airports | Advantage Rent A Car",
+  "seo.homeDesc": "Rent a car with Advantage at airports in the US, Mexico, the Caribbean and more. Pay at pickup; taxes, fees and the deposit are shown before you book.",
+  "seo.locationsTitle": "Car rental locations",
+  "seo.locTitle": "Car rental at {loc}",
+  "seo.locDesc": "Rent a car at {loc}. {pickup}. Hours, directions, deposit and rental terms. Pay at pickup."
 }

@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 import { withBotId } from "botid/next/config";
+import { indexingEnabled } from "./lib/seo-switch";
 
+// The same launch switch as every page (lib/seo-switch.ts). Until it's on, noindex covers static
+// files too, which page metadata can't.
+const indexing = indexingEnabled();
 const securityHeaders = [
-  // Pre-launch concept: noindex covers static files too, which page metadata can't.
-  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  ...(indexing ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
   // EU text-and-data-mining opt-out (TDMRep): the content may not be mined to train models.
   { key: "tdm-reservation", value: "1" },
   { key: "X-Content-Type-Options", value: "nosniff" },

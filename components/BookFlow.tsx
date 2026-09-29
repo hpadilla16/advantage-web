@@ -32,7 +32,7 @@ export interface BookProps {
   region: Region;
   rules: DriverRules;
   sample: boolean;
-  location: { id: string; name: string; code?: string; phone?: string; pickup: string };
+  location: { id: string; slug: string; name: string; code?: string; phone?: string; pickup: string };
   returnLocation?: string;
   flightRequired: boolean;
   extras: BookExtra[];
@@ -319,7 +319,7 @@ export function BookFlow(p: BookProps) {
                   </button>
                 </div>
                 <p style={{ marginTop: 12 }}>
-                  <a href={`/${p.lang}/locations/${p.location.id}`}>{t("conf.location")}</a>
+                  <a href={`/${p.lang}/locations/${p.location.slug}`}>{t("conf.location")}</a>
                 </p>
               </div>
               <div className="panel">

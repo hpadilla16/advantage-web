@@ -113,3 +113,19 @@ export function fullLabel(l: { code?: string; name: string }): string {
 export function isKnownLocation(id: string): boolean {
   return id.toUpperCase() in IDENTITY;
 }
+
+/**
+ * The location's URL segment: its IATA code in lower case ("mia"), else its city ("east-end").
+ * TSD IDs (MIAADV) stay out of URLs; old ID URLs redirect here.
+ */
+export function slugOf(id: string, city?: string): string {
+  const identity = identityOf(id, city);
+  if (identity.code) return identity.code.toLowerCase();
+  const fromCity = identity.city.en
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return fromCity || id.toLowerCase();
+}

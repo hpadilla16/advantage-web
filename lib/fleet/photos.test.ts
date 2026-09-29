@@ -1,3 +1,5 @@
+import { INTERIM_PHOTOS_SERVED } from "./interim-flag";
+import { indexingEnabled } from "@/lib/seo-switch";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -49,6 +51,13 @@ describe("classPhoto", () => {
  * engines. Turning indexing on fails here.
  */
 describe("interim stand-ins stay behind noindex", () => {
+  it("the launch switch knows interim photos can be served, and refuses to index", () => {
+    expect(INTERIM_PHOTOS_SERVED).toBe(!!usesInterim);
+    if (!usesInterim) return;
+    // Even fully switched on, on Advantage's domain, indexing stays off.
+    expect(indexingEnabled({ SITE_INDEX: "on", SITE_URL: "https://www.advantage.com" })).toBe(false);
+  });
+
   // A class with no Advantage photo, so it still resolves to an interim stand-in.
   const usesInterim = src("WCAR")?.startsWith(INTERIM_DIR);
 

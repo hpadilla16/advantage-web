@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HeroPhotos } from "@/components/HeroPhotos";
@@ -7,6 +8,8 @@ import type { Location } from "@/lib/domain/types";
 import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
 import { activeLocations, defaultLocationId } from "@/lib/search/locations";
+import { alternates } from "@/lib/seo";
+import { jsonLd, siteSchema } from "@/lib/seo-schema";
 import { defaultSearch, todayInOrlando, toWidgetLocation } from "@/lib/search/widget";
 
 /** The busiest locations first on the home page; the rest follow in TSD's order. */
@@ -20,6 +23,11 @@ function popular(locations: Location[], n: number): Location[] {
   return [...locations].sort((a, b) => rank(a) - rank(b)).slice(0, n);
 }
 
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  return isLocale(lang) ? { alternates: alternates(lang) } : {};
+}
+
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
@@ -29,6 +37,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(siteSchema(lang)) }} />
       <section className="hero has-photo" id="search">
         <HeroPhotos />
         <div className="wrap">

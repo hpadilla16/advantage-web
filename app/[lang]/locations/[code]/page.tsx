@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { hoursLine, pickupLine } from "@/components/LocationCard";
 import { SearchWidget } from "@/components/SearchWidget";
@@ -10,15 +10,26 @@ import { addDays } from "@/lib/hours";
 import { formatMoney, intlLocale, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
 import { fullLabel } from "@/lib/locations/identity";
+import { findLocation } from "@/lib/locations/find";
 import { activeLocations } from "@/lib/search/locations";
 import { defaultSearch, toWidgetLocation } from "@/lib/search/widget";
 import { countryLabel, sentenceCase } from "@/lib/text";
+import { alternates } from "@/lib/seo";
+import { jsonLd, locationSchema } from "@/lib/seo-schema";
 import { getTsd } from "@/lib/tsd";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/locations/[code]">): Promise<Metadata> {
   const { lang, code } = await params;
-  const l = (await activeLocations(isLocale(lang) ? lang : "en")).find((x) => x.id === code.toUpperCase());
-  return { title: l ? (l.code ? `${l.name} (${l.code})` : l.name) : code.toUpperCase() };
+  if (!isLocale(lang)) return {};
+  const t = translator(lang);
+  const l = findLocation(await activeLocations(lang), code)?.location;
+  if (!l) return { title: t("title.notFound") };
+  const label = l.code ? `${l.name} (${l.code})` : l.name;
+  return {
+    title: t("seo.locTitle", { loc: label }),
+    description: t("seo.locDesc", { loc: label, pickup: pickupLine(l, t) }),
+    alternates: alternates(lang, `/locations/${l.slug}`),
+  };
 }
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -29,8 +40,13 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
   const t = translator(lang);
   const tsd = getTsd();
   const locations = await activeLocations(lang);
-  const l = locations.find((x) => x.id === code.toUpperCase());
-  if (!l) notFound();
+  const found = findLocation(locations, code);
+  if (!found) notFound();
+  // Old links used TSD's ID (/locations/MIAADV, /locations/MCO): send them, and search engines,
+  // to the one URL (/locations/mia). A 308 only while nothing above this page suspends (a
+  // loading.tsx or <Suspense> would turn it into a 200 with a client redirect).
+  if (code !== found.location.slug) permanentRedirect(`/${lang}/locations/${found.location.slug}`);
+  const l = found.location;
 
   const zone = timeZoneOf({ ...l.address, utcOffsetMinutes: l.utcOffsetMinutes });
   const today = nowIn(zone).date;
@@ -52,6 +68,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(locationSchema(l, lang, today)) }} />
       <section className="hero-min">
         <div className="wrap">
           <h1>{l.code ? `${l.name} (${l.code})` : l.name}</h1>
@@ -201,7 +218,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
             <li>{t("loc.bring3")}</li>
           </ul>
           <p style={{ marginTop: 12 }}>
-            <Link href={`/${lang}/locations/${l.id}/policies`}>{t("pol.viewAll")}</Link>
+            <Link href={`/${lang}/locations/${l.slug}/policies`}>{t("pol.viewAll")}</Link>
           </p>
         </section>
 
@@ -234,7 +251,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
           </h2>
           <div className="badges">
             {nearby.map((x) => (
-              <Link key={x.id} className="chip" href={`/${lang}/locations/${x.id}`}>
+              <Link key={x.id} className="chip" href={`/${lang}/locations/${x.slug}`}>
                 {fullLabel(x)}
               </Link>
             ))}

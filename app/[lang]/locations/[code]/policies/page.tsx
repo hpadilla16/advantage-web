@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Icon } from "@/components/icons";
 import type { Policy } from "@/lib/domain/types";
 import { hasMessage, isLocale, translator } from "@/lib/i18n";
 import { policiesFor } from "@/lib/policies";
+import { findLocation } from "@/lib/locations/find";
 import { activeLocations } from "@/lib/search/locations";
 import { sentenceCase } from "@/lib/text";
 import { getTsd } from "@/lib/tsd";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/locations/[code]/policies">): Promise<Metadata> {
   const { lang, code } = await params;
-  const l = (await activeLocations(isLocale(lang) ? lang : "en")).find((x) => x.id === code.toUpperCase());
+  const l = findLocation(await activeLocations(isLocale(lang) ? lang : "en"), code)?.location;
   const t = translator(isLocale(lang) ? lang : "en");
   return { title: l ? `${t("title.policies")} · ${l.name}` : t("title.policies"), robots: { index: false, follow: false } };
 }
@@ -23,8 +24,13 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
   const { lang, code } = await params;
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
-  const l = (await activeLocations(lang)).find((x) => x.id === code.toUpperCase());
-  if (!l) notFound();
+  const found = findLocation(await activeLocations(lang), code);
+  if (!found) notFound();
+  // Old links used TSD's ID (/locations/MIAADV, /locations/MCO): send them, and search engines,
+  // to the one URL (/locations/mia). A 308 only while nothing above this page suspends (a
+  // loading.tsx or <Suspense> would turn it into a 200 with a client redirect).
+  if (code !== found.location.slug) permanentRedirect(`/${lang}/locations/${found.location.slug}/policies`);
+  const l = found.location;
 
   // A failed load is not the same as a location with no written terms: say so, and give the phone.
   const all = await getTsd()
@@ -69,7 +75,7 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
         )}
 
         <div className="hero-actions no-print">
-          <Link className="btn btn-ghost btn-sm" href={`/${lang}/locations/${l.id}`}>
+          <Link className="btn btn-ghost btn-sm" href={`/${lang}/locations/${l.slug}`}>
             {t("pol.back", { loc: l.name })}
           </Link>
           <a className="btn btn-ghost btn-sm" href={`tel:${(l.phone ?? "18007775500").replace(/[^\d+]/g, "")}`}>

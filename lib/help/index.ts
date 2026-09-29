@@ -5,6 +5,7 @@ import { nowIn, timeZoneOf } from "@/lib/geo";
 import { hasMessage, translator, type Locale } from "@/lib/i18n";
 import { fullLabel } from "@/lib/locations/identity";
 import { policiesFor } from "@/lib/policies";
+import { findLocation } from "@/lib/locations/find";
 import { activeLocations } from "@/lib/search/locations";
 import { readable, sentenceCase } from "@/lib/text";
 import { getTsd } from "@/lib/tsd";
@@ -21,7 +22,7 @@ export async function helpFor(lang: Locale, code?: string): Promise<HelpPayload>
   const locations = all
     .map((l) => ({ id: l.id, label: fullLabel(l) }))
     .sort((a, b) => a.label.localeCompare(b.label, lang));
-  const l = code ? all.find((x) => x.id === code.toUpperCase()) : undefined;
+  const l = code ? findLocation(all, code)?.location : undefined;
   if (!l) return { locations };
 
   const today = nowIn(timeZoneOf({ ...l.address, utcOffsetMinutes: l.utcOffsetMinutes })).date;
@@ -31,7 +32,7 @@ export async function helpFor(lang: Locale, code?: string): Promise<HelpPayload>
     code: l.code,
     phone: l.phone,
     meta: `${pickupLine(l, t)} · ${hoursLine(l, today, lang)}`,
-    termsHref: `/${lang}/locations/${l.id}/policies`,
+    termsHref: `/${lang}/locations/${l.slug}/policies`,
   };
   const raw = await getTsd()
     .policies(l.id)

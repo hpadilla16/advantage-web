@@ -6,6 +6,7 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NEXT_NOT_
 
 const MCO = {
   id: "MCO",
+  slug: "mco",
   name: "Orlando Airport",
   type: "corporate",
   status: "active",
@@ -40,14 +41,14 @@ vi.mock("@/lib/tsd", () => ({
 
 import LocationPolicies from "./page";
 
-const render = async (code = "MCO", lang = "en") =>
+const render = async (code = "mco", lang = "en") =>
   renderToStaticMarkup(
     (await LocationPolicies({ params: Promise.resolve({ lang, code }) } as unknown as Parameters<typeof LocationPolicies>[0])) as React.ReactElement,
   );
 
 describe("/[lang]/locations/[code]/policies (mock TSD)", () => {
   it("shows the location's full policies with the counter-services note", async () => {
-    const html = await render("MCO");
+    const html = await render("mco");
     expect(html).toMatch(/added at the counter/i); // the optional-services note
     expect(html).toMatch(/Rental terms &amp; policies/);
     // MCO's mock policies include an AGE category; its text is shown.
@@ -55,7 +56,7 @@ describe("/[lang]/locations/[code]/policies (mock TSD)", () => {
   });
 
   it("orders the most-read terms first", async () => {
-    const html = await render("MCO");
+    const html = await render("mco");
     const headings = [...html.matchAll(/<h2>([^<]*)<\/h2>/g)].map((m) => m[1]);
     expect(headings).toEqual(["Cancellation", "Age", "Shuttle"]);
   });
@@ -63,7 +64,7 @@ describe("/[lang]/locations/[code]/policies (mock TSD)", () => {
   it("tells the renter to call when TSD can't be reached, not that there are no terms", async () => {
     tsd.fail = true;
     try {
-      const html = await render("MCO");
+      const html = await render("mco");
       expect(html).toMatch(/couldn(&#x27;|.)t load this location(&#x27;|.)s terms/i);
       expect(html).toContain("1-407-555-0100");
       expect(html).not.toMatch(/full rental agreement at the counter/i);

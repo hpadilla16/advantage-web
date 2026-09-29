@@ -4,11 +4,14 @@ import { LocationCard } from "@/components/LocationCard";
 import { isLocale, translator } from "@/lib/i18n";
 import { activeLocations } from "@/lib/search/locations";
 import { todayInOrlando } from "@/lib/search/widget";
+import { alternates } from "@/lib/seo";
 import { countryLabel } from "@/lib/text";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/locations">): Promise<Metadata> {
   const { lang } = await params;
-  return { title: translator(isLocale(lang) ? lang : "en")("title.locations") };
+  if (!isLocale(lang)) return {};
+  const t = translator(lang);
+  return { title: t("seo.locationsTitle"), description: t("loc.allSub"), alternates: alternates(lang, "/locations") };
 }
 
 export default async function Locations({ params }: PageProps<"/[lang]/locations">) {

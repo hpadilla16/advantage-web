@@ -537,5 +537,10 @@
   "req.payDeposit": "Pagas al recoger; se retiene un depósito reembolsable de {v} en tu tarjeta.",
   "req.cancel": "Las reglas de cancelación dependen de la ubicación:",
   "aff.h1": "Hazte afiliado de Advantage",
-  "req.terms": "revisa sus términos de renta"
+  "req.terms": "revisa sus términos de renta",
+  "seo.homeTitle": "Renta de autos en aeropuertos | Advantage Rent A Car",
+  "seo.homeDesc": "Renta un auto con Advantage en aeropuertos de EE. UU., México, el Caribe y más. Pagas al recoger; los impuestos, cargos y el depósito se muestran antes de reservar.",
+  "seo.locationsTitle": "Ubicaciones de renta de autos",
+  "seo.locTitle": "Renta de autos en {loc}",
+  "seo.locDesc": "Renta un auto en {loc}. {pickup}. Horario, cómo llegar, depósito y términos de renta. Pagas al recoger."
 }
