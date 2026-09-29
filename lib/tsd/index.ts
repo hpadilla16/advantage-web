@@ -2,6 +2,7 @@ import "server-only";
 import { confirmationPrefixes } from "@/lib/content/locations";
 import { ttlCache } from "@/lib/cache";
 import type { Location, OptionalService, Policy, VehicleClass } from "@/lib/domain/types";
+import { ALWAYS_HIDDEN } from "@/lib/locations/identity";
 import { nowIn, timeZoneOf } from "@/lib/geo";
 import { openWithin } from "@/lib/hours";
 import { TsdClient, type TsdLogEvent } from "./client";
@@ -86,7 +87,7 @@ export function createTsd(
 
   const staleWarning = (what: string) => (key: string, err: unknown) =>
     console.warn(JSON.stringify({ at: "tsd", warning: `${what}_refresh_failed_serving_stale`, key, detail: String(err) }));
-  const hidden = new Set((c.TSD_HIDDEN_LOCATIONS ?? "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean));
+  const hidden = new Set([...(c.TSD_HIDDEN_LOCATIONS ?? "").split(",").map((s) => s.trim().toUpperCase()).filter(Boolean), ...ALWAYS_HIDDEN]);
   const locations = ttlCache(
     async () => {
       const all = await client.listLocations();

@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { CancelResponse, LookupResponse, ReservationView } from "@/lib/booking/manage-schema";
 import { createT, formatDate, formatMoney, formatTime, type Locale, type Messages } from "@/lib/i18n/format";
+import { advantageName, identityOf, shortLabel } from "@/lib/locations/identity";
 import { Icon } from "./icons";
 
 export interface ManageProps {
@@ -10,7 +11,7 @@ export interface ManageProps {
   /** MANAGE_MESSAGES, sliced on the server. */
   messages: Messages;
   /** For a confirmation whose prefix doesn't tell us the location. */
-  locations: { id: string; name: string }[];
+  locations: { id: string; name: string; code?: string }[];
   /** Mock builds: offer the demo booking. */
   sample: boolean;
 }
@@ -207,7 +208,7 @@ export function ManageFlow(p: ManageProps) {
                     <option value="">{t("man.chooseLocation")}</option>
                     {p.locations.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {l.name === l.id ? l.id : `${l.id} · ${l.name}`}
+                        {l.code ? `${l.code} · ${l.name}` : l.name}
                       </option>
                     ))}
                   </select>
@@ -254,12 +255,12 @@ export function ManageFlow(p: ManageProps) {
           <dl className="kv" style={{ marginTop: 12 }}>
             <dt>{t("sum.pickupAt")}</dt>
             <dd>
-              {r.locationId ? `${r.locationId} · ` : ""}
+              {r.locationId ? `${shortLabel(r.locationId, p.lang)} · ` : ""}
               {when(r.pickup)}
             </dd>
             <dt>{t("sum.returnAt")}</dt>
             <dd>
-              {r.returnLocationId && r.returnLocationId !== r.locationId ? `${r.returnLocationId} · ` : ""}
+              {r.returnLocationId && r.returnLocationId !== r.locationId ? `${shortLabel(r.returnLocationId, p.lang)} · ` : ""}
               {when(r.dropoff)}
             </dd>
             {r.car || r.classCode ? (
@@ -358,12 +359,7 @@ export function ManageFlow(p: ManageProps) {
       </div>
       <div className="panel">
         <h3>{t("man.contact")}</h3>
-        {r.operator.name ? <p style={{ fontWeight: 600 }}>{r.operator.name}</p> : null}
-        {r.operator.city ? (
-          <p className="muted" style={{ fontSize: 14, marginTop: 4 }}>
-            {r.operator.city}
-          </p>
-        ) : null}
+        {r.locationId ? <p style={{ fontWeight: 600 }}>{advantageName(identityOf(r.locationId), p.lang)}</p> : null}
         <a className="call" style={{ marginTop: 10 }} href={r.operator.phone ? `tel:${r.operator.phone.replace(/[^\d+]/g, "")}` : PHONE}>
           <span className="ic">
             <Icon.phone />

@@ -17,6 +17,8 @@ export interface HelpAnswer {
 export interface HelpLocation {
   id: string;
   name: string;
+  /** IATA code for an airport location. */
+  code?: string;
   phone?: string;
   /** "Shuttle from the terminal · Open 8:00 AM – 8:00 PM today" */
   meta: string;

@@ -63,8 +63,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
 
   const loc = byId.get(locId);
   const ret = returnElse ? byId.get(retId) : loc;
-  // "CHA" rather than "CHA · CHA" for a location TSD sends with no name and no city.
-  const label = (l?: WidgetLocation) => (l ? (l.name === l.id ? l.id : `${l.id} · ${l.name}`) : "");
+  // "MIA · Advantage Miami"; a city office has no code: "Advantage East End".
+  const label = (l?: WidgetLocation) => (l ? (l.code ? `${l.code} · ${l.name}` : l.name) : "");
 
   // The times actually used: the customer's choice moved to the nearest open time (a location
   // change can make the previous time invalid). Derived, not stored, so it can't drift.
@@ -85,7 +85,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     return locations.filter(
       (l) =>
         !q ||
-        l.id.toLowerCase().startsWith(q) ||
+        (l.code ?? "").toLowerCase().startsWith(q) ||
         l.name.toLowerCase().includes(q) ||
         (l.city ?? "").toLowerCase().includes(q) ||
         (l.countryName ?? "").toLowerCase().includes(q),
@@ -274,9 +274,9 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                         }}
                         onMouseEnter={() => setActive(i)}
                       >
-                        <span className="code">{l.id}</span>
+                        {l.code ? <span className="code">{l.code}</span> : <span className="code none" aria-hidden="true" />}
                         <span>
-                          {l.name !== l.id ? <span className="nm">{l.name}</span> : null}
+                          <span className="nm">{l.name}</span>
                           {l.city && l.city !== l.name ? (
                             <>
                               <br />
@@ -292,7 +292,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
               {preview ? (
                 <div className="ta-prev">
                   <h4>
-                    {preview.name === preview.id ? preview.id : `${preview.name} (${preview.id})`}
+                    {preview.code ? `${preview.name} (${preview.code})` : preview.name}
                   </h4>
                   <div className="muted">{[preview.city, preview.countryName].filter(Boolean).join(" · ")}</div>
                   <div className="loc-meta">

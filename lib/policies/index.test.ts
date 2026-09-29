@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Policy } from "@/lib/domain/types";
-import { policiesFor } from ".";
+import { policiesFor, withoutEmails } from ".";
 
 const p = (type: string, language = "ENGLISH", text = type): Policy => ({ type, language, text });
 
@@ -19,5 +19,14 @@ describe("policiesFor", () => {
   it("keeps the first of a repeated category", () => {
     const out = policiesFor([p("AGE", "ENGLISH", "first"), p("age", "ENGLISH", "second")], "en");
     expect(out.map((x) => x.text)).toEqual(["first"]);
+  });
+});
+
+describe("no email in policy text", () => {
+  // Live DT1 (2026-09-29): "For more information contact us on <a personal gmail address>".
+  it("points to the phone instead of any address an operator typed", () => {
+    const out = policiesFor([p("ONE WAY", "ENGLISH", "For more information contact us on someone.personal@gmail.com")], "en");
+    expect(out[0].text).toBe("For more information contact us on the location's phone number");
+    expect(withoutEmails("Escríbenos a a.b@x.mx.", "es")).toBe("Escríbenos a el teléfono de la ubicación.");
   });
 });

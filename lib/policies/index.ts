@@ -28,5 +28,16 @@ export function policiesFor(all: Policy[], lang: string): Policy[] {
       seen.add(k);
       return true;
     })
-    .sort((a, b) => rank(a.type) - rank(b.type));
+    .sort((a, b) => rank(a.type) - rank(b.type))
+    .map((p) => ({ ...p, text: withoutEmails(p.text, lang) }));
+}
+
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+
+/**
+ * Operators sometimes type an address into their policy text, often a personal one ("contact us on
+ * someone@gmail.com"). Advantage asked that none be shown (2026-09-29): point to the phone instead.
+ */
+export function withoutEmails(text: string, lang: string): string {
+  return text.replace(EMAIL, lang === "es" ? "el teléfono de la ubicación" : "the location's phone number");
 }

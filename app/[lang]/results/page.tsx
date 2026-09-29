@@ -7,6 +7,7 @@ import { SearchWidget } from "@/components/SearchWidget";
 import { bookingEnabled } from "@/lib/booking/enabled";
 import { formatDate, formatTime, hasMessage, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { RESULTS_MESSAGES, WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
+import { shortLabel } from "@/lib/locations/identity";
 import { contextFromHeaders } from "@/lib/request";
 import { activeLocations, defaultLocationId } from "@/lib/search/locations";
 import { searchToParams } from "@/lib/search/params";
@@ -28,7 +29,7 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
 
   const t = translator(lang);
   const today = todayInOrlando();
-  const locations = await activeLocations();
+  const locations = await activeLocations(lang);
   const widgetLocations = locations.map((l) => toWidgetLocation(l, lang));
   const widgetMessages = messagesFor(lang, WIDGET_MESSAGES);
   const parsed = parseSearch(sp);
@@ -84,8 +85,8 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
       <div className="wrap">
         <p className="trip">
           <span>
-            {q.location}
-            {q.returnLocation && q.returnLocation !== q.location ? ` → ${q.returnLocation}` : ""}
+            {shortLabel(q.location, lang)}
+            {q.returnLocation && q.returnLocation !== q.location ? ` → ${shortLabel(q.returnLocation, lang)}` : ""}
           </span>
           <span className="sep"> · </span>
           <span>

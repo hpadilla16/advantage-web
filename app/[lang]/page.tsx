@@ -13,7 +13,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
-  const locations = await activeLocations();
+  const locations = await activeLocations(lang);
   const today = todayInOrlando();
 
   return (

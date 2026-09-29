@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/locations/[code]/policies">): Promise<Metadata> {
   const { lang, code } = await params;
-  const l = (await activeLocations()).find((x) => x.id === code.toUpperCase());
+  const l = (await activeLocations(isLocale(lang) ? lang : "en")).find((x) => x.id === code.toUpperCase());
   const t = translator(isLocale(lang) ? lang : "en");
   return { title: l ? `${t("title.policies")} — ${l.name}` : t("title.policies"), robots: { index: false, follow: false } };
 }
@@ -23,7 +23,7 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
   const { lang, code } = await params;
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
-  const l = (await activeLocations()).find((x) => x.id === code.toUpperCase());
+  const l = (await activeLocations(lang)).find((x) => x.id === code.toUpperCase());
   if (!l) notFound();
 
   // A failed load is not the same as a location with no written terms: say so, and give the phone.

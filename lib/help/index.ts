@@ -16,9 +16,9 @@ import type { HelpPayload } from "./types";
  */
 export async function helpFor(lang: Locale, code?: string): Promise<HelpPayload> {
   const t = translator(lang);
-  const all = await activeLocations();
+  const all = await activeLocations(lang);
   const locations = all
-    .map((l) => ({ id: l.id, label: `${l.name} (${l.id})` }))
+    .map((l) => ({ id: l.id, label: l.code ? `${l.name} (${l.code})` : l.name }))
     .sort((a, b) => a.label.localeCompare(b.label, lang));
   const l = code ? all.find((x) => x.id === code.toUpperCase()) : undefined;
   if (!l) return { locations };
@@ -27,6 +27,7 @@ export async function helpFor(lang: Locale, code?: string): Promise<HelpPayload>
   const location = {
     id: l.id,
     name: l.name,
+    code: l.code,
     phone: l.phone,
     meta: `${pickupLine(l, t)} · ${hoursLine(l, today, lang)}`,
     termsHref: `/${lang}/locations/${l.id}/policies`,

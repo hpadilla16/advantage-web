@@ -211,7 +211,7 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
           {location ? (
             <div className="help-card">
               <b>
-                {location.name} · {location.id}
+                {location.code ? `${location.name} · ${location.code}` : location.name}
               </b>
               <div className="meta">{location.meta}</div>
               <div className="acts">
@@ -248,7 +248,7 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
           {location && localItems.length ? (
             <>
               <h3 className="help-sec">
-                {location.name} ({location.id})
+                {location.code ? `${location.name} (${location.code})` : location.name}
               </h3>
               {localItems.map((a) => item(`l-${a.k}`, a.question, a.answer, fill(text.source, { id: location.id, name: a.source })))}
             </>
@@ -279,7 +279,7 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
               <b>{phone}</b>
               <br />
               <span className="muted" style={{ fontSize: 13 }}>
-                {location?.phone ? `${location.name} (${location.id})` : text.callSub}
+                {location?.phone ? (location.code ? `${location.name} (${location.code})` : location.name) : text.callSub}
               </span>
             </span>
           </a>

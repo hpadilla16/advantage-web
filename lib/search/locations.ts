@@ -7,10 +7,11 @@ import { getTsd } from "@/lib/tsd";
  * Bookable locations for a page render. Marks the render as dynamic (TSD data, never at build
  * time). An outage yields an empty list; the page still renders with the help line.
  */
-export async function activeLocations(): Promise<Location[]> {
+export async function activeLocations(lang: "en" | "es" = "en"): Promise<Location[]> {
   await connection();
   try {
-    return (await getTsd().locations()).filter((l) => l.status === "active");
+    // Names in the page's language ("Advantage Ciudad de México" on /es).
+    return (await getTsd().locations()).filter((l) => l.status === "active").map((l) => ({ ...l, name: l.names[lang] }));
   } catch (err) {
     console.error(JSON.stringify({ at: "locations", error: err instanceof Error ? err.message : String(err) }));
     return [];

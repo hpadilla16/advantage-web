@@ -23,7 +23,7 @@ export function LocationCard({ location: l, lang, today }: { location: Location;
   const t = translator(lang);
   return (
     <Link className="loc-card" href={`/${lang}/locations/${l.id}`}>
-      <span className="code">{l.id}</span>
+      {l.code ? <span className="code">{l.code}</span> : null}
       <h3>{l.name}</h3>
       <p>{[l.address.city, countryLabel(l.address.country, l.address.countryName, lang)].filter(Boolean).join(" · ")}</p>
       <div className="loc-meta">

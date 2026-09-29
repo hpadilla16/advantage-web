@@ -14,6 +14,7 @@ import type {
   Weekday,
 } from "@/lib/domain/types";
 import { toIso2 } from "@/lib/geo";
+import { advantageName, identityOf } from "@/lib/locations/identity";
 import { placeName } from "@/lib/text";
 import { fromTsdDateTime, parseHours } from "./dates";
 import { asArray, asRecord, bool, cents, int, num, str } from "./xml";
@@ -77,12 +78,13 @@ export function mapLocation(n: Node): Location {
   // Keep the location's code and its state/province code ("HOUSTON TX" -> "Houston TX").
   const keep = [id, str(n.AddressState)?.toUpperCase()].filter((k): k is string => !!k);
   const city = placeName(str(n.AddressCity), keep) || undefined;
-  const given = placeName(str(n.RentalLocationName), keep);
+  // TSD's name is often the affiliate's company: the site shows the Advantage name instead.
+  const identity = identityOf(id, city);
   return {
     id,
-    // Some locations come with no name, just their code ("DFW"), or in capitals: show a readable
-    // name, falling back to the city, then the code, so the search box never reads "CED · ".
-    name: given && given !== id ? given : city || id,
+    name: advantageName(identity, "en"),
+    names: { en: advantageName(identity, "en"), es: advantageName(identity, "es") },
+    code: identity.code,
     type: type === "1" || type.startsWith("affil") ? "affiliate" : "corporate",
     status: locationStatus(str(n.RentalLocationStatus)),
     address: {

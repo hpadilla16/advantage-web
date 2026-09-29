@@ -1,0 +1,104 @@
+/**
+ * How each location is presented: "Advantage <city>" and, at an airport, its IATA code.
+ *
+ * TSD can't be used for this. Its location name is often the affiliate's company ("Capital Rent a
+ * Car", "Getgo SRL"), its ID isn't a public code (MIAADV, LCAC01), its city is the municipality
+ * rather than the place travellers know (Carolina for San Juan, Otopeni for Bucharest), and its
+ * airport flag is wrong for several airports. Advantage asked (2026-09-29) for Advantage names and
+ * IATA codes; Hector approved this table the same day. TSD IDs stay internal (URLs, TSD calls).
+ */
+
+type Names = { en: string; es: string };
+
+export interface LocationIdentity {
+  /** IATA code for an airport location; none for a city or resort office. */
+  code?: string;
+  city: Names;
+  /** Kept off the site whatever TSD says (Advantage couldn't place it). */
+  hidden?: boolean;
+}
+
+const same = (s: string): Names => ({ en: s, es: s });
+
+const IDENTITY: Record<string, LocationIdentity> = {
+  // United States and Puerto Rico
+  MIAADV: { code: "MIA", city: same("Miami") },
+  MIA: { code: "MIA", city: same("Miami") },
+  FLL: { code: "FLL", city: same("Fort Lauderdale") },
+  MCO: { code: "MCO", city: same("Orlando") },
+  TPA: { code: "TPA", city: same("Tampa") },
+  TPAADV: { code: "TPA", city: same("Tampa") },
+  IAH: { code: "IAH", city: same("Houston") },
+  HOU: { code: "HOU", city: { en: "Houston Hobby", es: "Houston Hobby" } },
+  DFW: { code: "DFW", city: same("Dallas") },
+  LAX: { code: "LAX", city: { en: "Los Angeles", es: "Los Ángeles" } },
+  SJU: { code: "SJU", city: same("San Juan") },
+  DT1: { city: same("Vancouver"), hidden: true },
+  // Mexico
+  MEX: { code: "MEX", city: { en: "Mexico City", es: "Ciudad de México" } },
+  CUN: { code: "CUN", city: same("Cancún") },
+  GDL: { code: "GDL", city: same("Guadalajara") },
+  SJD: { code: "SJD", city: same("Los Cabos") },
+  PVR: { code: "PVR", city: same("Puerto Vallarta") },
+  TQO: { code: "TQO", city: same("Tulum") },
+  MTY: { code: "MTY", city: same("Monterrey") },
+  OAX: { code: "OAX", city: same("Oaxaca") },
+  HMO: { code: "HMO", city: same("Hermosillo") },
+  MID: { code: "MID", city: same("Mérida") },
+  LAP: { code: "LAP", city: same("La Paz") },
+  // Central America and the Caribbean
+  LIR: { code: "LIR", city: same("Liberia, Guanacaste") },
+  SJO: { code: "SJO", city: same("San José") },
+  GUA: { code: "GUA", city: { en: "Guatemala City", es: "Ciudad de Guatemala" } },
+  MBJ: { code: "MBJ", city: same("Montego Bay") },
+  GCM: { code: "GCM", city: same("Grand Cayman") },
+  EEO: { city: same("East End") },
+  SMB: { city: same("Seven Mile Beach") },
+  PLS: { code: "PLS", city: same("Providenciales") },
+  SDQ: { code: "SDQ", city: same("Santo Domingo") },
+  PUJ: { code: "PUJ", city: same("Punta Cana") },
+  // Canada
+  YYZ: { code: "YYZ", city: same("Toronto") },
+  YVR: { code: "YVR", city: same("Vancouver") },
+  // Europe
+  OTP: { code: "OTP", city: { en: "Bucharest", es: "Bucarest" } },
+  LCA: { code: "LCA", city: { en: "Larnaca", es: "Lárnaca" } },
+  LCAC01: { city: same("Nicosia Downtown") },
+  ZTH: { code: "ZTH", city: same("Zakynthos") },
+  TIA: { code: "TIA", city: same("Tirana") },
+  TIA2: { code: "TIA", city: same("Tirana") },
+  // Australia
+  CED: { code: "CED", city: same("Ceduna") },
+  OLP: { code: "OLP", city: same("Olympic Dam") },
+  PHE: { code: "PHE", city: same("Port Hedland") },
+  ZNE: { code: "ZNE", city: same("Newman") },
+  KTA: { code: "KTA", city: same("Karratha") },
+  // South America
+  LIM: { code: "LIM", city: same("Lima") },
+};
+
+/**
+ * A location's identity: from the table, or for one TSD adds later, its city (as the site already
+ * formats it) and its ID as the code when that looks like an airport code.
+ */
+export function identityOf(id: string, city?: string): LocationIdentity {
+  const known = IDENTITY[id.toUpperCase()];
+  if (known) return known;
+  return { code: /^[A-Z]{3}$/.test(id) ? id : undefined, city: same(city || id) };
+}
+
+/** "Advantage Miami" / "Advantage Ciudad de México". */
+export function advantageName(identity: LocationIdentity, lang: "en" | "es"): string {
+  return `Advantage ${identity.city[lang]}`;
+}
+
+/** TSD IDs kept off the site regardless of TSD_HIDDEN_LOCATIONS. */
+export const ALWAYS_HIDDEN = Object.entries(IDENTITY)
+  .filter(([, v]) => v.hidden)
+  .map(([k]) => k);
+
+/** The short form of a location in a trip line: its code ("MIA"), or the Advantage name. */
+export function shortLabel(id: string, lang: "en" | "es"): string {
+  const identity = identityOf(id);
+  return identity.code ?? advantageName(identity, lang);
+}

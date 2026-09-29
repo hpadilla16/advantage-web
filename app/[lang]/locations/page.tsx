@@ -16,7 +16,7 @@ export default async function Locations({ params }: PageProps<"/[lang]/locations
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
   const today = todayInOrlando();
-  const locations = await activeLocations();
+  const locations = await activeLocations(lang);
   const byCountry = new Map<string, typeof locations>();
   for (const l of locations) {
     const k = countryLabel(l.address.country, l.address.countryName, lang);
