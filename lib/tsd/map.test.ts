@@ -76,7 +76,8 @@ describe("mapLocation: Advantage name and IATA code", () => {
 
   it("for a location TSD adds later: its city, and its ID as the code when it looks like one", () => {
     expect(loc("ABQ", "Some Affiliate LLC", "ALBUQUERQUE", "NM")).toMatchObject({ name: "Advantage Albuquerque", code: "ABQ" });
-    expect(loc("XYZ01", "", "", "")).toMatchObject({ name: "Advantage XYZ01", code: undefined });
+    // Never a TSD ID as the city: with nothing to go on, just "Advantage".
+    expect(loc("XYZ01", "", "", "")).toMatchObject({ name: "Advantage", code: undefined });
   });
 
   it("still keeps the state code in a city (live: IAH is \"HOUSTON TX\")", () => {

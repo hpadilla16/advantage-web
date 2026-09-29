@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { CancelResponse, LookupResponse, ReservationView } from "@/lib/booking/manage-schema";
 import { createT, formatDate, formatMoney, formatTime, type Locale, type Messages } from "@/lib/i18n/format";
-import { advantageName, identityOf, shortLabel } from "@/lib/locations/identity";
+import { advantageName, fullLabel, identityOf, shortLabel } from "@/lib/locations/identity";
 import { Icon } from "./icons";
 
 export interface ManageProps {
@@ -208,7 +208,7 @@ export function ManageFlow(p: ManageProps) {
                     <option value="">{t("man.chooseLocation")}</option>
                     {p.locations.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {l.code ? `${l.code} · ${l.name}` : l.name}
+                        {fullLabel(l)}
                       </option>
                     ))}
                   </select>
@@ -255,7 +255,7 @@ export function ManageFlow(p: ManageProps) {
           <dl className="kv" style={{ marginTop: 12 }}>
             <dt>{t("sum.pickupAt")}</dt>
             <dd>
-              {r.locationId ? `${shortLabel(r.locationId, p.lang)} · ` : ""}
+              {r.locationId ? `${shortLabel(r.locationId, p.lang, r.operator.city)} · ` : ""}
               {when(r.pickup)}
             </dd>
             <dt>{t("sum.returnAt")}</dt>
@@ -359,7 +359,7 @@ export function ManageFlow(p: ManageProps) {
       </div>
       <div className="panel">
         <h3>{t("man.contact")}</h3>
-        {r.locationId ? <p style={{ fontWeight: 600 }}>{advantageName(identityOf(r.locationId), p.lang)}</p> : null}
+        {r.locationId ? <p style={{ fontWeight: 600 }}>{advantageName(identityOf(r.locationId, r.operator.city), p.lang)}</p> : null}
         <a className="call" style={{ marginTop: 10 }} href={r.operator.phone ? `tel:${r.operator.phone.replace(/[^\d+]/g, "")}` : PHONE}>
           <span className="ic">
             <Icon.phone />

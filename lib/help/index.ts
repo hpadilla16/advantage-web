@@ -3,6 +3,7 @@ import { hoursLine, pickupLine } from "@/components/LocationCard";
 import type { Policy } from "@/lib/domain/types";
 import { nowIn, timeZoneOf } from "@/lib/geo";
 import { hasMessage, translator, type Locale } from "@/lib/i18n";
+import { fullLabel } from "@/lib/locations/identity";
 import { policiesFor } from "@/lib/policies";
 import { activeLocations } from "@/lib/search/locations";
 import { readable, sentenceCase } from "@/lib/text";
@@ -18,7 +19,7 @@ export async function helpFor(lang: Locale, code?: string): Promise<HelpPayload>
   const t = translator(lang);
   const all = await activeLocations(lang);
   const locations = all
-    .map((l) => ({ id: l.id, label: l.code ? `${l.name} (${l.code})` : l.name }))
+    .map((l) => ({ id: l.id, label: fullLabel(l) }))
     .sort((a, b) => a.label.localeCompare(b.label, lang));
   const l = code ? all.find((x) => x.id === code.toUpperCase()) : undefined;
   if (!l) return { locations };
@@ -37,7 +38,7 @@ export async function helpFor(lang: Locale, code?: string): Promise<HelpPayload>
     .catch((): Policy[] | null => null);
   if (!raw) return { locations, location, answers: null };
 
-  const answers = policiesFor(raw, lang).map((p) => {
+  const answers = policiesFor(raw, lang, l.phone).map((p) => {
     const k = p.type.toUpperCase();
     const source = hasMessage(`pol.${k}`) ? t(`pol.${k}`) : sentenceCase(p.type);
     return { k, question: hasMessage(`help.q.${k}`) ? t(`help.q.${k}`) : source, answer: readable(p.text), source };

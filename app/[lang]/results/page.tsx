@@ -31,6 +31,10 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
   const today = todayInOrlando();
   const locations = await activeLocations(lang);
   const widgetLocations = locations.map((l) => toWidgetLocation(l, lang));
+  const labelOf = (id: string) => {
+    const x = locations.find((l) => l.id === id);
+    return x ? (x.code ?? x.name) : shortLabel(id, lang);
+  };
   const widgetMessages = messagesFor(lang, WIDGET_MESSAGES);
   const parsed = parseSearch(sp);
 
@@ -85,8 +89,8 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
       <div className="wrap">
         <p className="trip">
           <span>
-            {shortLabel(q.location, lang)}
-            {q.returnLocation && q.returnLocation !== q.location ? ` → ${shortLabel(q.returnLocation, lang)}` : ""}
+            {labelOf(q.location)}
+            {q.returnLocation && q.returnLocation !== q.location ? ` → ${labelOf(q.returnLocation)}` : ""}
           </span>
           <span className="sep"> · </span>
           <span>
@@ -153,7 +157,7 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
           region={outcome.region}
           pickupType={outcome.pickupType}
           rules={outcome.rules}
-          locationCode={outcome.location.id}
+          locationCode={outcome.location.code ?? outcome.location.names[lang]}
           bookHref={bookingEnabled() ? `/${lang}/book?${key}` : undefined}
         />
         <section id="edit" style={{ paddingBlock: "32px 60px" }}>

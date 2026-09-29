@@ -51,7 +51,7 @@ const IDENTITY: Record<string, LocationIdentity> = {
   SJO: { code: "SJO", city: same("San José") },
   GUA: { code: "GUA", city: { en: "Guatemala City", es: "Ciudad de Guatemala" } },
   MBJ: { code: "MBJ", city: same("Montego Bay") },
-  GCM: { code: "GCM", city: same("Grand Cayman") },
+  GCM: { code: "GCM", city: { en: "Grand Cayman", es: "Gran Caimán" } },
   EEO: { city: same("East End") },
   SMB: { city: same("Seven Mile Beach") },
   PLS: { code: "PLS", city: same("Providenciales") },
@@ -63,7 +63,7 @@ const IDENTITY: Record<string, LocationIdentity> = {
   // Europe
   OTP: { code: "OTP", city: { en: "Bucharest", es: "Bucarest" } },
   LCA: { code: "LCA", city: { en: "Larnaca", es: "Lárnaca" } },
-  LCAC01: { city: same("Nicosia Downtown") },
+  LCAC01: { city: { en: "Nicosia Downtown", es: "Nicosia Centro" } },
   ZTH: { code: "ZTH", city: same("Zakynthos") },
   TIA: { code: "TIA", city: same("Tirana") },
   TIA2: { code: "TIA", city: same("Tirana") },
@@ -84,12 +84,13 @@ const IDENTITY: Record<string, LocationIdentity> = {
 export function identityOf(id: string, city?: string): LocationIdentity {
   const known = IDENTITY[id.toUpperCase()];
   if (known) return known;
-  return { code: /^[A-Z]{3}$/.test(id) ? id : undefined, city: same(city || id) };
+  // Never show a TSD ID as a city: with no city, the name is just "Advantage".
+  return { code: /^[A-Z]{3}$/.test(id) ? id : undefined, city: same(city ?? "") };
 }
 
 /** "Advantage Miami" / "Advantage Ciudad de México". */
 export function advantageName(identity: LocationIdentity, lang: "en" | "es"): string {
-  return `Advantage ${identity.city[lang]}`;
+  return identity.city[lang] ? `Advantage ${identity.city[lang]}` : "Advantage";
 }
 
 /** TSD IDs kept off the site regardless of TSD_HIDDEN_LOCATIONS. */
@@ -98,7 +99,17 @@ export const ALWAYS_HIDDEN = Object.entries(IDENTITY)
   .map(([k]) => k);
 
 /** The short form of a location in a trip line: its code ("MIA"), or the Advantage name. */
-export function shortLabel(id: string, lang: "en" | "es"): string {
-  const identity = identityOf(id);
+export function shortLabel(id: string, lang: "en" | "es", city?: string): string {
+  const identity = identityOf(id, city);
   return identity.code ?? advantageName(identity, lang);
+}
+
+/** The one long form, everywhere a location is named with its code: "MIA · Advantage Miami". */
+export function fullLabel(l: { code?: string; name: string }): string {
+  return l.code ? `${l.code} · ${l.name}` : l.name;
+}
+
+/** Whether a TSD ID is in the table (a missing one has no reliable Advantage name). */
+export function isKnownLocation(id: string): boolean {
+  return id.toUpperCase() in IDENTITY;
 }

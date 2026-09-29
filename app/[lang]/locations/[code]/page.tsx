@@ -10,6 +10,7 @@ import { nowIn, regionOf, timeZoneOf } from "@/lib/geo";
 import { addDays } from "@/lib/hours";
 import { formatMoney, hasMessage, intlLocale, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
+import { fullLabel } from "@/lib/locations/identity";
 import { policiesFor } from "@/lib/policies";
 import { activeLocations } from "@/lib/search/locations";
 import { defaultSearch, toWidgetLocation } from "@/lib/search/widget";
@@ -38,7 +39,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
     tsd.policies(l.id).catch((): Policy[] => []),
     tsd.cards(l.id).catch(() => []),
   ]);
-  const shownPolicies = policiesFor(policies, lang);
+  const shownPolicies = policiesFor(policies, lang, l.phone);
   const money = (c: number) => formatMoney(c, l.currency, lang);
   const region = regionOf(l.address);
   const insurance = t(region === "FL" ? "ins.FL" : region === "MX" ? "ins.MX" : region === "CR" ? "ins.CR" : "ins.none");
@@ -61,7 +62,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
             {l.code ? ` · ${l.code}` : ""}
           </div>
           <h1>{l.name}</h1>
-          <p>{[l.address.city, country].filter(Boolean).join(" · ")}</p>
+          <p>{country}</p>
           <div className="loc-meta" style={{ borderTopColor: "rgba(255,255,255,.12)", color: "rgba(255,255,255,.78)" }}>
             <span>
               {l.airport === "in" || l.airport === "city" ? <Icon.pin /> : <Icon.bus />}
@@ -269,7 +270,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
           <div className="badges">
             {nearby.map((x) => (
               <Link key={x.id} className="chip" href={`/${lang}/locations/${x.id}`}>
-                {x.id} · {x.address.city}
+                {fullLabel(x)}
               </Link>
             ))}
             <Link className="chip" href={`/${lang}/locations`}>

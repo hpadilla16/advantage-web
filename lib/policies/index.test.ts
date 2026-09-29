@@ -25,8 +25,9 @@ describe("policiesFor", () => {
 describe("no email in policy text", () => {
   // Live DT1 (2026-09-29): "For more information contact us on <a personal gmail address>".
   it("points to the phone instead of any address an operator typed", () => {
-    const out = policiesFor([p("ONE WAY", "ENGLISH", "For more information contact us on someone.personal@gmail.com")], "en");
-    expect(out[0].text).toBe("For more information contact us on the location's phone number");
-    expect(withoutEmails("Escríbenos a a.b@x.mx.", "es")).toBe("Escríbenos a el teléfono de la ubicación.");
+    const out = policiesFor([p("ONE WAY", "ENGLISH", "For more information contact us on someone.personal@gmail.com")], "es", "360-555-0100");
+    // English policy on the Spanish page: the replacement follows the policy's language.
+    expect(out[0].text).toBe("For more information contact us on 360-555-0100");
+    expect(withoutEmails("Escríbenos a a.b@x.mx.", "es")).toBe("Escríbenos a el 1-800-777-5500.");
   });
 });

@@ -86,7 +86,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       ? [{ code: e.code, description: e.description, amount: e.amount, calc: e.calc }]
       : [],
   );
-  const shown = policiesFor(policies, lang);
+  const shown = policiesFor(policies, lang, l.phone);
 
   return (
     <BookFlow

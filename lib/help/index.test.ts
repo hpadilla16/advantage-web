@@ -42,7 +42,7 @@ describe("helpFor", () => {
   it("lists the locations for the picker, sorted, without a location's answers", async () => {
     const out = await helpFor("en");
     expect(out.locations.map((l) => l.id)).toEqual(["MCO", "SJU"]);
-    expect(out.locations[1].label).toBe("San Juan Airport (SJU)");
+    expect(out.locations[1].label).toBe("SJU · San Juan Airport");
     expect(out.location).toBeUndefined();
   });
 

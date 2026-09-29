@@ -30,7 +30,7 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
   const all = await getTsd()
     .policies(l.id)
     .catch((): Policy[] | null => null);
-  const policies = all ? policiesFor(all, lang) : [];
+  const policies = all ? policiesFor(all, lang, l.phone) : [];
   const label = (type: string) => {
     const key = `pol.${type.toUpperCase()}`;
     return hasMessage(key) ? t(key) : sentenceCase(type);

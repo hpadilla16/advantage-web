@@ -317,7 +317,6 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
     locationId: str(p.RentalLocationID),
     returnLocationId: str(p.ReturnLocationID),
     operator: {
-      name: str(vendor.VendorName),
       phone: str(vendor.PhoneNumber),
       city: placeName(str(vendor.AddressCity), [str(vendor.AddressState)?.toUpperCase() ?? ""]) || undefined,
       country: toIso2(str(vendor.AddressCountry)),

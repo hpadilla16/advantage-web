@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { HelpAnswer, HelpLocation, HelpLocationOption, HelpPayload } from "@/lib/help/types";
+import { fullLabel } from "@/lib/locations/identity";
 import type { FaqEntry } from "@/lib/i18n";
 import { Icon } from "./icons";
 import { openHelp } from "./SiteHeader";
@@ -25,6 +26,7 @@ export interface HelpText {
   loadFail: string;
   source: string;
   moreLoc: string;
+  forLocation: string;
   newTab: string;
 }
 
@@ -205,13 +207,12 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
                 {o.label}
               </option>
             ))}
-            {picked && !options.some((o) => o.id === picked) ? <option value={picked}>{picked}</option> : null}
           </select>
 
           {location ? (
             <div className="help-card">
               <b>
-                {location.code ? `${location.name} · ${location.code}` : location.name}
+                {fullLabel(location)}
               </b>
               <div className="meta">{location.meta}</div>
               <div className="acts">
@@ -248,9 +249,9 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
           {location && localItems.length ? (
             <>
               <h3 className="help-sec">
-                {location.code ? `${location.name} (${location.code})` : location.name}
+                {text.forLocation}
               </h3>
-              {localItems.map((a) => item(`l-${a.k}`, a.question, a.answer, fill(text.source, { id: location.id, name: a.source })))}
+              {localItems.map((a) => item(`l-${a.k}`, a.question, a.answer, fill(text.source, { name: a.source })))}
             </>
           ) : null}
 
@@ -279,7 +280,7 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
               <b>{phone}</b>
               <br />
               <span className="muted" style={{ fontSize: 13 }}>
-                {location?.phone ? (location.code ? `${location.name} (${location.code})` : location.name) : text.callSub}
+                {location?.phone ? fullLabel(location) : text.callSub}
               </span>
             </span>
           </a>

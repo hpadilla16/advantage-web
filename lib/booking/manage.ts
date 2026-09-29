@@ -151,8 +151,9 @@ export function toView(r: SafeReservation, cancellable: boolean): ReservationVie
     dropoff: r.dropoff,
     locationId: r.locationId,
     returnLocationId: r.returnLocationId,
-    // Only the phone: the operator's company name isn't shown (Advantage, 2026-09-29).
-    operator: { phone: r.operator.phone },
+    // Phone, and the city (only to name a location missing from lib/locations/identity).
+    // The operator's company name isn't read at all (Advantage, 2026-09-29).
+    operator: { phone: r.operator.phone, city: r.operator.city },
     car: r.model ?? r.className,
     classCode: r.classCode,
     driver: [r.renter.firstName, r.renter.lastInitial ? `${r.renter.lastInitial}.` : undefined].filter(Boolean).join(" ") || undefined,

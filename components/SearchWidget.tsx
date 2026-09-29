@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState, useTransition } from "reac
 import { isFlorida, nowIn } from "@/lib/geo";
 import { hoursUnknown, intervalsOn, nearestSlot, timeSlots } from "@/lib/hours";
 import { createT, formatDate, formatTime, intlLocale, type Locale, type Messages } from "@/lib/i18n/format";
+import { fullLabel } from "@/lib/locations/identity";
 import { searchToParams, type SearchDefaults } from "@/lib/search/params";
 import type { WidgetLocation } from "@/lib/search/widget";
 import { Icon } from "./icons";
@@ -64,7 +65,14 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   const loc = byId.get(locId);
   const ret = returnElse ? byId.get(retId) : loc;
   // "MIA · Advantage Miami"; a city office has no code: "Advantage East End".
-  const label = (l?: WidgetLocation) => (l ? (l.code ? `${l.code} · ${l.name}` : l.name) : "");
+  const label = (l?: WidgetLocation) => (l ? fullLabel(l) : "");
+  // How the car is picked up, as the location cards say it (LocationCard pickupLine).
+  const pickupOf = (l: WidgetLocation) =>
+    l.airport === "in"
+      ? { icon: <Icon.pin />, text: t("loc.metaTerminal") }
+      : l.airport === "city" || l.airport === "none"
+        ? { icon: <Icon.pin />, text: t("loc.metaCity") }
+        : { icon: <Icon.bus />, text: l.shuttleMinutes ? t("loc.metaShuttleMin", { n: l.shuttleMinutes }) : t("loc.metaShuttle") };
 
   // The times actually used: the customer's choice moved to the nearest open time (a location
   // change can make the previous time invalid). Derived, not stored, so it can't drift.
@@ -81,7 +89,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   const listId = `${uid}-list`;
   const errId = `${uid}-err`;
   const matches = useMemo(() => {
-    const q = query.includes(" · ") ? "" : query.trim().toLowerCase();
+    // Showing a chosen location's label: list them all (labels without a code have no " · ").
+    const q = locations.some((l) => label(l) === query) ? "" : query.trim().toLowerCase();
     return locations.filter(
       (l) =>
         !q ||
@@ -274,15 +283,17 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                         }}
                         onMouseEnter={() => setActive(i)}
                       >
-                        {l.code ? <span className="code">{l.code}</span> : <span className="code none" aria-hidden="true" />}
+                        {l.code ? (
+                          <span className="code">{l.code}</span>
+                        ) : (
+                          <span className="code none" aria-hidden="true">
+                            <Icon.pin />
+                          </span>
+                        )}
                         <span>
                           <span className="nm">{l.name}</span>
-                          {l.city && l.city !== l.name ? (
-                            <>
-                              <br />
-                              <span className="sub">{l.city}</span>
-                            </>
-                          ) : null}
+                          <br />
+                          <span className="sub">{pickupOf(l).text}</span>
                         </span>
                       </div>
                     ))}
@@ -292,13 +303,13 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
               {preview ? (
                 <div className="ta-prev">
                   <h4>
-                    {preview.code ? `${preview.name} (${preview.code})` : preview.name}
+                    {fullLabel(preview)}
                   </h4>
-                  <div className="muted">{[preview.city, preview.countryName].filter(Boolean).join(" · ")}</div>
+                  <div className="muted">{preview.countryName}</div>
                   <div className="loc-meta">
                     <span>
-                      {preview.airport === "in" ? <Icon.pin /> : <Icon.bus />}
-                      {preview.airport === "in" ? t("loc.metaTerminal") : t("loc.metaShuttle")}
+                      {pickupOf(preview).icon}
+                      {pickupOf(preview).text}
                     </span>
                     <HoursLabel lang={lang} t={t} loc={preview} date={pickup.date} />
                   </div>
@@ -427,7 +438,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
               </div>
               {loc ? (
                 <p className="dp-note">
-                  <HoursLabel lang={lang} t={t} loc={loc} date={draft.start} prefix={`${loc.id}: `} />
+                  <HoursLabel lang={lang} t={t} loc={loc} date={draft.start} prefix={`${loc.code ?? loc.name}: `} />
                 </p>
               ) : null}
             </div>

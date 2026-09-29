@@ -183,7 +183,7 @@ export interface SafeReservation {
   dropoff?: LocalDateTime;
   locationId?: string;
   returnLocationId?: string;
-  operator: { name?: string; phone?: string; city?: string; country?: string };
+  operator: { phone?: string; city?: string; country?: string };
   classCode?: string;
   className?: string;
   model?: string;

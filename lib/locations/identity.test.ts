@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALWAYS_HIDDEN, identityOf, shortLabel } from "./identity";
+import { ALWAYS_HIDDEN, advantageName, fullLabel, identityOf, shortLabel } from "./identity";
 
 // The 31 active TSD locations on 2026-09-29 (live /api/locations).
 const LIVE = [
@@ -19,6 +19,16 @@ describe("location identity (Hector-approved table, 2026-09-29)", () => {
     for (const id of LIVE) {
       const code = identityOf(id).code;
       if (code) expect(code, id).toMatch(/^[A-Z]{3}$/);
+    }
+  });
+
+  it("gives every live location a label no other shares, in both languages", () => {
+    for (const lang of ["en", "es"] as const) {
+      const labels = LIVE.filter((id) => !ALWAYS_HIDDEN.includes(id)).map((id) => {
+        const i = identityOf(id);
+        return fullLabel({ code: i.code, name: advantageName(i, lang) });
+      });
+      expect(new Set(labels).size, lang).toBe(labels.length);
     }
   });
 
