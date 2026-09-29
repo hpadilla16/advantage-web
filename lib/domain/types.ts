@@ -35,7 +35,6 @@ export interface Location {
   utcOffsetMinutes?: number;
   phone?: string;
   altPhone?: string;
-  email?: string;
   currency: string;
   airport: AirportPosition;
   shuttle?: { minutes?: number; distance?: number };
@@ -178,7 +177,7 @@ export interface SafeReservation {
   dropoff?: LocalDateTime;
   locationId?: string;
   returnLocationId?: string;
-  operator: { name?: string; phone?: string; email?: string; city?: string; country?: string };
+  operator: { name?: string; phone?: string; city?: string; country?: string };
   classCode?: string;
   className?: string;
   model?: string;

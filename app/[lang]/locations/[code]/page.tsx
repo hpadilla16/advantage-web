@@ -109,11 +109,6 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
                   {content.afterHoursReturns.fee ? ` (${money(content.afterHoursReturns.fee)})` : ""}
                 </p>
               ) : null}
-              {l.email ? (
-                <p style={{ fontSize: 14, marginTop: 10 }}>
-                  <a href={`mailto:${l.email}`}>{l.email}</a>
-                </p>
-              ) : null}
             </div>
             <table className="hours">
               <caption className="sr">{t("loc.hours")}</caption>

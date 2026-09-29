@@ -106,7 +106,6 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
         id: l.id,
         name: l.name,
         phone: l.phone,
-        email: l.email,
         operator: content?.operator,
         pickup: pickupLine(l, t),
       }}

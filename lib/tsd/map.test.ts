@@ -86,3 +86,20 @@ describe("mapLocation: display name", () => {
     expect(loc("SAN", "SAN DIEGO AIRPORT", "SAN DIEGO", "CA").name).toBe("San Diego Airport");
   });
 });
+
+describe("no location or operator email reaches the site", () => {
+  // Advantage, 2026-09-29: many of these are people's own addresses; none may be shown or sent
+  // to the browser (location pages, booking, manage, /api/locations).
+  it("isn't read from TSD's location", () => {
+    const l = mapLocation({ RentalLocationID: "FLL", RentalLocationName: "X", RentalLocationEmail: "owner.personal@example.com" });
+    expect(JSON.stringify(l)).not.toContain("@");
+  });
+
+  it("isn't read from a reservation's operator either (manage booking)", () => {
+    const { reservation } = mapReservation("WAD0000001", {
+      ReservationStatus: "ACTIVE",
+      RentalVendorDetails: { VendorName: "Capital Rent a Car", VendorEmailAddress: "owner.personal@example.com", PhoneNumber: "954-555-0100" },
+    });
+    expect(JSON.stringify(reservation.operator)).not.toContain("@");
+  });
+});

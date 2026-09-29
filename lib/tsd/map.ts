@@ -98,7 +98,8 @@ export function mapLocation(n: Node): Location {
     geo: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
     phone: str(n.PhoneNumber),
     altPhone: str(n.AltPhoneNumber),
-    email: str(n.RentalLocationEmail),
+    // RentalLocationEmail is not read: for many locations it is a person's own address, and
+    // Advantage asked that none be shown (2026-09-29). Nothing that isn't read can leak.
     currency: str(n.RentalLocationCurrency) ?? "USD",
     utcOffsetMinutes: num(n.TimeZoneDiff),
     airport: AIRPORT[str(n.AirportIndicator) ?? "0"] ?? "none",
@@ -316,7 +317,6 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
     operator: {
       name: str(vendor.VendorName),
       phone: str(vendor.PhoneNumber),
-      email: str(vendor.VendorEmailAddress),
       city: placeName(str(vendor.AddressCity), [str(vendor.AddressState)?.toUpperCase() ?? ""]) || undefined,
       country: toIso2(str(vendor.AddressCountry)),
     },

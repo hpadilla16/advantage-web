@@ -32,7 +32,7 @@ export interface BookProps {
   region: Region;
   rules: DriverRules;
   sample: boolean;
-  location: { id: string; name: string; phone?: string; email?: string; operator?: string; pickup: string };
+  location: { id: string; name: string; phone?: string; operator?: string; pickup: string };
   returnLocation?: string;
   flightRequired: boolean;
   extras: BookExtra[];
@@ -350,11 +350,6 @@ export function BookFlow(p: BookProps) {
                     </span>
                     <b>{p.location.phone}</b>
                   </a>
-                ) : null}
-                {p.location.email ? (
-                  <p style={{ fontSize: 14, marginTop: 10 }}>
-                    <a href={`mailto:${p.location.email}`}>{p.location.email}</a>
-                  </p>
                 ) : null}
               </div>
             </div>
