@@ -192,7 +192,6 @@ button{font-family:inherit}
 .req-box ul{margin:6px 0 0;padding-left:18px;color:var(--muted);display:grid;gap:3px}
 .expand.single{grid-template-columns:1fr}
 .toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.toolbar h2{font-size:20px;font-weight:800;margin-right:auto}
 .toolbar select{min-height:40px;border:1.5px solid var(--line);border-radius:var(--r-pill);background:var(--surface);color:var(--ink);font:600 14px var(--body);padding:0 12px}
 .seg2{display:inline-flex;background:var(--surface-3);border-radius:var(--r-pill);padding:3px}
 .seg2 button{border:none;background:none;font:700 13px var(--body);color:var(--muted);padding:6px 13px;border-radius:var(--r-pill);cursor:pointer}
@@ -210,8 +209,6 @@ button{font-family:inherit}
 .vrow .frame{aspect-ratio:auto;min-height:170px}
 .vinfo{padding:16px 18px;display:flex;flex-direction:column;gap:8px}
 .vinfo .cls{font-size:13px;font-weight:600;color:var(--muted)}
-.vinfo h3{font-size:19px;font-weight:800}
-.vinfo h3 small{font:500 13px var(--body);color:var(--muted);margin-left:4px}
 .specs{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
 .specs span{display:inline-flex;align-items:center;gap:5px}
 .specs svg{width:15px;height:15px;color:var(--teal-text)}
@@ -282,7 +279,6 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 .sum-car .frame .cap{display:none}
 .ledger{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .ledger .bl{font-size:14px}
-.ledger .big{font:800 24px var(--display);color:var(--teal-text)}
 .mbar{display:none}
 
 /* confirmation / manage / location */

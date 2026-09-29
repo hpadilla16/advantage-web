@@ -68,6 +68,9 @@ function errorKey(status: number, code: string | undefined, has: (k: string) => 
   return "book.err.failed";
 }
 
+/** Every item in a list of terms ends with a full stop. */
+const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
+
 export function BookFlow(p: BookProps) {
   const t = createT(p.messages);
   const has = (k: string) => k in p.messages;
@@ -488,9 +491,9 @@ export function BookFlow(p: BookProps) {
               <h2>{t("rev.termsT")}</h2>
               <ul className="terms-sum">
                 {ruleNotes.map((x) => (
-                  <li key={x}>{x}</li>
+                  <li key={x}>{sentence(x)}</li>
                 ))}
-                <li>{t(insuranceKey)}</li>
+                <li>{sentence(t(insuranceKey))}</li>
                 <li>
                   {t("req.cancel")}{" "}
                   <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
