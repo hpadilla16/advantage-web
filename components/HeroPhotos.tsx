@@ -12,7 +12,7 @@ export function HeroPhotos() {
   return (
     <div className="hero-photos" aria-hidden="true">
       {/* Phones show a 300px strip, about 540px of photo wide */}
-      <Image className="hp-night" src="/hero/night.jpg" alt="" fill preload fetchPriority="high" sizes="(max-width: 760px) 540px, 100vw" />
+      <Image className="hp-night" src="/hero/night.jpg" alt="" fill preload sizes="(max-width: 760px) max(540px, 100vw), 100vw" />
       <span className="hp-glow hp-glow-l" />
       <span className="hp-glow hp-glow-r" />
       <span className="hp-scrim" />

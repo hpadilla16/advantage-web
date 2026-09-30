@@ -500,12 +500,11 @@ html.theme-vt::view-transition-old(root){animation:none}
    it's solid again, in the page's theme */
 body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
   --nav-ink:rgba(255,255,255,.78);--nav-ink-strong:#fff;--nav-hover:rgba(255,255,255,.09);--nav-btn-line:rgba(255,255,255,.18);
-  --nav-seg:rgba(255,255,255,.09);--nav-seg-on-bg:#fff;--nav-seg-on:#0B0D13;--nav-menu-bg:#0B0D13;--nav-shade:rgba(0,0,0,.82);--logo:#fff}
+  --nav-seg:rgba(255,255,255,.09);--nav-seg-on-bg:#fff;--nav-seg-on:#0B0D13;--nav-menu-bg:#0B0D13;--nav-shade:rgba(0,0,0,.82);--nav-line:rgba(255,255,255,.06);--logo:#fff}
 body:has(.hero.has-photo) .nav:not(.solid) .btn-primary{background:var(--accent-btn-on-dark)}
 body:has(.hero.has-photo) .nav:not(.solid) :focus-visible{outline-color:var(--accent-on-dark)}
 body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,var(--nav-shade) 0%,color-mix(in srgb,var(--nav-shade) 55%,transparent) 45%,transparent 100%)}
-.nav{transition:background .35s ease,border-color .35s ease}
 
 @media (prefers-reduced-motion:reduce){
   html.theme-vt::view-transition-new(root){animation:none}
@@ -516,6 +515,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 @media (max-width:760px){
   .hero-photos{bottom:auto;height:300px;--nx:1;--ny:.55}
   .hero.has-photo .wrap{padding-top:250px}
+  .hero.has-photo{background:linear-gradient(0deg,rgba(0,51,160,.45) 0%,rgba(0,51,160,0) 40%),#0B0D13}
   .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.55) 0%,rgba(11,13,19,0) 30%,rgba(11,13,19,0) 62%,#0B0D13 100%)}
   body:has(.hero.has-photo) .nav:not(.solid)::before{height:110px}
 }
@@ -576,6 +576,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
   .logo svg{height:30px}
   .foot-logo svg{height:46px}
   .foot-brand{grid-column:1/-1}
-  /* clear of the floating Help button */
-  .foot .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 }
+/* The fine print stays clear of the floating Help button (shown below 981px) */
+@media (max-width:980px){.foot .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:760px){body:has(.mbar) .foot .wrap{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}}

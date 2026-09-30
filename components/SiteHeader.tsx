@@ -115,7 +115,7 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
   );
 
   return (
-    <header className={solid ? "nav solid" : "nav"}>
+    <header className={solid || open ? "nav solid" : "nav"}>
       <div className="wrap bar">
         <Link className="logo" href={`/${lang}`} aria-label={text.home}>
           <Logo />
@@ -126,7 +126,7 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
               {l.label}
             </Link>
           ))}
-          <button type="button" onClick={openHelp}>
+          <button type="button" aria-haspopup="dialog" onClick={openHelp}>
             {text.help}
           </button>
         </nav>
@@ -159,6 +159,7 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
         <button
           type="button"
           className="l"
+          aria-haspopup="dialog"
           onClick={() => {
             setOpen(false);
             openHelp();
