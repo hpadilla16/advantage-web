@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Locale } from "@/lib/i18n";
 import { Icon } from "./icons";
+import { Logo } from "./Logo";
 
 export interface HeaderText {
   rent: string;
@@ -71,7 +72,7 @@ function subscribeTheme(onChange: () => void) {
 }
 const isDark = () => document.documentElement.dataset.theme === "dark";
 
-export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderText; logo: string }) {
+export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -99,6 +100,9 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
     { href: `/${lang}/manage`, label: text.manage, match: (p: string) => p.startsWith(`/${lang}/manage`) },
     { href: `/${lang}/affiliates`, label: text.affiliates, match: (p: string) => p.startsWith(`/${lang}/affiliates`) },
   ];
+  // The larger logo needs the room (Advantage, 2026-09-30): Affiliates is in the footer and the
+  // phone menu, not the desktop bar.
+  const barLinks = links.filter((l) => l.href !== `/${lang}/affiliates`);
 
   const langSwitch = (
     <div className="seg" role="group" aria-label={text.language}>
@@ -114,11 +118,10 @@ export function SiteHeader({ lang, text, logo }: { lang: Locale; text: HeaderTex
     <header className={solid ? "nav solid" : "nav"}>
       <div className="wrap bar">
         <Link className="logo" href={`/${lang}`} aria-label={text.home}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- small static logo, no optimization needed */}
-          <img src={logo} alt="Advantage Car Rental" width={75} height={24} />
+          <Logo />
         </Link>
         <nav className="nav-links" aria-label={text.mainNav}>
-          {links.map((l) => (
+          {barLinks.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.match(pathname) ? "page" : undefined}>
               {l.label}
             </Link>

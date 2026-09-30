@@ -41,6 +41,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="hero has-photo" id="search">
         <HeroPhotos />
         <div className="wrap">
+          <p className="eyebrow">Advantage Rent A Car</p>
           <h1>{t("hero.h1")}</h1>
           <p className="lead">{t("hero.lead")}</p>
           <div className="widget">

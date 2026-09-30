@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Inter } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { HelpButton } from "@/components/HelpButton";
 import { HelpDrawer } from "@/components/HelpDrawer";
+import { Logo } from "@/components/Logo";
 import { SiteHeader } from "@/components/SiteHeader";
 import { faqFor, isLocale, LOCALES, translator } from "@/lib/i18n";
 import { indexingEnabled, NO_INDEX, SITE_URL } from "@/lib/seo";
@@ -10,8 +12,6 @@ import "../site.css";
 
 const archivo = Archivo({ subsets: ["latin"], weight: ["600", "700", "800", "900"], variable: "--font-archivo" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-
-const LOGO = "/brand/advantage-logo.jpg";
 
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
@@ -54,7 +54,6 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
         </a>
         <SiteHeader
           lang={lang}
-          logo={LOGO}
           text={{
             rent: t("nav.rent"),
             locations: t("nav.locations"),
@@ -72,12 +71,14 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
         <main id="main">{children}</main>
         <footer className="foot">
           <div className="wrap">
-            <div>
-              <Link className="logo" style={{ marginBottom: 12 }} href={`/${lang}`} aria-label={t("misc.home")}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- small static logo */}
-                <img src={LOGO} alt="Advantage Car Rental" width={75} height={24} />
+            {/* Advantage (2026-09-30): a larger logo, no tagline, then Rent / Company / Support. */}
+            <div className="foot-brand">
+              <Link className="foot-logo" href={`/${lang}`} aria-label={t("misc.home")}>
+                <Logo />
               </Link>
-              <p style={{ maxWidth: "34ch" }}>{t("foot.tag")}</p>
+              <a className="foot-tel" href="tel:18007775500">
+                1-800-777-5500
+              </a>
             </div>
             <div>
               <h2 className="foot-h">{t("foot.rent")}</h2>
@@ -87,6 +88,9 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
                 </li>
                 <li>
                   <Link href={`/${lang}/locations`}>{t("nav.locations")}</Link>
+                </li>
+                <li>
+                  <Link href={`/${lang}/manage`}>{t("nav.manage")}</Link>
                 </li>
               </ul>
             </div>
@@ -102,10 +106,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
               <h2 className="foot-h">{t("foot.support")}</h2>
               <ul>
                 <li>
-                  <Link href={`/${lang}/manage`}>{t("nav.manage")}</Link>
-                </li>
-                <li>
-                  <a href="tel:18007775500">1-800-777-5500</a>
+                  <HelpButton label={t("nav.help")} />
                 </li>
                 <li>
                   <Link href={`/${lang}/locations`}>{t("foot.terms")}</Link>
@@ -117,6 +118,18 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
                 </li>
               </ul>
             </div>
+            <p className="foot-fine">
+              <span>© {new Date().getFullYear()} Advantage Rent A Car</span>
+              <span>
+                <Link href="/en" hrefLang="en" lang="en">
+                  English
+                </Link>
+                {" · "}
+                <Link href="/es" hrefLang="es" lang="es">
+                  Español
+                </Link>
+              </span>
+            </p>
           </div>
         </footer>
         <HelpDrawer

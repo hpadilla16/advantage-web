@@ -19,10 +19,12 @@
   --display:var(--font-archivo),"Archivo",system-ui,sans-serif; --body:var(--font-inter),"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.2,.7,.2,1); --maxw:1200px;
   --photo-plate:var(--surface-3);
+  --logo:#0033A0;
   color-scheme:light;
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
+  --logo:#fff;
   --ink:#E8ECF4; --muted:#9AA3B6; --faint:#6E778B; --line:#2A3246; --surface:#161A25; --surface-2:#0F121A; --surface-3:#1D2231;
   --teal:#1F5AE6; --teal-press:#174BC4; --teal-glow:rgba(31,90,230,.3);
   --nav-bg:rgba(11,13,19,.92); --nav-line:rgba(255,255,255,.06); --nav-ink:rgba(255,255,255,.78); --nav-ink-strong:#fff; --nav-hover:rgba(255,255,255,.09);
@@ -62,8 +64,8 @@ button{font-family:inherit}
 /* header */
 .nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;background:var(--nav-bg);backdrop-filter:blur(14px);border-bottom:1px solid var(--nav-line)}
 .nav .bar{display:flex;align-items:center;gap:18px;height:64px}
-.logo{display:inline-flex;align-items:center;background:#fff;border-radius:8px;padding:6px 11px;cursor:pointer;border:none}
-.logo img{height:24px;width:auto;display:block}
+.logo{display:inline-flex;align-items:center;color:var(--logo);cursor:pointer;border-radius:6px;flex:none}
+.logo svg{height:38px;width:auto;display:block}
 .nav-links{display:flex;gap:4px;margin-left:8px}
 .nav-links button{background:none;border:none;color:var(--nav-ink);font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;cursor:pointer}
 .nav-links button:hover,.nav-links button[aria-current="page"]{color:var(--nav-ink-strong);background:var(--nav-hover)}
@@ -398,7 +400,6 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 .nav-links a{color:var(--nav-ink);font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;text-decoration:none}
 .nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--nav-ink-strong);background:var(--nav-hover)}
 .mobile-menu .l{display:block;width:100%;text-align:left;background:none;border:none;color:var(--nav-ink-strong);font:600 16px var(--body);padding:12px 4px;border-bottom:1px solid var(--nav-line);text-decoration:none;cursor:pointer}
-.logo img{height:24px;width:auto}
 .loc-card{text-decoration:none}
 .foot a{color:inherit;text-decoration:none}
 .foot a:hover{color:#fff}
@@ -455,70 +456,67 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 .panel-h1{font-size:22px;font-weight:700;margin-bottom:6px}
 .sumbar .trip{margin:0}
 
-/* ---- Home banner: the white car by day, the black car by night (Sept 2026) ---- */
-.hero.has-photo{background:#fff;color:var(--ink);isolation:isolate;margin-top:-64px;z-index:1}
+/* ---- Home banner: the black car at night, in both themes (Advantage, 2026-09-30) ---- */
+.hero.has-photo{background:#0B0D13;color:#fff;isolation:isolate;margin-top:-64px;z-index:1}
 .hero.has-photo::before,.hero.has-photo::after{display:none}
 .hero.has-photo .wrap{padding-top:120px}
-.hero.has-photo h1{color:#0B0D13}
-.hero.has-photo .lead{color:#3A4256}
-:root[data-theme="dark"] .hero.has-photo{background:#0B0D13;color:#fff}
-:root[data-theme="dark"] .hero.has-photo h1{color:#fff}
-:root[data-theme="dark"] .hero.has-photo .lead{color:rgba(255,255,255,.78)}
+.hero.has-photo h1{color:#fff}
+.hero.has-photo .lead{color:rgba(255,255,255,.78)}
+.hero.has-photo .eyebrow{display:flex;align-items:center;gap:10px;margin:0;font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-on-dark)}
+.hero.has-photo .eyebrow::before{content:"";width:24px;height:3px;border-radius:2px;background:var(--accent-btn-on-dark)}
+.hero.has-photo > .wrap > :focus-visible{outline-color:var(--accent-on-dark)}
 
 .hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden;container-type:size;
-  /* object-position of the night photo, as fractions; the glows follow it */
+  /* object-position of the photo, as fractions; the glows follow it */
   --nx:.72;--ny:.55}
-.hero-photos img{object-fit:cover;transition:opacity .9s ease}
-.hero-photos .hp-day{object-position:100% 50%}
-.hero-photos .hp-night{object-position:calc(var(--nx) * 100%) calc(var(--ny) * 100%);opacity:0}
-:root[data-theme="dark"] .hero-photos .hp-day{opacity:0}
-:root[data-theme="dark"] .hero-photos .hp-night{opacity:1}
-.hp-scrim{position:absolute;inset:0;transition:opacity .9s ease;
-  background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.9) 36%,rgba(255,255,255,0) 60%),linear-gradient(0deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 28%)}
-:root[data-theme="dark"] .hp-scrim{
+.hero-photos img{object-fit:cover}
+.hero-photos .hp-night{object-position:calc(var(--nx) * 100%) calc(var(--ny) * 100%)}
+/* Dark on the left for the headline, and Advantage blue rising from the base */
+.hp-scrim{position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(11,13,19,.9) 0%,rgba(11,13,19,0) 24%),
     linear-gradient(90deg,rgba(11,13,19,.94) 0%,rgba(11,13,19,.78) 34%,rgba(11,13,19,.2) 60%,rgba(11,13,19,0) 74%),
-    linear-gradient(0deg,rgba(11,13,19,.92) 0%,rgba(11,13,19,0) 30%)}
+    linear-gradient(0deg,rgba(0,51,160,.5) 0%,rgba(0,51,160,0) 42%),
+    linear-gradient(0deg,rgba(11,13,19,.7) 0%,rgba(11,13,19,0) 30%)}
 
 /* Headlight glows, mapped onto the object-fit: cover photo (2400×1350) with container units */
 .hp-glow{--w:max(100cqw,calc(100cqh * 2400 / 1350));--h:calc(var(--w) * 1350 / 2400);
   position:absolute;left:calc((100cqw - var(--w)) * var(--nx) + var(--w) * var(--gx));top:calc((100cqh - var(--h)) * var(--ny) + var(--h) * var(--gy));
-  width:calc(var(--w) * .075);aspect-ratio:1;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:0;
+  width:calc(var(--w) * .075);aspect-ratio:1;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:.28;
   background:radial-gradient(circle,rgba(235,245,255,.95) 0%,rgba(170,200,255,.45) 22%,rgba(31,90,230,.14) 48%,transparent 70%)}
 .hp-glow-l{--gx:.532;--gy:.552}
 .hp-glow-r{--gx:.911;--gy:.552}
-:root[data-theme="dark"] .hp-glow{opacity:.28}
-/* "Headlights on": the car starts dark, then the headlights flare and settle */
-:root[data-theme="dark"] .hero-photos.ignite .hp-night{animation:hp-ignite 1.8s ease both}
-:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:hp-flare 1.8s ease both}
+/* Switching to dark flashes the headlights: the car dims, then they flare and settle */
+.hero-photos.ignite .hp-night{animation:hp-ignite 1.8s ease both}
+.hero-photos.ignite .hp-glow{animation:hp-flare 1.8s ease both}
 @keyframes hp-ignite{0%{filter:brightness(.12)}40%{filter:brightness(.3)}52%{filter:brightness(1.25)}100%{filter:brightness(1)}}
 @keyframes hp-flare{0%,40%{opacity:0;transform:translate(-50%,-50%) scale(.6)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:.28;transform:translate(-50%,-50%) scale(1)}}
 
-/* The theme switch crossfades the page; the photos swap inside it at once */
+/* The theme switch crossfades the page */
 html.theme-vt::view-transition-new(root){animation:vt-in .6s ease both}
 html.theme-vt::view-transition-old(root){animation:none}
 @keyframes vt-in{from{opacity:0}to{opacity:1}}
-html.theme-vt .hero-photos img,html.theme-vt .hp-scrim{transition:none}
 
-/* The bar floats on the photo, with a shade that fades into it; past the banner it's solid again */
-body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* The bar floats on the banner, dark in both themes (white logo and links); past the banner
+   it's solid again, in the page's theme */
+body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
+  --nav-ink:rgba(255,255,255,.78);--nav-ink-strong:#fff;--nav-hover:rgba(255,255,255,.09);--nav-btn-line:rgba(255,255,255,.18);
+  --nav-seg:rgba(255,255,255,.09);--nav-seg-on-bg:#fff;--nav-seg-on:#0B0D13;--nav-menu-bg:#0B0D13;--nav-shade:rgba(0,0,0,.82);--logo:#fff}
+body:has(.hero.has-photo) .nav:not(.solid) .btn-primary{background:var(--accent-btn-on-dark)}
+body:has(.hero.has-photo) .nav:not(.solid) :focus-visible{outline-color:var(--accent-on-dark)}
 body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,var(--nav-shade) 0%,color-mix(in srgb,var(--nav-shade) 55%,transparent) 45%,transparent 100%)}
 .nav{transition:background .35s ease,border-color .35s ease}
 
 @media (prefers-reduced-motion:reduce){
   html.theme-vt::view-transition-new(root){animation:none}
-  .hero-photos img,.hp-scrim{transition:none}
-  :root[data-theme="dark"] .hero-photos.ignite .hp-night,:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:none}
+  .hero-photos.ignite .hp-night,.hero-photos.ignite .hp-glow{animation:none}
 }
 
 /* Phones: the car gets its own strip under the bar; the headline starts below it */
 @media (max-width:760px){
   .hero-photos{bottom:auto;height:300px;--nx:1;--ny:.55}
-  .hero-photos .hp-day{object-position:90% 45%}
   .hero.has-photo .wrap{padding-top:250px}
-  .hp-scrim{background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 62%,#fff 100%)}
-  :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,0) 0%,rgba(11,13,19,0) 62%,#0B0D13 100%)}
+  .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.55) 0%,rgba(11,13,19,0) 30%,rgba(11,13,19,0) 62%,#0B0D13 100%)}
   body:has(.hero.has-photo) .nav:not(.solid)::before{height:110px}
 }
 
@@ -567,3 +565,17 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 @media (max-width:560px){.aff-form .form{grid-template-columns:1fr}}
 .call-inline{font-weight:600}
 .req-h{font:600 14px var(--body);margin:0}
+
+/* ---- Footer: a large logo, no tagline, Rent / Company / Support (Advantage, 2026-09-30) ---- */
+.foot-brand{display:grid;gap:14px;align-content:start}
+.foot-logo{display:inline-flex;color:#fff;width:max-content;border-radius:6px}
+.foot-logo svg{height:56px;width:auto;display:block}
+.foot .foot-tel{color:#fff;font:700 17px var(--body);font-variant-numeric:tabular-nums}
+.foot-fine{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0;border-top:1px solid rgba(255,255,255,.1);padding-top:16px;font-size:12.5px;color:rgba(255,255,255,.55)}
+@media (max-width:760px){
+  .logo svg{height:30px}
+  .foot-logo svg{height:46px}
+  .foot-brand{grid-column:1/-1}
+  /* clear of the floating Help button */
+  .foot .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+}
