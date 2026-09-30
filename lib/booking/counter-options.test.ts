@@ -8,6 +8,9 @@ describe("counter options shown while booking", () => {
     for (const d of [
       "Additional Driver",
       "Additional Driver Fee",
+      "Additional Driver Surcharge",
+      "Cargo por conductor adicional",
+      "Tasa conductor adicional",
       "Child Seat Fee",
       "Toll Pass Fee",
       "Add'l Driver",
