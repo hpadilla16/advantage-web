@@ -8,7 +8,7 @@ import type { BookingRequest } from "./schema";
  * book.sms*), the key-terms panel, the payment text (rev.payLaterD) or the submit button
  * (rev.bookLater) in components/BookFlow.tsx, so a logged consent matches what was on screen.
  */
-export const CONSENT_VERSION = "2026-09-29";
+export const CONSENT_VERSION = "2026-09-30";
 
 /**
  * A short fingerprint of a location's rental terms as TSD had them at booking time. Order- and

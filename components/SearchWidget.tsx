@@ -72,7 +72,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
       ? { icon: <Icon.pin />, text: t("loc.metaTerminal") }
       : l.airport === "city" || l.airport === "none"
         ? { icon: <Icon.pin />, text: t("loc.metaCity") }
-        : { icon: <Icon.bus />, text: l.shuttleMinutes ? t("loc.metaShuttleMin", { n: l.shuttleMinutes }) : t("loc.metaShuttle") };
+        : { icon: <Icon.bus />, text: t("loc.metaShuttle") };
 
   // The times actually used: the customer's choice moved to the nearest open time (a location
   // change can make the previous time invalid). Derived, not stored, so it can't drift.
@@ -109,6 +109,15 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     return [...g.entries()];
   }, [matches]);
   const preview = matches[Math.min(active, matches.length - 1)];
+
+  /** Open the list on the chosen location (highlighted, scrolled into view), not on the first row. */
+  function openList() {
+    // The list shows every location when the field holds a chosen label, in `locations` order.
+    const i = locations.findIndex((l) => l.id === locId);
+    setActive(i === -1 ? 0 : i);
+    setTaOpen(true);
+    requestAnimationFrame(() => document.getElementById(`${uid}-o-${locId}`)?.scrollIntoView({ block: "nearest" }));
+  }
 
   function chooseLocation(l: WidgetLocation) {
     setLocId(l.id);
@@ -234,7 +243,15 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
             value={query}
             onFocus={(e) => {
               e.target.select();
-              setTaOpen(true);
+              openList();
+            }}
+            // After a choice the field keeps focus, so a second click must reopen the list too
+            // (Advantage, 2026-09-30: "you need to try several times").
+            onClick={(e) => {
+              if (!taOpen) {
+                e.currentTarget.select();
+                openList();
+              }
             }}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -290,11 +307,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                             <Icon.pin />
                           </span>
                         )}
-                        <span>
-                          <span className="nm">{l.name}</span>
-                          <br />
-                          <span className="sub">{pickupOf(l).text}</span>
-                        </span>
+                        <span className="nm">{l.name}</span>
                       </div>
                     ))}
                   </div>

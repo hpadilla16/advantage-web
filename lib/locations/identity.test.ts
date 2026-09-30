@@ -32,12 +32,14 @@ describe("location identity (Hector-approved table, 2026-09-29)", () => {
     }
   });
 
-  it("keeps DT1 off the site", () => {
-    expect(ALWAYS_HIDDEN).toEqual(["DT1"]);
+  it("keeps the Cayman resort offices off the site (GCM only), and shows Vancouver Downtown", () => {
+    expect([...ALWAYS_HIDDEN].sort()).toEqual(["EEO", "SMB"]);
+    expect(identityOf("DT1").code).toBeUndefined();
+    expect(identityOf("DT1").pickup).toBe("city");
   });
 
   it("writes a trip line with the code, or the name where there is none", () => {
     expect(shortLabel("MIAADV", "en")).toBe("MIA");
-    expect(shortLabel("EEO", "es")).toBe("Advantage East End");
+    expect(shortLabel("LCAC01", "es")).toBe("Advantage Nicosia Centro");
   });
 });

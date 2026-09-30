@@ -8,7 +8,8 @@ import { Icon } from "./icons";
 export function pickupLine(l: Location, t: ReturnType<typeof translator>): string {
   if (l.airport === "in") return t("loc.metaTerminal");
   if (l.airport === "city" || l.airport === "none") return t("loc.metaCity");
-  return l.shuttle?.minutes ? t("loc.metaShuttleMin", { n: l.shuttle.minutes }) : t("loc.metaShuttle");
+  // One wording for every airport (Advantage, 2026-09-30): no shuttle minutes.
+  return t("loc.metaShuttle");
 }
 
 export function hoursLine(l: Location, date: string, lang: Locale): string {

@@ -14,7 +14,7 @@ import type {
   Weekday,
 } from "@/lib/domain/types";
 import { toIso2 } from "@/lib/geo";
-import { advantageName, identityOf, slugOf } from "@/lib/locations/identity";
+import { advantageName, identityOf, slugOf, type LocationIdentity } from "@/lib/locations/identity";
 import { placeName } from "@/lib/text";
 import { fromTsdDateTime, parseHours } from "./dates";
 import { asArray, asRecord, bool, cents, int, num, str } from "./xml";
@@ -61,6 +61,18 @@ function locationStatus(v: string | undefined): Location["status"] {
   return "active";
 }
 
+/**
+ * Where the counter is, for the pickup line: the identity table corrects TSD where it's wrong, and
+ * an airport (it has an IATA code) is never shown as a city office.
+ */
+function pickupPosition(identity: LocationIdentity, tsd: AirportPosition): AirportPosition {
+  if (identity.pickup === "terminal") return "in";
+  if (identity.pickup === "city") return "city";
+  if (identity.pickup === "shuttle") return "off";
+  if (identity.code && (tsd === "city" || tsd === "none")) return "off";
+  return tsd;
+}
+
 export function mapLocation(n: Node): Location {
   const type = (str(n.RentalLocationType) ?? "").toLowerCase();
   const lat = num(n.Latitude);
@@ -105,7 +117,7 @@ export function mapLocation(n: Node): Location {
     // Advantage asked that none be shown (2026-09-29). Nothing that isn't read can leak.
     currency: str(n.RentalLocationCurrency) ?? "USD",
     utcOffsetMinutes: num(n.TimeZoneDiff),
-    airport: AIRPORT[str(n.AirportIndicator) ?? "0"] ?? "none",
+    airport: pickupPosition(identity, AIRPORT[str(n.AirportIndicator) ?? "0"] ?? "none"),
     shuttle:
       shuttleMinutes || shuttleDistance ? { minutes: shuttleMinutes || undefined, distance: shuttleDistance || undefined } : undefined,
     pickup24h: bool(n.Pickup24Hour) ?? false,
