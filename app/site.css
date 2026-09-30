@@ -109,12 +109,14 @@ button{font-family:inherit}
 .ta-list{max-height:380px;overflow:auto;padding:6px}
 .ta-group{font-size:12.5px;font-weight:600;color:var(--muted);padding:10px 10px 4px}
 .ta-item{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;cursor:pointer}
-.ta-item[aria-selected="true"],.ta-item:hover{background:var(--surface-3)}
+.ta-item:hover{background:var(--surface-3)}
+.ta-item[aria-selected="true"]{background:var(--teal-tint);box-shadow:inset 3px 0 0 var(--teal-text)}
 .ta-item .code{font:700 12px var(--body);background:var(--navy);color:#fff;border-radius:5px;padding:3px 6px;min-width:38px;text-align:center}
 .ta-item .code.none{background:var(--surface-3);color:var(--muted);display:inline-flex;justify-content:center;align-items:center}
 .ta-item .code.none svg{width:14px;height:14px}
 .ta-item .nm{font-weight:600;font-size:14.5px}
-.ta-item .sub{font-size:12.5px;color:var(--muted)}
+.ta-item .sub{display:none;font-size:12.5px;color:var(--muted)}
+@media (max-width:760px){.ta-item .sub{display:block}}
 .ta-prev{border-left:1px solid var(--line);padding:16px 18px;background:var(--surface-2);font-size:13.5px}
 .ta-prev h4{font-size:17px;margin-bottom:6px}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}

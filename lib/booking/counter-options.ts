@@ -13,7 +13,7 @@ const ALLOWED: RegExp[] = [
 ];
 
 /** A fee or charge named like an option ("Toll Admin Fee") is never offered as one. */
-const DENIED = /\b(FEE|RECOVERY|SURCHARGE|TAX|ADMIN|CONCESSION|VIOLATION|CARGO|IMPUESTO|TASA)\b/i;
+const DENIED = /\b(ADMIN|SERVICE|CONVENIENCE|PROCESSING|VIOLATION|RECOVERY|SURCHARGE|TAX|CONCESSION|CARGO|IMPUESTO|TASA)\b/i;
 
 export function isCounterOption(e: Pick<OptionalService, "code" | "description" | "category">): boolean {
   if (e.category === "additional-driver") return true;

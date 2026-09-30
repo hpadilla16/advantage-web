@@ -244,7 +244,7 @@
   "title.policies": "Términos de renta",
   "pol.title": "Términos y políticas de renta",
   "pol.sub": "Términos de renta de {loc}.",
-  "pol.counterNote": "La protección, las sillas para niños, el GPS, los pases de peaje y los conductores adicionales se agregan en el mostrador, sujetos a disponibilidad.",
+  "pol.counterNote": "La protección, las sillas para niños, los pases de peaje y los conductores adicionales se agregan en el mostrador, sujetos a disponibilidad.",
   "pol.none": "Esta ubicación te entrega su contrato de renta completo en el mostrador. Llámala antes de viajar si tienes preguntas.",
   "pol.loadFail": "No pudimos cargar los términos de esta ubicación en este momento. Inténtalo de nuevo en unos minutos o llama al {phone}.",
   "pol.back": "Volver a {loc}",

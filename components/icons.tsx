@@ -8,6 +8,9 @@ function Svg({ children, ...p }: P) {
   return (
     <svg
       viewBox="0 0 24 24"
+      // Icon-sized unless the CSS sizes it: an unsized icon fills its box (the "big gray clock").
+      width="1em"
+      height="1em"
       fill="none"
       stroke="currentColor"
       strokeWidth={2}

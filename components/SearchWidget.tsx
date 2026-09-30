@@ -323,7 +323,11 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                             <Icon.pin />
                           </span>
                         )}
-                        <span className="nm">{l.name}</span>
+                        <span>
+                          <span className="nm">{l.name}</span>
+                          {/* Phones only: the preview panel with pickup and hours is hidden there. */}
+                          <span className="sub">{pickupOf(l).text}</span>
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -582,10 +586,14 @@ function HoursLabel({
   date: string;
   prefix?: string;
 }) {
-  if (loc.pickup24h) return <span>{prefix + t("loc.24h")}</span>;
-  if (hoursUnknown({ hours: loc.hours })) return <span>{prefix + t("loc.hoursUnknown")}</span>;
   const iv = intervalsOn({ hours: loc.hours }, date);
-  const text = iv.length ? iv.map((i) => `${formatTime(i.open, lang)} – ${formatTime(i.close, lang)}`).join(", ") : t("loc.closed");
+  const text = loc.pickup24h
+    ? t("loc.24h")
+    : hoursUnknown({ hours: loc.hours })
+      ? t("loc.hoursUnknown")
+      : iv.length
+        ? iv.map((i) => `${formatTime(i.open, lang)} – ${formatTime(i.close, lang)}`).join(", ")
+        : t("loc.closed");
   return (
     <span>
       <Icon.clock />

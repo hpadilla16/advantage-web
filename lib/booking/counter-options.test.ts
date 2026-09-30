@@ -7,6 +7,9 @@ describe("counter options shown while booking", () => {
   it("keeps an additional driver, a child seat and a toll pass", () => {
     for (const d of [
       "Additional Driver",
+      "Additional Driver Fee",
+      "Child Seat Fee",
+      "Toll Pass Fee",
       "Add'l Driver",
       "Addtl Driver",
       "Add. Driver",
@@ -28,7 +31,7 @@ describe("counter options shown while booking", () => {
   });
 
   it("drops GPS, protection and fees already in the total", () => {
-    for (const d of ["GPS", "Energy Recovery Fee", "License Fee", "Airport Fee", "Toll Admin Fee", "Toll violation", "Cargo por peaje"]) {
+    for (const d of ["GPS", "Energy Recovery Fee", "License Fee", "Airport Fee", "Toll Admin Fee", "Toll Service Fee", "Toll violation", "Cargo por peaje"]) {
       expect(isCounterOption(x(d)), d).toBe(false);
     }
     expect(isCounterOption(x("Supplement Liability", "liability"))).toBe(false);
