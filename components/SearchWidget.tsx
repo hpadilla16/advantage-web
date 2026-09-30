@@ -8,6 +8,7 @@ import { createT, formatDate, formatTime, intlLocale, type Locale, type Messages
 import { fullLabel } from "@/lib/locations/identity";
 import { searchToParams, type SearchDefaults } from "@/lib/search/params";
 import type { WidgetLocation } from "@/lib/search/widget";
+import { pickupKind } from "@/lib/locations/pickup";
 import { Icon } from "./icons";
 
 interface Props {
@@ -67,12 +68,11 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   // "MIA · Advantage Miami"; a city office has no code: "Advantage East End".
   const label = (l?: WidgetLocation) => (l ? fullLabel(l) : "");
   // How the car is picked up, as the location cards say it (LocationCard pickupLine).
-  const pickupOf = (l: WidgetLocation) =>
-    l.airport === "in"
-      ? { icon: <Icon.pin />, text: t("loc.metaTerminal") }
-      : l.airport === "city" || l.airport === "none"
-        ? { icon: <Icon.pin />, text: t("loc.metaCity") }
-        : { icon: <Icon.bus />, text: t("loc.metaShuttle") };
+  const pickupOf = (l: WidgetLocation) => {
+    const kind = pickupKind(l);
+    const text = t(kind === "terminal" ? "loc.metaTerminal" : kind === "city" ? "loc.metaCity" : "loc.metaShuttle");
+    return { icon: kind === "shuttle" ? <Icon.bus /> : <Icon.pin />, text };
+  };
 
   // The times actually used: the customer's choice moved to the nearest open time (a location
   // change can make the previous time invalid). Derived, not stored, so it can't drift.
@@ -91,7 +91,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   const matches = useMemo(() => {
     // Showing a chosen location's label: list them all (labels without a code have no " · ").
     const q = locations.some((l) => label(l) === query) ? "" : query.trim().toLowerCase();
-    return locations.filter(
+    const found = locations.filter(
       (l) =>
         !q ||
         (l.code ?? "").toLowerCase().startsWith(q) ||
@@ -99,25 +99,41 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
         (l.city ?? "").toLowerCase().includes(q) ||
         (l.countryName ?? "").toLowerCase().includes(q),
     );
+    // In the order they're drawn (each country's group together, groups in first-seen order), so
+    // the arrow keys step down the list the customer sees.
+    const firstSeen = new Map<string, number>();
+    found.forEach((l, i) => firstSeen.set(groupOf(l), firstSeen.get(groupOf(l)) ?? i));
+    return found.map((l, i) => ({ l, i })).sort((a, b) => firstSeen.get(groupOf(a.l))! - firstSeen.get(groupOf(b.l))! || a.i - b.i).map((x) => x.l);
   }, [locations, query]);
   const groups = useMemo(() => {
     const g = new Map<string, { l: WidgetLocation; i: number }[]>();
-    matches.forEach((l, i) => {
-      const k = l.countryName ?? l.country ?? "";
-      g.set(k, [...(g.get(k) ?? []), { l, i }]);
-    });
+    matches.forEach((l, i) => g.set(groupOf(l), [...(g.get(groupOf(l)) ?? []), { l, i }]));
     return [...g.entries()];
   }, [matches]);
   const preview = matches[Math.min(active, matches.length - 1)];
 
   /** Open the list on the chosen location (highlighted, scrolled into view), not on the first row. */
   function openList() {
-    // The list shows every location when the field holds a chosen label, in `locations` order.
-    const i = locations.findIndex((l) => l.id === locId);
+    const i = matches.findIndex((l) => l.id === locId);
     setActive(i === -1 ? 0 : i);
     setTaOpen(true);
-    requestAnimationFrame(() => document.getElementById(`${uid}-o-${locId}`)?.scrollIntoView({ block: "nearest" }));
   }
+
+  // Keep the highlighted row in view, moving only the list: scrollIntoView would also move the
+  // page (and, on a phone with the keyboard up, jump it).
+  const listRef = useRef<HTMLDivElement>(null);
+  const activeId = taOpen ? preview?.id : undefined;
+  useEffect(() => {
+    const list = listRef.current;
+    const row = activeId ? document.getElementById(`${uid}-o-${activeId}`) : null;
+    if (!list || !row) return;
+    // The list scrolls on a wide screen; on a phone the whole sheet does.
+    const box = list.scrollHeight > list.clientHeight ? list : (list.parentElement ?? list);
+    const r = row.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop -= b.top - r.top;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  }, [activeId, uid]);
 
   function chooseLocation(l: WidgetLocation) {
     setLocId(l.id);
@@ -282,7 +298,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
           />
           {taOpen ? (
             <div className="ta-pop">
-              <div className="ta-list" role="listbox" id={listId}>
+              <div className="ta-list" role="listbox" id={listId} ref={listRef}>
                 {matches.length === 0 ? <p className="muted" style={{ padding: 14 }}>{t("w.nores")}</p> : null}
                 {groups.map(([country, items]) => (
                   <div key={country} role="group" aria-label={country}>
@@ -546,6 +562,11 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
       </div>
     </form>
   );
+}
+
+/** The country heading a location is listed under. */
+function groupOf(l: WidgetLocation): string {
+  return l.countryName ?? l.country ?? "";
 }
 
 function HoursLabel({

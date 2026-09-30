@@ -2,14 +2,15 @@ import Link from "next/link";
 import type { Location } from "@/lib/domain/types";
 import { hoursUnknown, intervalsOn } from "@/lib/hours";
 import { formatTime, translator, type Locale } from "@/lib/i18n";
+import { pickupKind } from "@/lib/locations/pickup";
 import { countryLabel } from "@/lib/text";
 import { Icon } from "./icons";
 
+const PICKUP_TEXT = { terminal: "loc.metaTerminal", city: "loc.metaCity", shuttle: "loc.metaShuttle" } as const;
+
+/** One wording for every airport (Advantage, 2026-09-30): no shuttle minutes. */
 export function pickupLine(l: Location, t: ReturnType<typeof translator>): string {
-  if (l.airport === "in") return t("loc.metaTerminal");
-  if (l.airport === "city" || l.airport === "none") return t("loc.metaCity");
-  // One wording for every airport (Advantage, 2026-09-30): no shuttle minutes.
-  return t("loc.metaShuttle");
+  return t(PICKUP_TEXT[pickupKind(l)]);
 }
 
 export function hoursLine(l: Location, date: string, lang: Locale): string {
@@ -29,7 +30,7 @@ export function LocationCard({ location: l, lang, today }: { location: Location;
       <p>{countryLabel(l.address.country, l.address.countryName, lang)}</p>
       <div className="loc-meta">
         <span>
-          {l.airport === "in" || l.airport === "city" ? <Icon.pin /> : <Icon.bus />}
+          {pickupKind(l) === "shuttle" ? <Icon.bus /> : <Icon.pin />}
           {pickupLine(l, t)}
         </span>
         <span>
