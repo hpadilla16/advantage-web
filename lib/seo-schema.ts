@@ -64,7 +64,7 @@ export function siteSchema(lang: "en" | "es") {
       "@id": ORG_ID,
       name: "Advantage Rent A Car",
       url: SITE_URL,
-      logo: `${SITE_URL}/brand/advantage-logo.jpg`,
+      logo: `${SITE_URL}/brand/advantage-logo.svg`,
       telephone: "+1-800-777-5500",
       sameAs: ["https://advantage.com"],
     },
