@@ -447,7 +447,7 @@
   "man.cancelQ": "¿Cancelar esta reserva?",
   "man.cancelling": "Cancelando…",
   "man.alreadyCancelled": "Esta reserva ya estaba cancelada.",
-  "man.inProgress": "Esta renta ya comenzó, así que no se puede cancelar en línea. Contacta a la ubicación.",
+  "man.inProgress": "Esta renta ya comenzó, así que no se puede cancelar en línea. Contacta a la ubicación o llama al 1-800-777-5500.",
   "man.contactLocation": "Esta reserva no se puede cambiar en línea. Contacta a la ubicación o llama al 1-800-777-5500.",
   "man.err.limit": "Demasiadas búsquedas. Espera unos minutos o llama al 1-800-777-5500.",
   "man.err.bot": "No pudimos verificar este navegador. Recarga la página e inténtalo de nuevo, o llama al 1-800-777-5500.",

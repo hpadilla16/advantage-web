@@ -447,7 +447,7 @@
   "man.cancelQ": "Cancel this booking?",
   "man.cancelling": "Cancelling…",
   "man.alreadyCancelled": "This booking was already cancelled.",
-  "man.inProgress": "This rental has already started, so it can’t be cancelled online. Contact the location.",
+  "man.inProgress": "This rental has already started, so it can’t be cancelled online. Contact the location or call 1-800-777-5500.",
   "man.contactLocation": "This booking can’t be changed online. Contact the location or call 1-800-777-5500.",
   "man.err.limit": "Too many lookups. Wait a few minutes, or call 1-800-777-5500.",
   "man.err.bot": "We couldn’t verify this browser. Reload the page and try again, or call 1-800-777-5500.",
