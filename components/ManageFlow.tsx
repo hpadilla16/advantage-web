@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { CancelResponse, LookupResponse, ReservationView } from "@/lib/booking/manage-schema";
 import { createT, formatDate, formatMoney, formatTime, type Locale, type Messages } from "@/lib/i18n/format";
-import { advantageName, fullLabel, identityOf, shortLabel } from "@/lib/locations/identity";
+import { fullLabel, shortLabel } from "@/lib/locations/identity";
 import { Icon } from "./icons";
 
 export interface ManageProps {
@@ -247,8 +247,10 @@ export function ManageFlow(p: ManageProps) {
 
   // Any answer from a cancel attempt ends the offer: a refusal says why, a success is final.
   const canCancel = r.cancellable && !outcome;
+  // One column (Advantage, 2026-10-01): no location contact box or "call to change" line. The lookup
+  // page already says where third-party bookings are changed.
   return (
-    <div className="two">
+    <div className="man-result">
       <div>
         <div className="panel">
           <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -352,34 +354,10 @@ export function ManageFlow(p: ManageProps) {
               {t("man.contactLocation")}
             </p>
           ) : null}
-          {r.status === "active" && !r.thirdParty ? (
-            <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>
-              {t("man.changeCall")}
-            </p>
-          ) : null}
         </div>
         <button type="button" className="btn-link" onClick={reset}>
           {t("man.again")}
         </button>
-      </div>
-      <div className="panel">
-        <h3>{t("man.contact")}</h3>
-        {r.locationId ? <p style={{ fontWeight: 600 }}>{advantageName(identityOf(r.locationId, r.operator.city), p.lang)}</p> : null}
-        <a className="call" style={{ marginTop: 10 }} href={r.operator.phone ? `tel:${r.operator.phone.replace(/[^\d+]/g, "")}` : PHONE}>
-          <span className="ic">
-            <Icon.phone />
-          </span>
-          <b>{r.operator.phone ?? "1-800-777-5500"}</b>
-        </a>
-        {r.thirdParty ? null : (
-          <>
-            <hr style={{ border: "none", borderTop: "1px solid var(--line)", margin: "14px 0" }} />
-            <h3>{t("man.ota")}</h3>
-            <p className="muted" style={{ fontSize: 14 }}>
-              {t("man.otaD")}
-            </p>
-          </>
-        )}
       </div>
     </div>
   );

@@ -259,6 +259,7 @@ button{font-family:inherit}
 @keyframes shimmer{to{background-position:-200% 0}}
 
 .two{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:start;padding-bottom:60px}
+.man-result{max-width:760px;padding-bottom:60px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow-1);margin-bottom:16px}
 .panel h2{font-size:20px;font-weight:700;margin-bottom:6px}
 .panel h3{font-size:16px;margin-bottom:8px}
