@@ -126,7 +126,9 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     const list = listRef.current;
     if (!list) return;
     const box = list.scrollHeight > list.clientHeight ? list : (list.parentElement ?? list);
-    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 6;
+    // The phone sheet scrolls under its sticky "Pick-up location" header.
+    const head = box === list ? 0 : (popRef.current?.querySelector<HTMLElement>(".ta-head")?.offsetHeight ?? 0);
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - head - 6;
   }
 
   /**
@@ -137,14 +139,23 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   function fitList() {
     const pop = popRef.current;
     const list = listRef.current;
-    if (!pop || !list || getComputedStyle(pop).position === "fixed") return;
+    if (!pop || !list) return;
     list.style.maxHeight = "";
-    const room = window.innerHeight - list.getBoundingClientRect().top - 16;
-    if (room < 240) {
-      pop.scrollIntoView({ block: "nearest" });
+    if (getComputedStyle(pop).position === "fixed") return;
+    // The height the list may grow to (a group can open later), fitted to the screen: either in
+    // the space below it, or, on a short screen, with the panel brought up under the bar.
+    const listTop = list.getBoundingClientRect().top;
+    const room = window.innerHeight - listTop - 16;
+    if (room >= 240) {
+      list.style.maxHeight = `${Math.min(380, Math.floor(room))}px`;
       return;
     }
-    list.style.maxHeight = `${Math.min(380, Math.floor(room))}px`;
+    const navBottom = document.querySelector(".nav")?.getBoundingClientRect().bottom ?? 0;
+    const above = listTop - pop.getBoundingClientRect().top; // the panel's own top padding
+    const height = Math.max(160, Math.min(380, Math.floor(window.innerHeight - navBottom - 8 - above - 16)));
+    list.style.maxHeight = `${height}px`;
+    const overflow = listTop + height + 16 - window.innerHeight;
+    if (overflow > 0) window.scrollBy({ top: overflow });
   }
 
   useEffect(() => {
@@ -158,10 +169,16 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
       if (!popRef.current?.contains(e.target as Node) && !trigRef.current?.contains(e.target as Node)) setTaOpen(false);
     };
     document.addEventListener("mousedown", onDown);
-    window.addEventListener("resize", fitList);
+    let frame = 0;
+    const onResize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fitList);
+    };
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("mousedown", onDown);
-      window.removeEventListener("resize", fitList);
+      window.removeEventListener("resize", onResize);
+      cancelAnimationFrame(frame);
     };
   }, [taOpen, uid, locId]);
 
