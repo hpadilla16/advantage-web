@@ -12,8 +12,8 @@ import { alternates } from "@/lib/seo";
 import { jsonLd, siteSchema } from "@/lib/seo-schema";
 import { defaultSearch, todayInOrlando, toWidgetLocation } from "@/lib/search/widget";
 
-/** The busiest locations first on the home page; the rest follow in TSD's order. */
-const POPULAR = ["MCO", "MIAADV", "MIA", "FLL", "SJU", "CUN", "MEX", "IAH"];
+/** The busiest locations first on the home page; the rest follow the location list (US, then Puerto Rico, first). */
+const POPULAR = ["MCO", "MIAADV", "MIA", "FLL", "SJU", "CUN", "MBJ", "IAH"];
 
 function popular(locations: Location[], n: number): Location[] {
   const rank = (l: Location) => {

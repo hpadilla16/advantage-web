@@ -150,6 +150,11 @@ describe("searchResults: driver rules", () => {
 });
 
 describe("searchResults: locations", () => {
+  it("says how the car is picked up: a shuttle at MCO (Advantage, 2026-09-30)", async () => {
+    expect((await search({ location: "MCO" })).pickupType).toBe("shuttle");
+  });
+
+
   it("refuses a return location the site doesn't offer (TPA: closed in TSD)", async () => {
     const parsed = parseSearch({ location: "MCO", returnLocation: "TPA", pickupDate: "2026-10-17", pickupTime: "10:00", dropoffDate: "2026-10-20", dropoffTime: "10:00" });
     if (!parsed.success) throw new Error("bad test search");

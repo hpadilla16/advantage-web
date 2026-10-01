@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { classInfo } from "@/lib/fleet/acriss";
 import type { Region } from "@/lib/geo";
+import type { PickupKind } from "@/lib/locations/pickup";
 import { createT, formatMoney, type Locale, type Messages } from "@/lib/i18n/format";
 import type { DriverRules, OfferView } from "@/lib/search/results";
 import { EstimateBreakdown, estimateHeadline } from "./EstimateBreakdown";
@@ -18,7 +19,7 @@ export interface ResultsProps {
   offers: OfferView[];
   currency: string;
   region: Region;
-  pickupType: "shuttle" | "terminal";
+  pickupType: PickupKind;
   rules: DriverRules;
   locationCode: string;
   /** Booking page for this search (`/{lang}/book?…`), when online booking is on; else reserve by phone. */
@@ -138,7 +139,7 @@ export function ResultsView(p: ResultsProps) {
           <h2 className="req-h">{t("req.title")}</h2>
           <ul>
             <li>{p.rules.deposit ? t("req.payDeposit", { v: money(p.rules.deposit, true) }) : t("req.pay")}</li>
-            <li>{sentence(p.pickupType === "shuttle" ? t("card.shuttle") : t("card.terminal"))}</li>
+            <li>{sentence(t(p.pickupType === "shuttle" ? "card.shuttle" : p.pickupType === "city" ? "card.city" : "card.terminal"))}</li>
             <li>{sentence(t(insuranceKey))}</li>
             {p.rules.notes.map((n) => (
               <li key={n}>{sentence(ruleText(n))}</li>

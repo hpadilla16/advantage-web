@@ -5,6 +5,7 @@ import { BookFlow, type BookExtra } from "@/components/BookFlow";
 import { Icon } from "@/components/icons";
 import { pickupLine } from "@/components/LocationCard";
 import { bookingEnabled } from "@/lib/booking/enabled";
+import { isCounterOption } from "@/lib/booking/counter-options";
 import type { OptionalService, Policy } from "@/lib/domain/types";
 import { hasMessage, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { BOOK_MESSAGES } from "@/lib/i18n/prefixes";
@@ -79,8 +80,8 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
   const extras: BookExtra[] = services.flatMap((e) =>
     // Tiered and unrecognized calculations can't be shown as one honest price: left to the counter.
     e.amount > 0 &&
-    // The underage fee isn't a counter option: when it applies it's already in the total.
-    e.category !== "underage" &&
+    // Only an additional driver, a child seat or a toll pass (lib/booking/counter-options).
+    isCounterOption(e) &&
     (e.calc === "daily" || e.calc === "one-time" || e.calc === "percent") &&
     (e.classes.length === 0 || e.classes.includes(classCode))
       ? [{ code: e.code, description: e.description, amount: e.amount, calc: e.calc }]

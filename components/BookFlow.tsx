@@ -354,9 +354,6 @@ export function BookFlow(p: BookProps) {
                   {t("ext.title")}
                 </h1>
                 <p className="consequence">{t("book.counterIntro")}</p>
-                <p className="muted" style={{ fontSize: 13.5, marginTop: 8 }}>
-                  <Icon.shield style={{ width: 14, height: 14, verticalAlign: -2, color: "var(--teal-text)" }} /> {t(insuranceKey)}
-                </p>
                 <div style={{ marginTop: 10 }}>
                   {p.extras.map((x) => (
                     <div className="addon" key={x.code}>

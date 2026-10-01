@@ -14,6 +14,12 @@ export interface LocationIdentity {
   /** IATA code for an airport location; none for a city or resort office. */
   code?: string;
   city: Names;
+  /**
+   * How the car is picked up, where TSD's airport flag is wrong (Advantage, 2026-09-30: every
+   * airport reads "Counter in terminal" or "Shuttle from terminal"). An airport location TSD calls
+   * a city office defaults to the shuttle.
+   */
+  pickup?: "terminal" | "shuttle" | "city";
   /** Kept off the site whatever TSD says (Advantage couldn't place it). */
   hidden?: boolean;
 }
@@ -25,7 +31,7 @@ const IDENTITY: Record<string, LocationIdentity> = {
   MIAADV: { code: "MIA", city: same("Miami") },
   MIA: { code: "MIA", city: same("Miami") },
   FLL: { code: "FLL", city: same("Fort Lauderdale") },
-  MCO: { code: "MCO", city: same("Orlando") },
+  MCO: { code: "MCO", city: same("Orlando"), pickup: "shuttle" },
   TPA: { code: "TPA", city: same("Tampa") },
   TPAADV: { code: "TPA", city: same("Tampa") },
   IAH: { code: "IAH", city: same("Houston") },
@@ -33,7 +39,8 @@ const IDENTITY: Record<string, LocationIdentity> = {
   DFW: { code: "DFW", city: same("Dallas") },
   LAX: { code: "LAX", city: { en: "Los Angeles", es: "Los Ángeles" } },
   SJU: { code: "SJU", city: same("San Juan") },
-  DT1: { city: same("Vancouver"), hidden: true },
+  // Advantage (2026-09-30): DT1 is Downtown Vancouver, a city office (TSD's name for it is wrong).
+  DT1: { city: { en: "Vancouver Downtown", es: "Vancouver Centro" }, pickup: "city" },
   // Mexico
   MEX: { code: "MEX", city: { en: "Mexico City", es: "Ciudad de México" } },
   CUN: { code: "CUN", city: same("Cancún") },
@@ -51,9 +58,10 @@ const IDENTITY: Record<string, LocationIdentity> = {
   SJO: { code: "SJO", city: same("San José") },
   GUA: { code: "GUA", city: { en: "Guatemala City", es: "Ciudad de Guatemala" } },
   MBJ: { code: "MBJ", city: same("Montego Bay") },
-  GCM: { code: "GCM", city: { en: "Grand Cayman", es: "Gran Caimán" } },
-  EEO: { city: same("East End") },
-  SMB: { city: same("Seven Mile Beach") },
+  GCM: { code: "GCM", city: { en: "Grand Cayman", es: "Gran Caimán" }, pickup: "terminal" },
+  // Advantage (2026-09-30): Grand Cayman is GCM only.
+  EEO: { city: same("East End"), hidden: true },
+  SMB: { city: same("Seven Mile Beach"), hidden: true },
   PLS: { code: "PLS", city: same("Providenciales") },
   SDQ: { code: "SDQ", city: same("Santo Domingo") },
   PUJ: { code: "PUJ", city: same("Punta Cana") },
@@ -63,10 +71,11 @@ const IDENTITY: Record<string, LocationIdentity> = {
   // Europe
   OTP: { code: "OTP", city: { en: "Bucharest", es: "Bucarest" } },
   LCA: { code: "LCA", city: { en: "Larnaca", es: "Lárnaca" } },
-  LCAC01: { city: { en: "Nicosia Downtown", es: "Nicosia Centro" } },
-  ZTH: { code: "ZTH", city: same("Zakynthos") },
+  LCAC01: { city: { en: "Nicosia Downtown", es: "Nicosia Centro" }, pickup: "city" },
+  // Advantage (2026-09-30): at the airport, not a city office.
+  ZTH: { code: "ZTH", city: same("Zakynthos"), pickup: "terminal" },
   TIA: { code: "TIA", city: same("Tirana") },
-  TIA2: { code: "TIA", city: same("Tirana") },
+  TIA2: { city: { en: "Tirana City", es: "Tirana Ciudad" }, pickup: "city" },
   // Australia
   CED: { code: "CED", city: same("Ceduna") },
   OLP: { code: "OLP", city: same("Olympic Dam") },

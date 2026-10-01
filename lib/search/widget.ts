@@ -19,7 +19,6 @@ export interface WidgetLocation {
   countryName?: string;
   type: Location["type"];
   airport: AirportPosition;
-  shuttleMinutes?: number;
   hours: HoursSeason[];
   pickup24h: boolean;
   dropoff24h: boolean;
@@ -44,7 +43,6 @@ export function toWidgetLocation(l: Location, lang: "en" | "es"): WidgetLocation
     countryName: countryLabel(l.address.country, l.address.countryName, lang),
     type: l.type,
     airport: l.airport,
-    shuttleMinutes: l.shuttle?.minutes,
     hours: l.hours,
     pickup24h: l.pickup24h,
     dropoff24h: l.dropoff24h,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapLocation, mapOptionalService, mapReservation } from "./map";
+import { mapLocation, mapOptionalService, mapReservation, pickupPosition } from "./map";
 
 const extra = (code: string, desc: string, type = "CUSTOM") =>
   mapOptionalService({ ExtraCode: code, ExtraDesc: desc, ExtraAmount: "24.95", ExtraCalcType: "DAILY", ExtraChargeType: type });
@@ -99,5 +99,31 @@ describe("no location or operator email reaches the site", () => {
       RentalVendorDetails: { VendorName: "Capital Rent a Car", VendorEmailAddress: "owner.personal@example.com", PhoneNumber: "954-555-0100" },
     });
     expect(JSON.stringify(reservation.operator)).not.toContain("@");
+  });
+});
+
+describe("pickupPosition: terminal, shuttle or city office", () => {
+  // Advantage (2026-09-30): every airport reads "Counter in terminal" or "Shuttle from terminal".
+  it("follows the identity table where TSD is wrong", () => {
+    expect(pickupPosition("ZTH", "city")).toBe("in");
+    expect(pickupPosition("GCM", "off")).toBe("in");
+    expect(pickupPosition("MCO", "in")).toBe("off");
+    expect(pickupPosition("DT1", "in")).toBe("city");
+    expect(pickupPosition("TIA2", "off")).toBe("city");
+  });
+
+  it("never shows an airport in the table as a city office", () => {
+    expect(pickupPosition("IAH", "city")).toBe("off");
+    expect(pickupPosition("TQO", "none")).toBe("off");
+  });
+
+  it("keeps TSD's flag for an office with no code, and for a location TSD adds later", () => {
+    expect(pickupPosition("LCAC01", "none")).toBe("city");
+    expect(pickupPosition("ABQ", "city")).toBe("city");
+    expect(pickupPosition("MIA", "north")).toBe("north");
+  });
+
+  it("is applied when mapping a TSD location", () => {
+    expect(mapLocation({ RentalLocationID: "ZTH", AirportIndicator: "0", AddressCity: "ZAKYNTHOS" }).airport).toBe("in");
   });
 });
