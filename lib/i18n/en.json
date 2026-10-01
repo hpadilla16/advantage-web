@@ -538,7 +538,7 @@
   "pol.TRAVELING OUTSIDE COUNTRY": "Traveling outside the country",
   "pol.OTHER": "Other",
   "misc.newTab": "(opens in a new tab)",
-  "hero.h1": "Rent a car with Advantage",
+  "hero.pre": "Rent a car with",
   "req.pay": "Payment is due at pickup.",
   "req.payDeposit": "Payment and a {v} deposit are due at pickup.",
   "req.cancel": "Cancellation rules depend on the location:",

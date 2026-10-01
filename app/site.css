@@ -19,6 +19,7 @@
   --display:var(--font-archivo),"Archivo",system-ui,sans-serif; --body:var(--font-inter),"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.2,.7,.2,1); --maxw:1200px;
   --photo-plate:var(--surface-3);
+  --nav-h:76px;
   --logo:#0033A0;
   color-scheme:light;
 }
@@ -63,9 +64,9 @@ button{font-family:inherit}
 
 /* header */
 .nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:60;background:var(--nav-bg);backdrop-filter:blur(14px);border-bottom:1px solid var(--nav-line)}
-.nav .bar{display:flex;align-items:center;gap:18px;height:64px}
+.nav .bar{display:flex;align-items:center;gap:18px;height:var(--nav-h)}
 .logo{display:inline-flex;align-items:center;color:var(--logo);cursor:pointer;border-radius:6px;flex:none}
-.logo svg{height:38px;width:auto;display:block}
+.logo svg{height:48px;width:auto;display:block}
 .nav-links{display:flex;gap:4px;margin-left:8px}
 .nav-links button{background:none;border:none;color:var(--nav-ink);font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:8px;cursor:pointer}
 .nav-links button:hover,.nav-links button[aria-current="page"]{color:var(--nav-ink-strong);background:var(--nav-hover)}
@@ -203,7 +204,7 @@ button{font-family:inherit}
 .steps li[aria-current="step"] .n{background:var(--teal);color:#fff}
 .steps li.done .n{background:var(--ok);color:#fff}
 .steps{padding:0}
-.sumbar{position:sticky;top:64px;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.sumbar{position:sticky;top:var(--nav-h);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
 .sumbar .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
 .sumbar .trip{font-weight:600;font-size:14.5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .sumbar .trip .sep{color:var(--faint)}
@@ -287,7 +288,7 @@ button{font-family:inherit}
 .terms-sum li{margin:4px 0}
 details{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
-.aside{position:sticky;top:136px}
+.aside{position:sticky;top:calc(var(--nav-h) + 72px)}
 .sum-car{display:flex;gap:12px;align-items:center;margin-bottom:12px}
 .sum-car .frame{width:96px;min-height:60px;aspect-ratio:auto;border-radius:8px}
 .sum-car .frame svg{width:70%}
@@ -405,7 +406,7 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
   .expand{grid-template-columns:1fr}
   .tiers{grid-template-columns:1fr}
   .form,.pay-opts{grid-template-columns:1fr}
-  .sumbar{top:64px}
+  .sumbar{top:var(--nav-h)}
   .foot .wrap{grid-template-columns:1fr 1fr}
   .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:66;background:var(--surface);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));align-items:center;gap:12px;box-shadow:0 -8px 24px rgba(10,12,20,.12)}
   .mbar .t{flex:1;font-size:12.5px;color:var(--muted)}
@@ -480,18 +481,37 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 
 /* ---- Home banner: the white car on white (light), the black car at night (dark) ----
    Hector, 2026-09-30: light stays white as before; the theme toggle visibly changes the banner. */
-.hero.has-photo{background:#fff;color:var(--ink);isolation:isolate;margin-top:-64px;z-index:1}
+/* No stacking context here: the headline's logo must be able to rise above the bar (HeroLogo). */
+.hero.has-photo{background:#fff;color:var(--ink);margin-top:calc(-1 * var(--nav-h))}
 :root[data-theme="dark"] .hero.has-photo{background:#0B0D13;color:#fff}
 .hero.has-photo::before,.hero.has-photo::after{display:none}
-.hero.has-photo .wrap{padding-top:120px}
+.hero.has-photo .wrap{padding-top:calc(var(--nav-h) + 56px);z-index:auto}
 .hero.has-photo h1{color:#0B0D13}
 .hero.has-photo .lead{color:#3A4256}
 :root[data-theme="dark"] .hero.has-photo h1{color:#fff}
 :root[data-theme="dark"] .hero.has-photo .lead{color:rgba(255,255,255,.78)}
-.hero.has-photo .eyebrow{display:flex;align-items:center;gap:10px;margin:0;font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:#0033A0}
-.hero.has-photo .eyebrow::before{content:"";width:24px;height:3px;border-radius:2px;background:#0033A0}
-:root[data-theme="dark"] .hero.has-photo .eyebrow{color:var(--accent-on-dark)}
-:root[data-theme="dark"] .hero.has-photo .eyebrow::before{background:var(--accent-btn-on-dark)}
+/* "Rent a car with" + the logo's word (Hector-approved, 2026-10-01) */
+.hero.has-photo h1{max-width:none;margin:0}
+.hero.has-photo .pre{display:block;font:800 clamp(30px,4.2vw,54px)/1.05 var(--display);letter-spacing:-.025em}
+/* Raised above the bar only while it travels (HeroLogo sets z-index); never catches clicks */
+.hero-word{position:relative;display:block;width:clamp(260px,48vw,640px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
+:root[data-theme="dark"] .hero-word{--hw-shine:#8CB0FF}
+/* An open search sheet or menu covers the banner: the word mustn't sit on top of it */
+body:has(.ta-pop,.dp-pop,#mobile-menu:not([hidden])) .hero-word{opacity:0!important}
+.hero.has-photo .lead{margin-top:16px}
+.hero-word svg{display:block;width:100%;height:auto;overflow:visible}
+/* It builds itself once: the "Adv" block drives in, "antage" follows, a glint crosses the block */
+.hero-word .hw-mark,.hero-word .hw-shine{transform-box:fill-box;transform-origin:left center}
+.hero-word .hw-mark{animation:hw-drive .8s cubic-bezier(.2,.8,.2,1) both}
+.hero-word .hw-rest{animation:hw-wipe .7s .55s cubic-bezier(.4,0,.2,1) both}
+.hero-word .hw-shine{opacity:0;animation:hw-shine .9s 1.2s ease both}
+@keyframes hw-drive{0%{transform:translateX(-60%) skewX(-12deg);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
+@keyframes hw-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes hw-shine{from{transform:translateX(-30%);opacity:0}30%{opacity:.85}to{transform:translateX(260%);opacity:0}}
+/* Until the word lands, the bar shows no logo; then its wordmark appears at once (where the word
+   lies) and "CAR RENTAL" fades in under it */
+.logo .lg-cr{transition:opacity .35s ease .05s}
+html:not([data-hero-landed="1"]) body:has(.hero-word) .nav:not(.menu-open) .logo:not(:focus-visible) g{opacity:0;transition:none}
 :root[data-theme="dark"] .hero.has-photo > .wrap > :focus-visible{outline-color:var(--accent-on-dark)}
 
 .hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden;container-type:size;
@@ -534,6 +554,7 @@ html.theme-vt .hero-photos img,html.theme-vt .hp-scrim{transition:none}
 /* The bar floats on the banner, with a shade that fades into it (white by day: blue logo, dark
    links; black by night: white logo and links); past the banner it's solid again */
 body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+body:has(.hero.has-photo .hero-word) .nav:not(.solid){background:color-mix(in srgb,var(--nav-bg) calc(var(--hero-o,0) * 100%),transparent)}
 body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,var(--nav-shade) 0%,color-mix(in srgb,var(--nav-shade) 55%,transparent) 45%,transparent 100%)}
 
@@ -541,6 +562,8 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
   html.theme-vt::view-transition-new(root){animation:none}
   .hero-photos img,.hp-scrim{transition:none}
   :root[data-theme="dark"] .hero-photos.ignite .hp-night,:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:none}
+  .hero-word .hw-mark,.hero-word .hw-rest,.hero-word .hw-shine{animation:none}
+  .hero-word{will-change:auto}
 }
 
 /* Phones: the car gets its own strip under the bar; the headline starts below it */
@@ -570,11 +593,11 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 /* Only ever on dark bands: fixed colours, the same in both themes. */
 .btn-light{background:#fff;color:#0033A0}
 .btn-light:hover{background:#E6ECF8}
-/* Five items don't fit on one line below ~980px ("Administrar reserva" wrapped to three lines at
-   768px): use the menu button there, keeping the language switch and Book in the bar. */
+/* The links don't fit beside the 48px logo below ~1060px (ES needs ~950px): use the menu button
+   there, keeping the language switch and Book in the bar. */
 .nav-links a{white-space:nowrap}
-@media (max-width:980px){.nav-links{display:none}.menu-btn{display:grid}}
-@media (min-width:761px) and (max-width:980px){.mobile-menu .row{display:none}}
+@media (max-width:1060px){.nav-links{display:none}.menu-btn{display:grid}}
+@media (min-width:761px) and (max-width:1060px){.mobile-menu .row{display:none}}
 .aff-panel .aff-h{font-size:19px;margin-bottom:12px}
 .aff-ask{margin-top:10px;color:var(--ink)}
 .aff-ask ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
@@ -622,7 +645,8 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .foot .foot-tel{color:#fff;font:700 17px var(--body);font-variant-numeric:tabular-nums}
 .foot-fine{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin:0;border-top:1px solid rgba(255,255,255,.1);padding-top:16px;font-size:12.5px;color:rgba(255,255,255,.55)}
 @media (max-width:760px){
-  .logo svg{height:30px}
+  .logo svg{height:38px}
+  :root{--nav-h:64px}
   .foot-logo svg{height:46px}
   .foot-brand{grid-column:1/-1}
 }
@@ -630,6 +654,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .foot .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){body:has(.mbar) .foot .wrap{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
 /* Printing the home page: the banner's white text would vanish on paper (no backgrounds) */
-@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .eyebrow{color:#0B0D13!important}}
+@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .pre{color:#0B0D13!important;opacity:1!important}
+  .hero-word{transform:none!important;visibility:visible!important;opacity:1!important;color:#0033A0!important}}
 /* Printing the home page: the photos would put black behind the headline in dark mode */
 @media print{.hero-photos{display:none}}
