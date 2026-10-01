@@ -109,7 +109,10 @@ export function createTsd(
       const ids = new Set(offered.map((l) => l.id));
       // unmapped: offered but not in lib/locations/identity, so shown under a guessed name/code.
       const unmapped = offered.filter((l) => !isKnownLocation(l.id)).map((l) => l.id);
-      console.info(JSON.stringify({ at: "tsd", locations: { listed: all.length, offered: offered.length, notOffered: all.filter((l) => !ids.has(l.id)).map((l) => l.id), unmapped } }));
+      // missingFromTsd: on Advantage's active list but not in TSD's chain at all (typo, rename).
+      const inTsd = new Set(all.map((l) => l.id.toUpperCase()));
+      const missingFromTsd = live ? [...ADVANTAGE_ACTIVE].filter((id) => !inTsd.has(id)) : [];
+      console.info(JSON.stringify({ at: "tsd", locations: { listed: all.length, offered: offered.length, notOffered: all.filter((l) => !ids.has(l.id)).map((l) => l.id), unmapped, missingFromTsd } }));
       return offered;
     },
     { ttlMs: LOCATIONS_TTL_MS, onStaleError: staleWarning("locations") },
