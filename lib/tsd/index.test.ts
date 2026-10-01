@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTsd } from "./index";
+import { createTsd, offeredLocations } from "./index";
 import { MOCK_CHAIN_CODE, MOCK_MASTER } from "./mock/data";
 import { createMockTsd } from "./mock/server";
 
@@ -38,7 +38,7 @@ describe("createTsd", () => {
     const tsd = createTsd(liveEnv, { transport: mock });
     // The mock chain lists TPA as Active but with no business hours, like live TPAADV.
     const ids = (await tsd.locations()).map((l) => l.id);
-    expect(ids).toEqual(expect.arrayContaining(["MCO", "MIA", "CUN"]));
+    expect(ids).toEqual(expect.arrayContaining(["MCO", "CUN"]));
     expect(ids).not.toContain("TPA");
     const q = { locationId: "TPA", pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } } as const;
     await expect(tsd.client.searchRates(q)).rejects.toMatchObject({ kind: "location_unavailable" });
@@ -47,6 +47,14 @@ describe("createTsd", () => {
       kind: "location_unavailable",
     });
     expect(mock.requests.some((r) => r.messageId === "REQRAT")).toBe(false);
+  });
+
+  it("live: offers only Advantage's active list, even for an open location TSD lists", async () => {
+    const tsd = createTsd(liveEnv, { transport: createMockTsd() });
+    // The mock's MIA is open, but Advantage's Miami is MIAADV: MIA isn't on their list.
+    expect((await tsd.locations()).map((l) => l.id)).not.toContain("MIA");
+    // In mock mode (no list) it shows.
+    expect((await createTsd({}, { transport: createMockTsd() }).locations()).map((l) => l.id)).toContain("MIA");
   });
 
   it("remembers where the company number isn't set up, and never retries a bad rate code", async () => {
@@ -72,11 +80,12 @@ describe("createTsd", () => {
   });
 
   it("keeps TSD_HIDDEN_LOCATIONS off the site even while TSD shows them open", async () => {
-    const tsd = createTsd({ ...liveEnv, TSD_HIDDEN_LOCATIONS: " mia , XYZ" }, { transport: createMockTsd() });
+    // CUN is on Advantage's list and open in the mock: only the env list can hide it.
+    const tsd = createTsd({ ...liveEnv, TSD_HIDDEN_LOCATIONS: " cun , XYZ" }, { transport: createMockTsd() });
     const ids = (await tsd.locations()).map((l) => l.id);
     expect(ids).toContain("MCO");
-    expect(ids).not.toContain("MIA");
-    expect(await tsd.directory.allows("MIA")).toBe(false);
+    expect(ids).not.toContain("CUN");
+    expect(await tsd.directory.allows("CUN")).toBe(false);
   });
 
   it("falls back from Advantage's company number where a location doesn't have it, never from the customer's", async () => {
@@ -138,5 +147,27 @@ describe("createTsd", () => {
     await tsd.locations();
     await tsd.locations();
     expect(mock.requests.filter((r) => r.messageId === "REQLOC" && !r.payload.RentalLocationID)).toHaveLength(1);
+  });
+});
+
+describe("offeredLocations", () => {
+  const listed = () => createMockTsd();
+  async function all() {
+    // The mock's chain: MCO, MIA, CUN open; TPA Active with no hours.
+    return createTsd({}, { transport: listed() }).client.listLocations();
+  }
+  const now = new Date("2026-10-01T12:00:00Z");
+
+  it("with no list, offers every open location; never one without hours, even if listed", async () => {
+    const locs = await all();
+    expect(offeredLocations(locs, now).map((l) => l.id).sort()).toEqual(["CUN", "MCO", "MIA"]);
+    expect(offeredLocations(locs, now, new Set(), new Set(["TPA", "MCO"])).map((l) => l.id)).toEqual(["MCO"]);
+  });
+
+  it("the hidden list wins over the allowed list; IDs match whatever their case", async () => {
+    const locs = (await all()).map((l) => (l.id === "CUN" ? { ...l, id: "cun" } : l));
+    const allowed = new Set(["MCO", "CUN"]);
+    expect(offeredLocations(locs, now, new Set(), allowed).map((l) => l.id).sort()).toEqual(["MCO", "cun"]);
+    expect(offeredLocations(locs, now, new Set(["MCO"]), allowed).map((l) => l.id)).toEqual(["cun"]);
   });
 });
