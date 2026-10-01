@@ -305,7 +305,14 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   return (
     <form className="wform" onSubmit={submit} noValidate aria-busy={pending}>
       <div className="wgrid">
-        <div className="fld">
+        <div
+          className="fld"
+          // Focus leaving the field, list included (Tab or Shift+Tab), closes the list: it isn't modal.
+          onBlur={(e) => {
+            const to = e.relatedTarget as Node | null;
+            if (taOpen && to && !e.currentTarget.contains(to)) setTaOpen(false);
+          }}
+        >
           <span className="lbl" id={`${uid}-ll`}>
             {t("w.pickup")}
           </span>
@@ -319,6 +326,12 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
             aria-invalid={error?.field === "location" || undefined}
             aria-describedby={error?.field === "location" ? errId : undefined}
             onClick={() => (taOpen ? closeList(false) : openList())}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && taOpen) {
+                e.preventDefault();
+                closeList();
+              }
+            }}
           >
             <span id={`${uid}-lv`}>{loc ? label(loc) : t("w.choose")}</span>
             <span className="chev" aria-hidden="true" />
@@ -330,11 +343,6 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
               role="dialog"
               aria-label={t("w.pickup")}
               onKeyDown={onListKey}
-              // Tabbing out of the list closes it (it isn't modal).
-              onBlur={(e) => {
-                const to = e.relatedTarget as Node | null;
-                if (to && !popRef.current?.contains(to) && !trigRef.current?.contains(to)) setTaOpen(false);
-              }}
             >
               <div className="ta-head">
                 <b>{t("w.pickup")}</b>
