@@ -20,8 +20,6 @@ export const searchQuerySchema = z
     companyNumber: shortCode(20),
     /** Driver age band: "21-24", "25-29" or "30". */
     age: z.enum(["21-24", "25-29", "30"]).default("30"),
-    /** Country of residence (ISO-2) or OTHER. */
-    residence: z.string().trim().toUpperCase().regex(/^([A-Z]{2}|OTHER)$/).default("US"),
     /** "1" when the driver lives in Florida or has a Florida license. */
     floridaLocal: z.enum(["0", "1"]).default("0"),
   })

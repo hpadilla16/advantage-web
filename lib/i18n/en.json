@@ -149,7 +149,7 @@
   "ins.FL": "Florida requires liability coverage: bring proof of your own (with the declarations page) or buy it at the counter.",
   "ins.MX": "Mexico requires third-party liability insurance by law. It’s charged at pickup and covers others, not this car.",
   "ins.CR": "Costa Rica requires liability insurance (INS). It’s charged at pickup.",
-  "ins.none": "Optional coverage is available to purchase at the counter.",
+  "ins.optional": "Optional coverage is available to purchase at the counter.",
   "rate.continue": "Continue",
   "fee.base": "Base rate ({d} days × {r})",
   "fee.concession": "Airport concession recovery (10%)",

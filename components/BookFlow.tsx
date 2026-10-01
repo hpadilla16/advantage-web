@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { coverageKeys } from "@/lib/booking/coverage";
 import { classInfo } from "@/lib/fleet/acriss";
 import type { Region } from "@/lib/geo";
 import { createT, formatDate, formatMoney, formatTime, type Locale, type Messages } from "@/lib/i18n/format";
@@ -108,7 +109,6 @@ export function BookFlow(p: BookProps) {
   const carName = o.special ? t("card.ourChoice") : (o.model ?? info.label[p.lang]);
   const q = p.search;
   const when = (d: string, tm: string) => `${formatDate(d, p.lang)} ${formatTime(tm, p.lang)}`;
-  const insuranceKey = p.region === "FL" ? "ins.FL" : p.region === "MX" ? "ins.MX" : p.region === "CR" ? "ins.CR" : "ins.none";
 
   const set = (f: Field) => (ev: { target: { value: string } }) => {
     const value = ev.target.value;
@@ -377,7 +377,7 @@ export function BookFlow(p: BookProps) {
                   ))}
                 </div>
                 {/* Coverage isn't listed while booking: one line, the details are in the rental terms (Advantage, 2026-09-30). */}
-                <p className="muted" style={{ marginTop: 12, fontSize: 14 }}>{t("ins.none")}</p>
+                <p className="muted" style={{ marginTop: 12, fontSize: 14 }}>{t("ins.optional")}</p>
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <button type="button" className="btn btn-primary" onClick={() => setStep("review")}>
@@ -492,8 +492,9 @@ export function BookFlow(p: BookProps) {
                 {ruleNotes.map((x) => (
                   <li key={x}>{sentence(x)}</li>
                 ))}
-                {insuranceKey !== "ins.none" ? <li>{sentence(t(insuranceKey))}</li> : null}
-                <li>{sentence(t("ins.none"))}</li>
+                {coverageKeys(p.region).map((k) => (
+                  <li key={k}>{sentence(t(k))}</li>
+                ))}
                 <li>
                   {t("req.cancel")}{" "}
                   <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">

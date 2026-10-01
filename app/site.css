@@ -108,7 +108,7 @@ button{font-family:inherit}
 
 /* typeahead */
 .ta-pop{position:absolute;left:0;top:calc(100% + 8px);width:min(760px,92vw);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-2);display:grid;grid-template-columns:1fr 1fr;overflow:hidden;z-index:30}
-.ta-list{max-height:380px;overflow:auto;padding:6px}
+.ta-list{max-height:380px;overflow:auto;overscroll-behavior:contain;padding:6px}
 .ta-group{font-size:12.5px;font-weight:600;color:var(--muted);padding:10px 10px 4px}
 .ta-item{display:flex;gap:10px;align-items:center;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .ta-item:hover{background:var(--surface-3)}
@@ -124,6 +124,11 @@ button{font-family:inherit}
 .fld .val-pick{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .val-pick > span:first-child{overflow:hidden;text-overflow:ellipsis}
 .val-pick .chev{color:var(--muted)}
+.val-pick[aria-expanded="true"] .chev{transform:translateY(2px) rotate(-135deg)}
+/* The age menu shows it's a menu */
+.sel-wrap{display:flex;align-items:center;gap:8px}
+.sel-wrap select{flex:1;min-width:0;appearance:none;-webkit-appearance:none;cursor:pointer}
+.sel-wrap .chev{flex:none;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-2px) rotate(45deg);pointer-events:none}
 .ta-head{display:none}
 .ta-item .code{font:700 12px var(--body);background:var(--navy);color:#fff;border-radius:5px;padding:3px 6px;min-width:38px;text-align:center}
 .ta-item .code.none{background:var(--surface-3);color:var(--muted);display:inline-flex;justify-content:center;align-items:center}
@@ -360,7 +365,6 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 /* responsive */
 @media (max-width:1060px){
   .wgrid{grid-template-columns:1fr 1fr}
-  .wgrid .wbtn-cell{grid-column:1/-1}
   .res-layout{grid-template-columns:1fr}
   .vrow{grid-template-columns:220px 1fr}
   .vrow .frame.photo{align-self:start;aspect-ratio:4/3;min-height:0}
@@ -386,8 +390,11 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
   .widget{backdrop-filter:none}
   .ta-pop{grid-template-columns:1fr}
   .ta-prev{display:none}
-  .ta-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px;font:700 16px var(--display)}
-  .ta-head .icon-btn{color:var(--ink);border-color:var(--line)}
+  .ta-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px;font:700 16px var(--display);position:sticky;top:0;z-index:1;background:var(--surface)}
+  .ta-head .icon-btn{color:var(--ink);border-color:var(--line);width:44px;height:44px}
+  /* the sheet scrolls, not a box inside it; the page behind is dimmed */
+  .ta-list{max-height:none}
+  .ta-pop,.dp-pop{overscroll-behavior:contain;box-shadow:0 0 0 100vmax rgba(11,13,19,.45)}
   .dp-months{grid-template-columns:1fr}
   .dp-months .dp-m:nth-child(2){display:none}
   .grid3,.grid4{grid-template-columns:1fr}
@@ -594,10 +601,12 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .aff-why{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .aff-why .aff-pt{margin-bottom:0}
 .aff-close-wrap{padding-bottom:60px;margin-top:-28px}
-.aff-close{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--void);color:#fff;border-radius:var(--r-lg);padding:22px 24px}
+.aff-close{border:1px solid rgba(255,255,255,.08);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:var(--void);color:#fff;border-radius:var(--r-lg);padding:22px 24px}
 .aff-close h2{font-size:20px;color:#fff}
 .aff-close p{color:rgba(255,255,255,.75);margin-top:4px;max-width:62ch;font-size:14.5px}
 .aff-close .btn-primary{background:var(--accent-btn-on-dark)}
+.aff-close .btn-primary:hover{background:var(--accent-btn-on-dark-press)}
+.aff-note a[href^="mailto"]{color:var(--teal-text);font-weight:600}
 .aff-close :focus-visible{outline-color:var(--accent-on-dark)}
 @media (max-width:860px){.aff-body{grid-template-columns:1fr}}
 @media (max-width:560px){.aff-why{grid-template-columns:1fr}}

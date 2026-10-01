@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { timeZoneOf } from "@/lib/geo";
 import { mapLocation, mapOptionalService, mapReservation, pickupPosition } from "./map";
 
 const extra = (code: string, desc: string, type = "CUSTOM") =>
@@ -135,6 +136,7 @@ describe("mapLocation: corrections for Advantage (2026-09-30)", () => {
 
   it("puts Vancouver Downtown in Canada, whatever TSD's country says", () => {
     const l = mapLocation({ RentalLocationID: "DT1", AddressCountry: "US", AddressCountryName: "United States" });
-    expect(l.address).toMatchObject({ country: "CA", countryName: undefined });
+    expect(l.address).toMatchObject({ country: "CA", state: "BC", countryName: undefined });
+    expect(timeZoneOf(l.address)).toBe("America/Vancouver");
   });
 });

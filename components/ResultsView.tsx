@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { classInfo } from "@/lib/fleet/acriss";
+import { coverageKeys } from "@/lib/booking/coverage";
 import type { Region } from "@/lib/geo";
 import type { PickupKind } from "@/lib/locations/pickup";
 import { createT, formatMoney, type Locale, type Messages } from "@/lib/i18n/format";
@@ -70,7 +71,6 @@ export function ResultsView(p: ResultsProps) {
   };
   const clearFilters = () => setChip("all");
 
-  const insuranceKey = p.region === "FL" ? "ins.FL" : p.region === "MX" ? "ins.MX" : p.region === "CR" ? "ins.CR" : "ins.none";
   const ruleText = (r: DriverRules["notes"][number]) => {
     if (r === "florida-local") {
       return [
@@ -140,9 +140,9 @@ export function ResultsView(p: ResultsProps) {
           <ul>
             <li>{p.rules.deposit ? t("req.payDeposit", { v: money(p.rules.deposit, true) }) : t("req.pay")}</li>
             <li>{sentence(t(p.pickupType === "shuttle" ? "card.shuttle" : p.pickupType === "city" ? "card.city" : "card.terminal"))}</li>
-            {/* The law's requirement where there is one; otherwise just that coverage is sold at the counter (Advantage, 2026-09-30). */}
-            {insuranceKey !== "ins.none" ? <li>{sentence(t(insuranceKey))}</li> : null}
-            <li>{sentence(t("ins.none"))}</li>
+            {coverageKeys(p.region).map((k) => (
+              <li key={k}>{sentence(t(k))}</li>
+            ))}
             {p.rules.notes.map((n) => (
               <li key={n}>{sentence(ruleText(n))}</li>
             ))}

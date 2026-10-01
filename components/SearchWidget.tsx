@@ -142,7 +142,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
       return;
     }
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-    const rows = [...(popRef.current?.querySelectorAll<HTMLElement>(".ta-acc, .ta-item") ?? [])];
+    // Only what's on show: rows inside a collapsed group can't take focus.
+    const rows = [...(popRef.current?.querySelectorAll<HTMLElement>(".ta-acc, .ta-item") ?? [])].filter((el) => !el.closest("[hidden]"));
     if (!rows.length) return;
     e.preventDefault();
     const i = rows.indexOf(document.activeElement as HTMLElement);
@@ -323,7 +324,18 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
             <span className="chev" aria-hidden="true" />
           </button>
           {taOpen ? (
-            <div className="ta-pop" ref={popRef} role="dialog" aria-label={t("w.pickup")} onKeyDown={onListKey}>
+            <div
+              className="ta-pop"
+              ref={popRef}
+              role="dialog"
+              aria-label={t("w.pickup")}
+              onKeyDown={onListKey}
+              // Tabbing out of the list closes it (it isn't modal).
+              onBlur={(e) => {
+                const to = e.relatedTarget as Node | null;
+                if (to && !popRef.current?.contains(to) && !trigRef.current?.contains(to)) setTaOpen(false);
+              }}
+            >
               <div className="ta-head">
                 <b>{t("w.pickup")}</b>
                 <button type="button" className="icon-btn" aria-label={t("w.close")} onClick={() => closeList()}>
@@ -491,11 +503,14 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
 
         <div className="fld">
           <label htmlFor={`${uid}-age`}>{t("w.age")}</label>
-          <select id={`${uid}-age`} value={age} onChange={(e) => setAge(e.target.value as SearchDefaults["age"])}>
-            <option value="21-24">21–24</option>
-            <option value="25-29">25–29</option>
-            <option value="30">30+</option>
-          </select>
+          <span className="sel-wrap">
+            <select id={`${uid}-age`} value={age} onChange={(e) => setAge(e.target.value as SearchDefaults["age"])}>
+              <option value="21-24">21–24</option>
+              <option value="25-29">25–29</option>
+              <option value="30">30+</option>
+            </select>
+            <span className="chev" aria-hidden="true" />
+          </span>
         </div>
 
         <div className="wbtn-cell">
@@ -510,10 +525,21 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
           <div className="fld" style={{ maxWidth: 520 }}>
             <label htmlFor={`${uid}-ret`}>{t("w.return")}</label>
             <select id={`${uid}-ret`} value={retId} onChange={(e) => setRetId(e.target.value)}>
-              {locations.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {label(l)}
-                </option>
+              <optgroup label={t("w.groupUS")}>
+                {usList.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {label(l)}
+                  </option>
+                ))}
+              </optgroup>
+              {intlGroups.map(([country, items]) => (
+                <optgroup key={country} label={country}>
+                  {items.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {label(l)}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>

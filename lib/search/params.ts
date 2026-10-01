@@ -11,7 +11,6 @@ export interface SearchDefaults {
   dropoffDate: string;
   dropoffTime: string;
   age: "21-24" | "25-29" | "30";
-  residence: string;
   floridaLocal: "0" | "1";
   discountCode?: string;
 }
@@ -21,7 +20,7 @@ export function searchToParams(q: Partial<Record<keyof SearchDefaults | "company
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(q)) {
     if (v === undefined || v === "") continue;
-    if ((k === "age" && v === "30") || (k === "residence" && v === "US") || (k === "floridaLocal" && v === "0")) continue;
+    if ((k === "age" && v === "30") || (k === "floridaLocal" && v === "0")) continue;
     p.set(k, String(v));
   }
   return p;
