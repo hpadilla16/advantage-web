@@ -497,8 +497,9 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 /* Raised above the bar only while it travels (HeroLogo sets z-index); never catches clicks */
 .hero-word{position:relative;display:block;width:clamp(260px,48vw,640px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
 :root[data-theme="dark"] .hero-word{--hw-shine:#8CB0FF}
-/* An open search sheet or menu covers the banner: the word mustn't sit on top of it */
-body:has(.ta-pop,.dp-pop,#mobile-menu:not([hidden])) .hero-word{opacity:0!important}
+/* The phone menu and the phone sheets cover the banner (the desktop dropdowns don't) */
+body:has(#mobile-menu:not([hidden])) .hero-word{opacity:0!important}
+@media (max-width:760px){body:has(.ta-pop,.dp-pop) .hero-word{opacity:0!important}}
 .hero.has-photo .lead{margin-top:16px}
 .hero-word svg{display:block;width:100%;height:auto;overflow:visible}
 /* It builds itself once: the "Adv" block drives in, "antage" follows, a glint crosses the block */
