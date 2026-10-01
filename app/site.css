@@ -288,7 +288,7 @@ button{font-family:inherit}
 .terms-sum li{margin:4px 0}
 details{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 summary{cursor:pointer;font-weight:600;color:var(--teal-text)}
-.aside{position:sticky;top:136px}
+.aside{position:sticky;top:calc(var(--nav-h) + 72px)}
 .sum-car{display:flex;gap:12px;align-items:center;margin-bottom:12px}
 .sum-car .frame{width:96px;min-height:60px;aspect-ratio:auto;border-radius:8px}
 .sum-car .frame svg{width:70%}
@@ -493,20 +493,25 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 /* "Rent a car with" + the logo's word (Hector-approved, 2026-10-01) */
 .hero.has-photo h1{max-width:none;margin:0}
 .hero.has-photo .pre{display:block;font:800 clamp(30px,4.2vw,54px)/1.05 var(--display);letter-spacing:-.025em}
-.hero-word{position:relative;z-index:70;display:block;width:clamp(260px,44vw,600px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform}
+/* Raised above the bar only while it travels (HeroLogo sets z-index); never catches clicks */
+.hero-word{position:relative;display:block;width:clamp(260px,48vw,640px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
+:root[data-theme="dark"] .hero-word{--hw-shine:#8CB0FF}
+/* An open search sheet or menu covers the banner: the word mustn't sit on top of it */
+body:has(.ta-pop,.dp-pop,#mobile-menu:not([hidden])) .hero-word{opacity:0}
+.hero.has-photo .lead{margin-top:16px}
 .hero-word svg{display:block;width:100%;height:auto;overflow:visible}
 /* It builds itself once: the "Adv" block drives in, "antage" follows, a glint crosses the block */
 .hero-word .hw-mark,.hero-word .hw-shine{transform-box:fill-box;transform-origin:left center}
 .hero-word .hw-mark{animation:hw-drive .8s cubic-bezier(.2,.8,.2,1) both}
 .hero-word .hw-rest{animation:hw-wipe .7s .55s cubic-bezier(.4,0,.2,1) both}
-.hero-word .hw-shine{opacity:0;mix-blend-mode:screen;animation:hw-shine .9s 1.2s ease both}
+.hero-word .hw-shine{opacity:0;animation:hw-shine .9s 1.2s ease both}
 @keyframes hw-drive{0%{transform:translateX(-60%) skewX(-12deg);opacity:0}60%{opacity:1}100%{transform:none;opacity:1}}
 @keyframes hw-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes hw-shine{from{transform:translateX(-30%);opacity:0}30%{opacity:.85}to{transform:translateX(260%);opacity:0}}
 /* Until the word lands, the bar shows no logo; then its wordmark appears at once (where the word
    lies) and "CAR RENTAL" fades in under it */
 .logo .lg-cr{transition:opacity .35s ease .05s}
-body:has(.hero-word) .nav:not(.solid) .logo .lg-wm,body:has(.hero-word) .nav:not(.solid) .logo .lg-cr{opacity:0;transition:none}
+html:not([data-hero-landed="1"]) body:has(.hero-word) .nav:not(.menu-open) .logo g{opacity:0;transition:none}
 :root[data-theme="dark"] .hero.has-photo > .wrap > :focus-visible{outline-color:var(--accent-on-dark)}
 
 .hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden;container-type:size;
@@ -558,7 +563,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
   .hero-photos img,.hp-scrim{transition:none}
   :root[data-theme="dark"] .hero-photos.ignite .hp-night,:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:none}
   .hero-word .hw-mark,.hero-word .hw-rest,.hero-word .hw-shine{animation:none}
-  .hero-word{z-index:auto;will-change:auto}
+  .hero-word{will-change:auto}
 }
 
 /* Phones: the car gets its own strip under the bar; the headline starts below it */
@@ -591,7 +596,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 /* Five items don't fit on one line below ~980px ("Administrar reserva" wrapped to three lines at
    768px): use the menu button there, keeping the language switch and Book in the bar. */
 .nav-links a{white-space:nowrap}
-@media (max-width:980px){.nav-links{display:none}.menu-btn{display:grid}}
+@media (max-width:1060px){.nav-links{display:none}.menu-btn{display:grid}}
 @media (min-width:761px) and (max-width:980px){.mobile-menu .row{display:none}}
 .aff-panel .aff-h{font-size:19px;margin-bottom:12px}
 .aff-ask{margin-top:10px;color:var(--ink)}

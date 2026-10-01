@@ -124,7 +124,7 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
   );
 
   return (
-    <header className={solid || open ? "nav solid" : "nav"}>
+    <header className={`nav${solid || open ? " solid" : ""}${open ? " menu-open" : ""}`}>
       <div className="wrap bar">
         <Link className="logo" href={`/${lang}`} aria-label={text.home}>
           <Logo />
