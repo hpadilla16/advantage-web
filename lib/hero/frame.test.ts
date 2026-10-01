@@ -45,7 +45,7 @@ describe("heroFrame", () => {
     expect(placed(40).f.raised).toBe(true);
   });
 
-  it('"Rent a car with" is gone by 30% of the way; the lead fades only near the bar', () => {
+  it('"Make a Reservation with" is gone by 30% of the way; the lead fades only near the bar', () => {
     const f = heroFrame(geo, 185 * 0.3, false);
     expect(f.fades[0]).toBe(0);
     expect(f.fades[1]).toBe(1);
