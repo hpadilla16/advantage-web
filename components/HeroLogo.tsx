@@ -45,6 +45,7 @@ export function HeroLogo() {
         wordTop: w.top + y,
         wordLeft: w.left,
         wordWidth: w.width || 1,
+        wordHeight: w.height,
         slotTop,
         slotLeft: t.left,
         slotWidth: t.width || 1,
@@ -61,13 +62,14 @@ export function HeroLogo() {
       frame = 0;
       if (!geo) return;
       const f = heroFrame(geo, window.scrollY, reduce.matches);
-      // Past the landing nothing changes: skip the writes for the rest of the page.
-      const key = f.landed ? "landed" : `${f.transform}|${f.barOpacity}|${f.fades.join()}`;
+      // Past the landing only the text fades can still change: skip the rest of the writes.
+      const key = f.landed ? `landed|${f.fades.join()}|${f.wordOpacity}` : `${f.transform}|${f.barOpacity}|${f.fades.join()}|${f.wordOpacity}`;
       if (key === last) return;
       last = key;
       word!.style.transform = f.transform;
       word!.style.zIndex = f.raised ? "70" : "";
       word!.style.visibility = f.landed ? "hidden" : "";
+      word!.style.opacity = f.wordOpacity === 1 ? "" : f.wordOpacity.toFixed(3);
       // Same frame as the word hides: the bar's wordmark shows (site.css).
       if (f.landed) root.dataset.heroLanded = "1";
       else delete root.dataset.heroLanded;

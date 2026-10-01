@@ -497,7 +497,7 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 .hero-word{position:relative;display:block;width:clamp(260px,48vw,640px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
 :root[data-theme="dark"] .hero-word{--hw-shine:#8CB0FF}
 /* An open search sheet or menu covers the banner: the word mustn't sit on top of it */
-body:has(.ta-pop,.dp-pop,#mobile-menu:not([hidden])) .hero-word{opacity:0}
+body:has(.ta-pop,.dp-pop,#mobile-menu:not([hidden])) .hero-word{opacity:0!important}
 .hero.has-photo .lead{margin-top:16px}
 .hero-word svg{display:block;width:100%;height:auto;overflow:visible}
 /* It builds itself once: the "Adv" block drives in, "antage" follows, a glint crosses the block */
@@ -511,7 +511,7 @@ body:has(.ta-pop,.dp-pop,#mobile-menu:not([hidden])) .hero-word{opacity:0}
 /* Until the word lands, the bar shows no logo; then its wordmark appears at once (where the word
    lies) and "CAR RENTAL" fades in under it */
 .logo .lg-cr{transition:opacity .35s ease .05s}
-html:not([data-hero-landed="1"]) body:has(.hero-word) .nav:not(.menu-open) .logo g{opacity:0;transition:none}
+html:not([data-hero-landed="1"]) body:has(.hero-word) .nav:not(.menu-open) .logo:not(:focus-visible) g{opacity:0;transition:none}
 :root[data-theme="dark"] .hero.has-photo > .wrap > :focus-visible{outline-color:var(--accent-on-dark)}
 
 .hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden;container-type:size;
@@ -654,6 +654,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .foot .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){body:has(.mbar) .foot .wrap{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
 /* Printing the home page: the banner's white text would vanish on paper (no backgrounds) */
-@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .eyebrow{color:#0B0D13!important}}
+@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .pre{color:#0B0D13!important;opacity:1!important}
+  .hero-word{transform:none!important;visibility:visible!important;opacity:1!important;color:#0033A0!important}}
 /* Printing the home page: the photos would put black behind the headline in dark mode */
 @media print{.hero-photos{display:none}}

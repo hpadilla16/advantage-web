@@ -10,6 +10,7 @@ export interface HeroGeo {
   wordTop: number;
   wordLeft: number;
   wordWidth: number;
+  wordHeight: number;
   /** The bar's logo (the bar is sticky, so these don't change with scroll). */
   slotTop: number;
   slotLeft: number;
@@ -33,6 +34,8 @@ export interface HeroFrame {
   barOpacity: number;
   /** Opacity of each fading text, in fadeTops order. */
   fades: number[];
+  /** The word's opacity: 1, except with reduced motion, where it fades before reaching the bar. */
+  wordOpacity: number;
 }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -48,7 +51,12 @@ export function heroFrame(geo: HeroGeo, scrollY: number, reduced: boolean): Hero
     const gone = geo.fadeIsPre[i] ? 1 - p / 0.3 : 1;
     return clamp(Math.min(near, gone));
   });
-  if (reduced) return { p, landed, transform: "none", raised: false, barOpacity, fades };
+  if (reduced) {
+    // No travel: the word scrolls up like text, so it fades like text before it reaches the bar
+    // (instead of being cut off by the bar and then vanishing at the landing).
+    const wordOpacity = clamp((geo.wordTop + geo.wordHeight - scrollY - geo.navBottom) / 40);
+    return { p, landed, transform: "none", raised: false, barOpacity, fades, wordOpacity };
+  }
   // Shrink first, rise after: it's at its final size before it reaches the bar, so it never sweeps
   // across the menu.
   const ps = 1 - Math.pow(1 - clamp(p / 0.7), 3);
@@ -56,5 +64,5 @@ export function heroFrame(geo: HeroGeo, scrollY: number, reduced: boolean): Hero
   const scale = 1 + (geo.slotWidth / geo.wordWidth - 1) * ps;
   const dx = (geo.slotLeft - geo.wordLeft) * pm;
   const dy = (geo.slotTop - (geo.wordTop - scrollY)) * pm;
-  return { p, landed, transform: `translate(${dx}px, ${dy}px) scale(${scale})`, raised: p > 0 && !landed, barOpacity, fades };
+  return { p, landed, transform: `translate(${dx}px, ${dy}px) scale(${scale})`, raised: p > 0 && !landed, barOpacity, fades, wordOpacity: 1 };
 }

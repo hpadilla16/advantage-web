@@ -7,6 +7,7 @@ const geo: HeroGeo = {
   wordTop: 199,
   wordLeft: 32,
   wordWidth: 563,
+  wordHeight: 106,
   slotTop: 14,
   slotLeft: 32,
   slotWidth: 191,
@@ -55,5 +56,13 @@ describe("heroFrame", () => {
     expect(f).toMatchObject({ transform: "none", raised: false });
     expect(f.barOpacity).toBe(1);
     expect(f.fades[0]).toBe(0);
+  });
+
+  it("reduced motion: the word fades before the bar instead of being cut off by it", () => {
+    expect(heroFrame(geo, 0, true).wordOpacity).toBe(1);
+    // its bottom (199 + 106) reaches the bar's bottom (76) at 229: faded 40px before that
+    expect(heroFrame(geo, 229, true).wordOpacity).toBe(0);
+    expect(heroFrame(geo, 209, true).wordOpacity).toBeCloseTo(0.5);
+    expect(heroFrame(geo, 120, false).wordOpacity).toBe(1);
   });
 });
