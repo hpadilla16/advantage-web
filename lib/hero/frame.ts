@@ -18,7 +18,7 @@ export interface HeroGeo {
   /** The bar's bottom edge, and the page tops of the text that fades before it reaches the bar. */
   navBottom: number;
   fadeTops: number[];
-  /** Which of those is "Rent a car with" (it goes as soon as the word starts to rise). */
+  /** Which of those is "Make a Reservation with" (it goes as soon as the word starts to rise). */
   fadeIsPre: boolean[];
 }
 
@@ -46,7 +46,7 @@ export function heroFrame(geo: HeroGeo, scrollY: number, reduced: boolean): Hero
   const barOpacity = clamp((p - 0.1) / 0.35);
   const fades = geo.fadeTops.map((top, i) => {
     const near = (top - scrollY - geo.navBottom) / 40;
-    // "Rent a car with" sits above the word: it goes as the word starts to rise, so the word never
+    // "Make a Reservation with" sits above the word: it goes as the word starts to rise, so the word never
     // ends up above it. (Opacity isn't motion: kept with reduced motion too.)
     const gone = geo.fadeIsPre[i] ? 1 - p / 0.3 : 1;
     return clamp(Math.min(near, gone));

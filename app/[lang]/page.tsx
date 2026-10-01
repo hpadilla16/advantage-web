@@ -42,7 +42,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="hero has-photo" id="search">
         <HeroPhotos />
         <div className="wrap">
-          {/* "Rent a car with" + the logo's word, which later travels up into the bar (HeroLogo). */}
+          {/* "Make a Reservation with" + the logo's word, which later travels up into the bar (HeroLogo). */}
           <h1>
             <span className="pre">{t("hero.pre")}</span> <HeroLogo />
             <span className="sr">Advantage</span>

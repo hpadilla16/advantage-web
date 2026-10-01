@@ -491,7 +491,7 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 .hero.has-photo .lead{color:#3A4256}
 :root[data-theme="dark"] .hero.has-photo h1{color:#fff}
 :root[data-theme="dark"] .hero.has-photo .lead{color:rgba(255,255,255,.78)}
-/* "Rent a car with" + the logo's word (Hector-approved, 2026-10-01) */
+/* "Make a Reservation with" + the logo's word (Hector-approved, 2026-10-01) */
 .hero.has-photo h1{max-width:none;margin:0}
 .hero.has-photo .pre{display:block;font:800 clamp(30px,4.2vw,54px)/1.05 var(--display);letter-spacing:-.025em}
 /* Raised above the bar only while it travels (HeroLogo sets z-index); never catches clicks */
@@ -531,6 +531,11 @@ html:not([data-hero-landed="1"]) body:has(.hero-word) .nav:not(.menu-open) .logo
     linear-gradient(90deg,rgba(11,13,19,.94) 0%,rgba(11,13,19,.78) 34%,rgba(11,13,19,.2) 60%,rgba(11,13,19,0) 74%),
     linear-gradient(0deg,rgba(0,51,160,.5) 0%,rgba(0,51,160,0) 42%),
     linear-gradient(0deg,rgba(11,13,19,.7) 0%,rgba(11,13,19,0) 30%)}
+/* Tablets (761–950px): the longer headline ("Make a Reservation with") reaches the car's mirror;
+   a wider white veil keeps it on a clean background (light only: the night car sits lower) */
+@media (min-width:761px) and (max-width:950px){
+  .hp-scrim{background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.94) 46%,rgba(255,255,255,.55) 60%,rgba(255,255,255,0) 74%),linear-gradient(0deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 28%)}
+}
 
 /* Headlight glows, mapped onto the object-fit: cover photo (2400×1350) with container units */
 .hp-glow{--w:max(100cqw,calc(100cqh * 2400 / 1350));--h:calc(var(--w) * 1350 / 2400);
