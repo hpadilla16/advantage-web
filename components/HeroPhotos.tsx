@@ -1,8 +1,8 @@
 import Image from "next/image";
 
 /**
- * The home banner: the white car on Advantage blue in the light theme, the black car at night in
- * the dark one (Hector, 2026-09-30: the toggle must visibly change the banner). Going dark, the
+ * The home banner: the white car on white in the light theme, the black car at night in the dark
+ * one (Hector, 2026-09-30: the toggle must visibly change the banner; light stays white). Going dark, the
  * theme toggle (SiteHeader) crossfades and "turns the headlights on" (.ignite). Decorative: the
  * headline and search carry the meaning.
  *

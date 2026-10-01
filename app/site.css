@@ -481,7 +481,7 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 :root[data-theme="dark"] .hero-photos .hp-day{opacity:0}
 :root[data-theme="dark"] .hero-photos .hp-night{opacity:1}
 /* Light: white on the left for the headline. Dark: black on the left, Advantage blue at the base. */
-.hp-scrim{position:absolute;inset:0;transition:opacity .9s ease;
+.hp-scrim{position:absolute;inset:0;
   background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.9) 36%,rgba(255,255,255,0) 60%),linear-gradient(0deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 28%)}
 :root[data-theme="dark"] .hp-scrim{
   background:linear-gradient(180deg,rgba(11,13,19,.9) 0%,rgba(11,13,19,0) 24%),
@@ -512,7 +512,6 @@ html.theme-vt .hero-photos img,html.theme-vt .hp-scrim{transition:none}
 /* The bar floats on the banner, with a shade that fades into it (white by day: blue logo, dark
    links; black by night: white logo and links); past the banner it's solid again */
 body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
-:root[data-theme="dark"] body:has(.hero.has-photo) .nav:not(.solid){--nav-line:rgba(255,255,255,.06)}
 body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,var(--nav-shade) 0%,color-mix(in srgb,var(--nav-shade) 55%,transparent) 45%,transparent 100%)}
 
@@ -595,3 +594,5 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 @media (max-width:760px){body:has(.mbar) .foot .wrap{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
 /* Printing the home page: the banner's white text would vanish on paper (no backgrounds) */
 @media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .eyebrow{color:#0B0D13!important}}
+/* Printing the home page: the photos would put black behind the headline in dark mode */
+@media print{.hero-photos{display:none}}
