@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { HeroLogo } from "@/components/HeroLogo";
 import { HeroPhotos } from "@/components/HeroPhotos";
 import { LocationCard } from "@/components/LocationCard";
 import { SearchWidget } from "@/components/SearchWidget";
@@ -41,8 +42,11 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
       <section className="hero has-photo" id="search">
         <HeroPhotos />
         <div className="wrap">
-          <p className="eyebrow">Advantage Rent A Car</p>
-          <h1>{t("hero.h1")}</h1>
+          {/* "Rent a car with" + the logo's word, which later travels up into the bar (HeroLogo). */}
+          <h1>
+            <span className="pre">{t("hero.pre")}</span> <HeroLogo />
+            <span className="sr">Advantage</span>
+          </h1>
           <p className="lead">{t("hero.lead")}</p>
           <div className="widget">
             <SearchWidget

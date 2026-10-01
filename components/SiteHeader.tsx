@@ -78,13 +78,22 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
   const [open, setOpen] = useState(false);
   // The bar floats on the home banner's photo only while the page is at the top; once it
   // scrolls, the bar is solid so the search form never passes under a see-through bar. (The
-  // floating style only exists on a page with the banner, so other pages ignore `solid`.)
+  // floating style only exists on a page with the banner, so other pages ignore `solid`.) On the
+  // home page the banner's "Advantage" travels up to the bar (HeroLogo): the bar turns solid, and
+  // shows its own logo, where that word lands (html[data-hero-land]).
   const [solid, setSolid] = useState(false);
   useEffect(() => {
-    const update = () => setSolid(window.scrollY > 24);
+    const update = () => {
+      const land = Number(document.documentElement.dataset.heroLand || 0);
+      setSolid(land ? window.scrollY >= land : window.scrollY > 24);
+    };
     update();
     addEventListener("scroll", update, { passive: true });
-    return () => removeEventListener("scroll", update);
+    addEventListener("adv:hero", update);
+    return () => {
+      removeEventListener("scroll", update);
+      removeEventListener("adv:hero", update);
+    };
   }, [pathname]);
   const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
 
