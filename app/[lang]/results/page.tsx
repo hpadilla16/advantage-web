@@ -79,7 +79,6 @@ export default async function Results({ params, searchParams }: PageProps<"/[lan
     dropoffDate: q.dropoffDate,
     dropoffTime: q.dropoffTime,
     age: q.age,
-    residence: q.residence,
     floridaLocal: q.floridaLocal,
     discountCode: q.discountCode,
   };

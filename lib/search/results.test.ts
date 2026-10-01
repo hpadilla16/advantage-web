@@ -107,6 +107,38 @@ describe("searchResults: money", () => {
   });
 });
 
+describe("searchResults: failures", () => {
+  // Advantage, 2026-09-30: a search with nothing available read "the system is down".
+  async function failWith(err: unknown) {
+    const { getTsd } = await import("@/lib/tsd");
+    const spy = vi.spyOn(getTsd().client, "searchRates").mockRejectedValue(err);
+    const quiet = [vi.spyOn(console, "error").mockImplementation(() => {}), vi.spyOn(console, "warn").mockImplementation(() => {})];
+    try {
+      const parsed = parseSearch({ location: "MCO", pickupDate: "2026-10-17", pickupTime: "10:00", dropoffDate: "2026-10-20", dropoffTime: "10:00" });
+      if (!parsed.success) throw new Error("bad test search");
+      return await searchResults(parsed.data, "en");
+    } finally {
+      spy.mockRestore();
+      quiet.forEach((q) => q.mockRestore());
+    }
+  }
+
+  it("a reason TSD gives that we don't recognise reads as no vehicles available, not a system outage", async () => {
+    const { TsdError } = await import("@/lib/tsd/errors");
+    expect(await failWith(new TsdError("REQRAT", "SOMETHING NEW FROM TSD"))).toMatchObject({ ok: false, error: "no_rates" });
+  });
+
+  it("TSD's \"ERROR - One way not allowed.\" is recognised", async () => {
+    const { TsdError } = await import("@/lib/tsd/errors");
+    expect(await failWith(new TsdError("REQRAT", "ERROR - One way not allowed."))).toMatchObject({ ok: false, error: "one_way_not_allowed" });
+  });
+
+  it("no answer from TSD is still \"unavailable\"", async () => {
+    const { TsdTransportError } = await import("@/lib/tsd/errors");
+    expect(await failWith(new TsdTransportError("timeout"))).toMatchObject({ ok: false, error: "unavailable" });
+  });
+});
+
 describe("searchResults: photos", () => {
   it("every mock class gets Advantage's own class photo", async () => {
     const r = await search({ location: "MCO" });
@@ -130,9 +162,12 @@ describe("searchResults: driver rules", () => {
     expect(r.rules.milesPerDay).toBeUndefined();
   });
 
-  it("international renter at a US location: credit card required", async () => {
-    const r = await search({ location: "MCO", residence: "MX" });
-    expect(r.rules).toMatchObject({ creditCardOnly: true, notes: ["international"] });
+  it("a US location always states the international renters' credit card rule (no residence asked)", async () => {
+    const r = await search({ location: "MCO" });
+    expect(r.rules).toMatchObject({ creditCardOnly: false, notes: ["international"] });
+    // An old link with a residence still works, and changes nothing.
+    expect((await search({ location: "MCO", residence: "MX" })).rules).toEqual(r.rules);
+    expect((await search({ location: "CUN" })).rules.notes).not.toContain("international");
   });
 
   it("a location that takes no debit cards says so", async () => {

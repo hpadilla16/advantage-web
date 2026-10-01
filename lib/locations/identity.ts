@@ -20,6 +20,9 @@ export interface LocationIdentity {
    * a city office defaults to the shuttle.
    */
   pickup?: "terminal" | "shuttle" | "city";
+  /** The country (ISO-2) and state/province where TSD has them wrong. */
+  country?: string;
+  state?: string;
   /** Kept off the site whatever TSD says (Advantage couldn't place it). */
   hidden?: boolean;
 }
@@ -40,7 +43,8 @@ const IDENTITY: Record<string, LocationIdentity> = {
   LAX: { code: "LAX", city: { en: "Los Angeles", es: "Los Ángeles" } },
   SJU: { code: "SJU", city: same("San Juan") },
   // Advantage (2026-09-30): DT1 is Downtown Vancouver, a city office (TSD's name for it is wrong).
-  DT1: { city: { en: "Vancouver Downtown", es: "Vancouver Centro" }, pickup: "city" },
+  // TSD has DT1's country as the US; it's in Canada (it showed under "United States").
+  DT1: { city: { en: "Vancouver Downtown", es: "Vancouver Centro" }, pickup: "city", country: "CA", state: "BC" },
   // Mexico
   MEX: { code: "MEX", city: { en: "Mexico City", es: "Ciudad de México" } },
   CUN: { code: "CUN", city: same("Cancún") },

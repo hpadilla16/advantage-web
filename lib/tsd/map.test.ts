@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { timeZoneOf } from "@/lib/geo";
 import { mapLocation, mapOptionalService, mapReservation, pickupPosition } from "./map";
 
 const extra = (code: string, desc: string, type = "CUSTOM") =>
@@ -125,5 +126,17 @@ describe("pickupPosition: terminal, shuttle or city office", () => {
 
   it("is applied when mapping a TSD location", () => {
     expect(mapLocation({ RentalLocationID: "ZTH", AirportIndicator: "0", AddressCity: "ZAKYNTHOS" }).airport).toBe("in");
+  });
+});
+
+describe("mapLocation: corrections for Advantage (2026-09-30)", () => {
+  it("never shows the affiliate's own phone: the site uses the 1-800 line", () => {
+    expect(mapLocation({ RentalLocationID: "MIA", PhoneNumber: "305-555-0100" }).phone).toBeUndefined();
+  });
+
+  it("puts Vancouver Downtown in Canada, whatever TSD's country says", () => {
+    const l = mapLocation({ RentalLocationID: "DT1", AddressCountry: "US", AddressCountryName: "United States" });
+    expect(l.address).toMatchObject({ country: "CA", state: "BC", countryName: undefined });
+    expect(timeZoneOf(l.address)).toBe("America/Vancouver");
   });
 });

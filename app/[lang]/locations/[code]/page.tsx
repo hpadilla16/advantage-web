@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { coverageKeys } from "@/lib/booking/coverage";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Icon } from "@/components/icons";
@@ -55,7 +56,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
   const cards = await tsd.cards(l.id).catch(() => []);
   const money = (c: number) => formatMoney(c, l.currency, lang);
   const region = regionOf(l.address);
-  const insurance = t(region === "FL" ? "ins.FL" : region === "MX" ? "ins.MX" : region === "CR" ? "ins.CR" : "ins.none");
+  const insurance = coverageKeys(region).map((k) => t(k)).join(" ");
   const country = countryLabel(l.address.country, l.address.countryName, lang);
   const phoneHref = l.phone ? `tel:${l.phone.replace(/[^\d+]/g, "")}` : "tel:18007775500";
   const nearby = locations.filter((x) => x.id !== l.id && x.address.country === l.address.country);

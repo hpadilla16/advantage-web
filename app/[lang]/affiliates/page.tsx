@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AffiliateForm } from "@/components/AffiliateForm";
-import { Icon } from "@/components/icons";
 import { ADVANTAGE_AFFILIATE_FORM, affiliateFormEnabled } from "@/lib/affiliate/delivery";
 import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { AFFILIATE_MESSAGES } from "@/lib/i18n/prefixes";
 
 const PRIVACY = "https://advantage.com/privacy-policy/";
+/** Advantage's affiliate inbox, for questions (Hector, 2026-09-30). */
+const AFFILIATES_EMAIL = "affiliates@advantage.com";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/affiliates">): Promise<Metadata> {
   const { lang } = await params;
@@ -28,21 +29,25 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
       <section className="hero-min">
         <div className="wrap">
           <h1>{t("aff.h1")}</h1>
-          <p style={{ maxWidth: "62ch" }}>{t("aff.lead")}</p>
+          <p className="aff-tag">{t("aff.tag")}</p>
         </div>
       </section>
 
       <div className="wrap aff-body">
         <section aria-labelledby="aff-why">
+          <p className="aff-lede">{t("aff.lede")}</p>
+          <p className="aff-intro">{t("aff.lead")}</p>
           <h2 id="aff-why" className="aff-h">
             {t("aff.whyT")}
           </h2>
-          {[1, 2, 3].map((n) => (
-            <div className="aff-pt" key={n}>
-              <b>{t(`aff.w${n}t`)}</b>
-              <p className="muted">{t(`aff.w${n}d`)}</p>
-            </div>
-          ))}
+          <div className="aff-why">
+            {[1, 2, 3, 4].map((n) => (
+              <div className="aff-pt" key={n}>
+                <b>{t(`aff.w${n}t`)}</b>
+                <p className="muted">{t(`aff.w${n}d`)}</p>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="panel aff-panel" aria-labelledby="aff-form">
@@ -73,11 +78,27 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
             </>
           )}
           <p className="muted aff-note">
-            {t("aff.questions")}{" "}
-            <a href="tel:18007775500">
-              <Icon.phone style={{ width: 14, height: 14, verticalAlign: "-2px" }} /> 1-800-777-5500
-            </a>
+            {t("aff.questions")} <a href={`mailto:${AFFILIATES_EMAIL}`}>{AFFILIATES_EMAIL}</a>
           </p>
+        </section>
+      </div>
+
+      <div className="wrap aff-close-wrap">
+        <section className="aff-close" aria-labelledby="aff-close">
+          <div>
+            <h2 id="aff-close">{t("aff.closeT")}</h2>
+            <p>{t("aff.closeD")}</p>
+          </div>
+          {formOn ? (
+            <a className="btn btn-primary" href="#aff-form">
+              {t("aff.closeCta")}
+            </a>
+          ) : (
+            <a className="btn btn-primary" href={ADVANTAGE_AFFILIATE_FORM} target="_blank" rel="noopener noreferrer">
+              {t("aff.closeCta")} <span aria-hidden="true">↗</span>
+              <span className="sr"> {t("misc.newTab")}</span>
+            </a>
+          )}
         </section>
       </div>
     </>

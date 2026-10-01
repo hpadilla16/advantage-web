@@ -60,7 +60,6 @@ export function defaultSearch(today: string, location: string): SearchDefaults {
     dropoffDate: addDays(today, 10),
     dropoffTime: "10:00",
     age: "30",
-    residence: "US",
     floridaLocal: "0",
   };
 }
