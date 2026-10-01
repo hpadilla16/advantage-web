@@ -593,11 +593,11 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 /* Only ever on dark bands: fixed colours, the same in both themes. */
 .btn-light{background:#fff;color:#0033A0}
 .btn-light:hover{background:#E6ECF8}
-/* Five items don't fit on one line below ~980px ("Administrar reserva" wrapped to three lines at
-   768px): use the menu button there, keeping the language switch and Book in the bar. */
+/* The links don't fit beside the 48px logo below ~1060px (ES needs ~950px): use the menu button
+   there, keeping the language switch and Book in the bar. */
 .nav-links a{white-space:nowrap}
 @media (max-width:1060px){.nav-links{display:none}.menu-btn{display:grid}}
-@media (min-width:761px) and (max-width:980px){.mobile-menu .row{display:none}}
+@media (min-width:761px) and (max-width:1060px){.mobile-menu .row{display:none}}
 .aff-panel .aff-h{font-size:19px;margin-bottom:12px}
 .aff-ask{margin-top:10px;color:var(--ink)}
 .aff-ask ul{margin:6px 0 0;padding-left:18px;color:var(--muted)}
