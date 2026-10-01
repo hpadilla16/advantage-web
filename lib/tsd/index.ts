@@ -3,6 +3,7 @@ import { confirmationPrefixes } from "@/lib/content/locations";
 import { ttlCache } from "@/lib/cache";
 import type { Location, OptionalService, Policy, VehicleClass } from "@/lib/domain/types";
 import { withUniqueSlugs } from "@/lib/locations/find";
+import { ADVANTAGE_ACTIVE } from "@/lib/locations/active";
 import { ALWAYS_HIDDEN, isKnownLocation } from "@/lib/locations/identity";
 import { nowIn, timeZoneOf } from "@/lib/geo";
 import { openWithin } from "@/lib/hours";
@@ -37,11 +38,18 @@ export const OPEN_WITHIN_DAYS = 60;
 
 /**
  * The locations the site offers. TSD keeps closed affiliate accounts Active; Advantage closes a
- * location by removing its hours (or ending its season), so "open soon" is the real signal.
+ * location by removing its hours (or ending its season), so "open soon" is the real signal. With
+ * `allowed` (live: Advantage's active list, lib/locations/active.ts) nothing else ever shows.
  */
-export function offeredLocations(all: Location[], now = new Date(), hidden: ReadonlySet<string> = new Set()): Location[] {
+export function offeredLocations(
+  all: Location[],
+  now = new Date(),
+  hidden: ReadonlySet<string> = new Set(),
+  allowed?: ReadonlySet<string>,
+): Location[] {
   return all.filter((l) => {
-    if (l.status !== "active" || hidden.has(l.id.toUpperCase())) return false;
+    const id = l.id.toUpperCase();
+    if (l.status !== "active" || hidden.has(id) || (allowed && !allowed.has(id))) return false;
     const today = nowIn(timeZoneOf({ ...l.address, utcOffsetMinutes: l.utcOffsetMinutes }), now).date;
     return openWithin({ hours: l.hours, allDay: l.pickup24h }, today, OPEN_WITHIN_DAYS);
   });
@@ -93,7 +101,8 @@ export function createTsd(
     async () => {
       const all = await client.listLocations();
       // Slugs are fixed over TSD's full list, so a location's URL doesn't change as others open or close.
-      const offered = offeredLocations(withUniqueSlugs(all), new Date(), hidden);
+      // Live: only Advantage's active list (the mock's sample IDs aren't on it).
+      const offered = offeredLocations(withUniqueSlugs(all), new Date(), hidden, live ? ADVANTAGE_ACTIVE : undefined);
       // TSD answered but nothing looks open: more likely a bad response than every location
       // closing at once. Fail the refresh so the last good list keeps being served.
       if (all.length > 0 && offered.length === 0) throw new Error("TSD location list has no open locations");

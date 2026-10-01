@@ -38,7 +38,7 @@ describe("createTsd", () => {
     const tsd = createTsd(liveEnv, { transport: mock });
     // The mock chain lists TPA as Active but with no business hours, like live TPAADV.
     const ids = (await tsd.locations()).map((l) => l.id);
-    expect(ids).toEqual(expect.arrayContaining(["MCO", "MIA", "CUN"]));
+    expect(ids).toEqual(expect.arrayContaining(["MCO", "CUN"]));
     expect(ids).not.toContain("TPA");
     const q = { locationId: "TPA", pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } } as const;
     await expect(tsd.client.searchRates(q)).rejects.toMatchObject({ kind: "location_unavailable" });
@@ -47,6 +47,14 @@ describe("createTsd", () => {
       kind: "location_unavailable",
     });
     expect(mock.requests.some((r) => r.messageId === "REQRAT")).toBe(false);
+  });
+
+  it("live: offers only Advantage's active list, even for an open location TSD lists", async () => {
+    const tsd = createTsd(liveEnv, { transport: createMockTsd() });
+    // The mock's MIA is open, but Advantage's Miami is MIAADV: MIA isn't on their list.
+    expect((await tsd.locations()).map((l) => l.id)).not.toContain("MIA");
+    // In mock mode (no list) it shows.
+    expect((await createTsd({}, { transport: createMockTsd() }).locations()).map((l) => l.id)).toContain("MIA");
   });
 
   it("remembers where the company number isn't set up, and never retries a bad rate code", async () => {
