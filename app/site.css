@@ -456,23 +456,37 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 .panel-h1{font-size:22px;font-weight:700;margin-bottom:6px}
 .sumbar .trip{margin:0}
 
-/* ---- Home banner: the black car at night, in both themes (Advantage, 2026-09-30) ---- */
-.hero.has-photo{background:#0B0D13;color:#fff;isolation:isolate;margin-top:-64px;z-index:1}
+/* ---- Home banner: the white car on Advantage blue (light), the black car at night (dark) ----
+   Hector, 2026-09-30: both carry the brand, and the theme toggle visibly changes the banner. */
+.hero.has-photo{background:#0033A0;color:#fff;isolation:isolate;margin-top:-64px;z-index:1}
+:root[data-theme="dark"] .hero.has-photo{background:#0B0D13}
 .hero.has-photo::before,.hero.has-photo::after{display:none}
 .hero.has-photo .wrap{padding-top:120px}
 .hero.has-photo h1{color:#fff}
-.hero.has-photo .lead{color:rgba(255,255,255,.78)}
-.hero.has-photo .eyebrow{display:flex;align-items:center;gap:10px;margin:0;font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-on-dark)}
-.hero.has-photo .eyebrow::before{content:"";width:24px;height:3px;border-radius:2px;background:var(--accent-btn-on-dark)}
-.hero.has-photo > .wrap > :focus-visible{outline-color:var(--accent-on-dark)}
+.hero.has-photo .lead{color:rgba(255,255,255,.85)}
+:root[data-theme="dark"] .hero.has-photo .lead{color:rgba(255,255,255,.78)}
+.hero.has-photo .eyebrow{display:flex;align-items:center;gap:10px;margin:0;font:700 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.88)}
+.hero.has-photo .eyebrow::before{content:"";width:24px;height:3px;border-radius:2px;background:rgba(255,255,255,.7)}
+:root[data-theme="dark"] .hero.has-photo .eyebrow{color:var(--accent-on-dark)}
+:root[data-theme="dark"] .hero.has-photo .eyebrow::before{background:var(--accent-btn-on-dark)}
+.hero.has-photo > .wrap > :focus-visible{outline-color:#fff}
+:root[data-theme="dark"] .hero.has-photo > .wrap > :focus-visible{outline-color:var(--accent-on-dark)}
 
-.hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden;container-type:size;
-  /* object-position of the photo, as fractions; the glows follow it */
+.hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden;container-type:size;background:#0033A0;
+  /* object-position of the night photo, as fractions; the glows follow it */
   --nx:.72;--ny:.55}
-.hero-photos img{object-fit:cover}
-.hero-photos .hp-night{object-position:calc(var(--nx) * 100%) calc(var(--ny) * 100%)}
-/* Dark on the left for the headline, and Advantage blue rising from the base */
-.hp-scrim{position:absolute;inset:0;
+:root[data-theme="dark"] .hero-photos{background:#0B0D13}
+.hero-photos img{object-fit:cover;transition:opacity .9s ease}
+/* The white car toned into the blue (as in the approved mockup's Option B) */
+.hero-photos .hp-day{object-position:100% 50%;mix-blend-mode:luminosity;opacity:.55}
+.hero-photos .hp-night{object-position:calc(var(--nx) * 100%) calc(var(--ny) * 100%);opacity:0}
+:root[data-theme="dark"] .hero-photos .hp-day{opacity:0}
+:root[data-theme="dark"] .hero-photos .hp-night{opacity:1}
+/* Light: blue on the left for the headline. Dark: black on the left, Advantage blue at the base. */
+.hp-scrim{position:absolute;inset:0;transition:opacity .9s ease;
+  background:linear-gradient(180deg,rgba(0,38,120,.55) 0%,rgba(0,38,120,0) 24%),
+    linear-gradient(90deg,#0033A0 0%,rgba(0,51,160,.9) 34%,rgba(0,51,160,.2) 70%,rgba(0,51,160,0) 82%)}
+:root[data-theme="dark"] .hp-scrim{
   background:linear-gradient(180deg,rgba(11,13,19,.9) 0%,rgba(11,13,19,0) 24%),
     linear-gradient(90deg,rgba(11,13,19,.94) 0%,rgba(11,13,19,.78) 34%,rgba(11,13,19,.2) 60%,rgba(11,13,19,0) 74%),
     linear-gradient(0deg,rgba(0,51,160,.5) 0%,rgba(0,51,160,0) 42%),
@@ -481,42 +495,52 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 /* Headlight glows, mapped onto the object-fit: cover photo (2400×1350) with container units */
 .hp-glow{--w:max(100cqw,calc(100cqh * 2400 / 1350));--h:calc(var(--w) * 1350 / 2400);
   position:absolute;left:calc((100cqw - var(--w)) * var(--nx) + var(--w) * var(--gx));top:calc((100cqh - var(--h)) * var(--ny) + var(--h) * var(--gy));
-  width:calc(var(--w) * .075);aspect-ratio:1;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:.28;
+  width:calc(var(--w) * .075);aspect-ratio:1;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:0;
   background:radial-gradient(circle,rgba(235,245,255,.95) 0%,rgba(170,200,255,.45) 22%,rgba(31,90,230,.14) 48%,transparent 70%)}
 .hp-glow-l{--gx:.532;--gy:.552}
 .hp-glow-r{--gx:.911;--gy:.552}
-/* Switching to dark flashes the headlights: the car dims, then they flare and settle */
-.hero-photos.ignite .hp-night{animation:hp-ignite 1.8s ease both}
-.hero-photos.ignite .hp-glow{animation:hp-flare 1.8s ease both}
+:root[data-theme="dark"] .hp-glow{opacity:.28}
+/* "Headlights on": switching to dark, the car starts dark, then the headlights flare and settle */
+:root[data-theme="dark"] .hero-photos.ignite .hp-night{animation:hp-ignite 1.8s ease both}
+:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:hp-flare 1.8s ease both}
 @keyframes hp-ignite{0%{filter:brightness(.12)}40%{filter:brightness(.3)}52%{filter:brightness(1.25)}100%{filter:brightness(1)}}
 @keyframes hp-flare{0%,40%{opacity:0;transform:translate(-50%,-50%) scale(.6)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:.28;transform:translate(-50%,-50%) scale(1)}}
 
-/* The theme switch crossfades the page */
+/* The theme switch crossfades the page; the photos swap inside it at once */
 html.theme-vt::view-transition-new(root){animation:vt-in .6s ease both}
 html.theme-vt::view-transition-old(root){animation:none}
 @keyframes vt-in{from{opacity:0}to{opacity:1}}
+html.theme-vt .hero-photos img,html.theme-vt .hp-scrim{transition:none}
 
-/* The bar floats on the banner, dark in both themes (white logo and links); past the banner
-   it's solid again, in the page's theme */
+/* The bar floats on the banner with white logo and links (blue or black behind it); past the
+   banner it's solid again, in the page's theme */
 body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
-  --nav-ink:rgba(255,255,255,.78);--nav-ink-strong:#fff;--nav-hover:rgba(255,255,255,.09);--nav-btn-line:rgba(255,255,255,.18);
-  --nav-seg:rgba(255,255,255,.09);--nav-seg-on-bg:#fff;--nav-seg-on:#0B0D13;--nav-menu-bg:#0B0D13;--nav-shade:rgba(0,0,0,.82);--nav-line:rgba(255,255,255,.06);--logo:#fff}
-body:has(.hero.has-photo) .nav:not(.solid) .btn-primary{background:var(--accent-btn-on-dark)}
-body:has(.hero.has-photo) .nav:not(.solid) :focus-visible{outline-color:var(--accent-on-dark)}
+  --nav-ink:rgba(255,255,255,.82);--nav-ink-strong:#fff;--nav-hover:rgba(255,255,255,.12);--nav-btn-line:rgba(255,255,255,.3);
+  --nav-seg:rgba(255,255,255,.14);--nav-seg-on-bg:#fff;--nav-seg-on:#0033A0;--nav-menu-bg:#0B0D13;--nav-shade:rgba(0,30,100,.55);--nav-line:rgba(255,255,255,.06);--logo:#fff}
+:root[data-theme="dark"] body:has(.hero.has-photo) .nav:not(.solid){--nav-ink:rgba(255,255,255,.78);--nav-hover:rgba(255,255,255,.09);--nav-btn-line:rgba(255,255,255,.18);
+  --nav-seg:rgba(255,255,255,.09);--nav-seg-on:#0B0D13;--nav-shade:rgba(0,0,0,.82)}
+/* On blue the booking button is white; on black it's the bright blue */
+body:has(.hero.has-photo) .nav:not(.solid) .btn-primary{background:#fff;color:#0033A0}
+:root[data-theme="dark"] body:has(.hero.has-photo) .nav:not(.solid) .btn-primary{background:var(--accent-btn-on-dark);color:#fff}
+body:has(.hero.has-photo) .nav:not(.solid) :focus-visible{outline-color:#fff}
+:root[data-theme="dark"] body:has(.hero.has-photo) .nav:not(.solid) :focus-visible{outline-color:var(--accent-on-dark)}
 body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,var(--nav-shade) 0%,color-mix(in srgb,var(--nav-shade) 55%,transparent) 45%,transparent 100%)}
 
 @media (prefers-reduced-motion:reduce){
   html.theme-vt::view-transition-new(root){animation:none}
-  .hero-photos.ignite .hp-night,.hero-photos.ignite .hp-glow{animation:none}
+  .hero-photos img,.hp-scrim{transition:none}
+  :root[data-theme="dark"] .hero-photos.ignite .hp-night,:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:none}
 }
 
 /* Phones: the car gets its own strip under the bar; the headline starts below it */
 @media (max-width:760px){
   .hero-photos{bottom:auto;height:300px;--nx:1;--ny:.55}
+  .hero-photos .hp-day{object-position:90% 45%}
   .hero.has-photo .wrap{padding-top:250px}
-  .hero.has-photo{background:linear-gradient(0deg,rgba(0,51,160,.45) 0%,rgba(0,51,160,0) 40%),#0B0D13}
-  .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.55) 0%,rgba(11,13,19,0) 30%,rgba(11,13,19,0) 62%,#0B0D13 100%)}
+  :root[data-theme="dark"] .hero.has-photo{background:linear-gradient(0deg,rgba(0,51,160,.45) 0%,rgba(0,51,160,0) 40%),#0B0D13}
+  .hp-scrim{background:linear-gradient(180deg,rgba(0,38,120,.45) 0%,rgba(0,51,160,0) 30%,rgba(0,51,160,0) 62%,#0033A0 100%)}
+  :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.55) 0%,rgba(11,13,19,0) 30%,rgba(11,13,19,0) 62%,#0B0D13 100%)}
   body:has(.hero.has-photo) .nav:not(.solid)::before{height:110px}
 }
 
