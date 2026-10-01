@@ -109,11 +109,14 @@ export function mapLocation(n: Node): Location {
       state: str(n.AddressState)?.toUpperCase(),
       stateName: str(n.AddressStateName),
       postalCode: str(n.AddressZipCode),
-      country: toIso2(str(n.AddressCountry)),
-      countryName: str(n.AddressCountryName),
+      country: identity.country ?? toIso2(str(n.AddressCountry)),
+      // A corrected country is named from its code (lib/text countryLabel), not TSD's name.
+      countryName: identity.country ? undefined : str(n.AddressCountryName),
     },
     geo: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
-    phone: str(n.PhoneNumber),
+    // Every location sends customers to Advantage's 1-800 line, never the affiliate's own number
+    // (Advantage, 2026-09-30): the site falls back to 1-800-777-5500 wherever a phone shows.
+    phone: undefined,
     altPhone: str(n.AltPhoneNumber),
     // RentalLocationEmail is not read: for many locations it is a person's own address, and
     // Advantage asked that none be shown (2026-09-29). Nothing that isn't read can leak.
@@ -332,7 +335,7 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
     locationId: str(p.RentalLocationID),
     returnLocationId: str(p.ReturnLocationID),
     operator: {
-      phone: str(vendor.PhoneNumber),
+      phone: undefined, // the 1-800 line, as for locations (see mapLocation)
       city: placeName(str(vendor.AddressCity), [str(vendor.AddressState)?.toUpperCase() ?? ""]) || undefined,
       country: toIso2(str(vendor.AddressCountry)),
     },

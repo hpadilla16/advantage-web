@@ -140,7 +140,9 @@ export function ResultsView(p: ResultsProps) {
           <ul>
             <li>{p.rules.deposit ? t("req.payDeposit", { v: money(p.rules.deposit, true) }) : t("req.pay")}</li>
             <li>{sentence(t(p.pickupType === "shuttle" ? "card.shuttle" : p.pickupType === "city" ? "card.city" : "card.terminal"))}</li>
-            <li>{sentence(t(insuranceKey))}</li>
+            {/* The law's requirement where there is one; otherwise just that coverage is sold at the counter (Advantage, 2026-09-30). */}
+            {insuranceKey !== "ins.none" ? <li>{sentence(t(insuranceKey))}</li> : null}
+            <li>{sentence(t("ins.none"))}</li>
             {p.rules.notes.map((n) => (
               <li key={n}>{sentence(ruleText(n))}</li>
             ))}

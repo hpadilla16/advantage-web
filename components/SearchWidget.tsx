@@ -21,8 +21,6 @@ interface Props {
   today: string;
 }
 
-const RESIDENCE = ["US", "MX", "CA", "GB", "BR", "OTHER"] as const;
-
 function monthGrid(year: number, month: number) {
   const first = new Date(Date.UTC(year, month, 1)).getUTCDay();
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -57,7 +55,6 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   const [pickup, setPickup] = useState({ date: defaults.pickupDate, time: defaults.pickupTime });
   const [dropoff, setDropoff] = useState({ date: defaults.dropoffDate, time: defaults.dropoffTime });
   const [age, setAge] = useState(defaults.age);
-  const [residence, setResidence] = useState(defaults.residence);
   const [floridaLocal, setFloridaLocal] = useState(defaults.floridaLocal === "1");
   const [code, setCode] = useState(defaults.discountCode ?? "");
   const [showCode, setShowCode] = useState(!!defaults.discountCode);
@@ -82,66 +79,131 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   const dropoffTime = nearestSlot(dropoffSlots, dropoff.time) ?? dropoff.time;
   const closedDay = (!!loc && pickupSlots.length === 0) || (!!ret && dropoffSlots.length === 0);
 
-  // ---- location combobox ------------------------------------------------------------
-  const [query, setQuery] = useState(label(loc));
+  // ---- location list ----------------------------------------------------------------
+  // Choose from a list, no typing (Advantage, 2026-09-30: typing made it "glitchy"), in two
+  // collapsible groups: the United States (with Puerto Rico) and International, by country.
   const [taOpen, setTaOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const listId = `${uid}-list`;
+  const [openGroup, setOpenGroup] = useState<"us" | "intl" | null>("us");
+  const [previewId, setPreviewId] = useState(locId);
   const errId = `${uid}-err`;
-  const matches = useMemo(() => {
-    // Showing a chosen location's label: list them all (labels without a code have no " · ").
-    const q = locations.some((l) => label(l) === query) ? "" : query.trim().toLowerCase();
-    const found = locations.filter(
-      (l) =>
-        !q ||
-        (l.code ?? "").toLowerCase().startsWith(q) ||
-        l.name.toLowerCase().includes(q) ||
-        (l.city ?? "").toLowerCase().includes(q) ||
-        (l.countryName ?? "").toLowerCase().includes(q),
-    );
-    // In the order they're drawn (each country's group together, groups in first-seen order), so
-    // the arrow keys step down the list the customer sees.
-    const firstSeen = new Map<string, number>();
-    found.forEach((l, i) => firstSeen.set(groupOf(l), firstSeen.get(groupOf(l)) ?? i));
-    return found.map((l, i) => ({ l, i })).sort((a, b) => firstSeen.get(groupOf(a.l))! - firstSeen.get(groupOf(b.l))! || a.i - b.i).map((x) => x.l);
-  }, [locations, query]);
-  const groups = useMemo(() => {
-    const g = new Map<string, { l: WidgetLocation; i: number }[]>();
-    matches.forEach((l, i) => g.set(groupOf(l), [...(g.get(groupOf(l)) ?? []), { l, i }]));
-    return [...g.entries()];
-  }, [matches]);
-  const preview = matches[Math.min(active, matches.length - 1)];
+  const trigRef = useRef<HTMLButtonElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const usList = useMemo(() => locations.filter(inUsGroup), [locations]);
+  const intlGroups = useMemo(() => {
+    const g = new Map<string, WidgetLocation[]>();
+    for (const l of locations) if (!inUsGroup(l)) g.set(groupOf(l), [...(g.get(groupOf(l)) ?? []), l]);
+    return [...g.entries()].sort(([a], [b]) => a.localeCompare(b, intlLocale(lang)));
+  }, [locations, lang]);
+  const intlCount = locations.length - usList.length;
+  const preview = byId.get(previewId) ?? loc;
 
-  /** Open the list on the chosen location (highlighted, scrolled into view), not on the first row. */
+  /** Open on the chosen location's group, with that location focused. */
   function openList() {
-    const i = matches.findIndex((l) => l.id === locId);
-    setActive(i === -1 ? 0 : i);
+    setOpenGroup(loc && !inUsGroup(loc) ? "intl" : "us");
+    setPreviewId(locId);
     setTaOpen(true);
   }
 
-  // Keep the highlighted row in view, moving only the list: scrollIntoView would also move the
-  // page (and, on a phone with the keyboard up, jump it).
-  const listRef = useRef<HTMLDivElement>(null);
-  const activeId = taOpen ? preview?.id : undefined;
-  useEffect(() => {
+  function closeList(focusTrigger = true) {
+    setTaOpen(false);
+    if (focusTrigger) trigRef.current?.focus();
+  }
+
+  /** Bring a row into view by moving only the list (on a phone, the sheet), never the page. */
+  function scrollWithin(el: HTMLElement) {
     const list = listRef.current;
-    const row = activeId ? document.getElementById(`${uid}-o-${activeId}`) : null;
-    if (!list || !row) return;
-    // The list scrolls on a wide screen; on a phone the whole sheet does.
+    if (!list) return;
     const box = list.scrollHeight > list.clientHeight ? list : (list.parentElement ?? list);
-    const r = row.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
     const b = box.getBoundingClientRect();
     if (r.top < b.top) box.scrollTop -= b.top - r.top;
     else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
-  }, [activeId, uid]);
+  }
+
+  useEffect(() => {
+    if (!taOpen) return;
+    const chosen = document.getElementById(`${uid}-o-${locId}`);
+    const first = chosen ?? popRef.current?.querySelector<HTMLElement>(".ta-acc");
+    first?.focus({ preventScroll: true });
+    if (chosen) scrollWithin(chosen);
+    const onDown = (e: MouseEvent) => {
+      if (!popRef.current?.contains(e.target as Node) && !trigRef.current?.contains(e.target as Node)) setTaOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [taOpen, uid, locId]);
+
+  /** Arrow keys move through the group headings and locations on show; Escape closes. */
+  function onListKey(e: React.KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeList();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const rows = [...(popRef.current?.querySelectorAll<HTMLElement>(".ta-acc, .ta-item") ?? [])];
+    if (!rows.length) return;
+    e.preventDefault();
+    const i = rows.indexOf(document.activeElement as HTMLElement);
+    const next =
+      e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+    rows[next].focus({ preventScroll: true });
+    scrollWithin(rows[next]);
+  }
 
   function chooseLocation(l: WidgetLocation) {
     setLocId(l.id);
     if (!returnElse) setRetId(l.id);
-    setQuery(label(l));
-    setTaOpen(false);
     setError(null);
+    closeList();
   }
+
+  const row = (l: WidgetLocation) => (
+    <button
+      key={l.id}
+      type="button"
+      id={`${uid}-o-${l.id}`}
+      className="ta-item"
+      aria-current={l.id === locId ? "true" : undefined}
+      onClick={() => chooseLocation(l)}
+      onMouseEnter={() => setPreviewId(l.id)}
+      onFocus={() => setPreviewId(l.id)}
+    >
+      {l.code ? (
+        <span className="code">{l.code}</span>
+      ) : (
+        <span className="code none" aria-hidden="true">
+          <Icon.pin />
+        </span>
+      )}
+      <span>
+        <span className="nm">{l.name}</span>
+        {/* Phones only: the preview panel with pickup and hours is hidden there. */}
+        <span className="sub">{pickupOf(l).text}</span>
+      </span>
+    </button>
+  );
+
+  const group = (key: "us" | "intl", title: string, count: number, body: React.ReactNode) => (
+    <div className="ta-sec">
+      <button
+        type="button"
+        className="ta-acc"
+        aria-expanded={openGroup === key}
+        aria-controls={`${uid}-g-${key}`}
+        onClick={() => setOpenGroup((g) => (g === key ? null : key))}
+      >
+        <span>
+          {title} <span className="n">{count}</span>
+        </span>
+        <span className="chev" aria-hidden="true" />
+      </button>
+      <div id={`${uid}-g-${key}`} hidden={openGroup !== key}>
+        {body}
+      </div>
+    </div>
+  );
 
   // ---- date range popover -----------------------------------------------------------
   const [dpOpen, setDpOpen] = useState(false);
@@ -230,7 +292,6 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
       dropoffDate: dropoff.date,
       dropoffTime,
       age,
-      residence,
       floridaLocal: isFlorida(loc) && floridaLocal ? "1" : "0",
       discountCode: code.trim() || undefined,
     });
@@ -244,100 +305,50 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     <form className="wform" onSubmit={submit} noValidate aria-busy={pending}>
       <div className="wgrid">
         <div className="fld">
-          <label htmlFor={`${uid}-loc`}>{t("w.pickup")}</label>
-          <input
-            id={`${uid}-loc`}
-            role="combobox"
+          <span className="lbl" id={`${uid}-ll`}>
+            {t("w.pickup")}
+          </span>
+          <button
+            ref={trigRef}
+            type="button"
+            className="val val-pick"
+            aria-labelledby={`${uid}-ll ${uid}-lv`}
+            aria-haspopup="dialog"
             aria-expanded={taOpen}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={taOpen && preview ? `${uid}-o-${preview.id}` : undefined}
             aria-invalid={error?.field === "location" || undefined}
             aria-describedby={error?.field === "location" ? errId : undefined}
-            autoComplete="off"
-            placeholder={t("w.searchPh")}
-            value={query}
-            onFocus={(e) => {
-              e.target.select();
-              openList();
-            }}
-            // After a choice the field keeps focus, so a second click must reopen the list too
-            // (Advantage, 2026-09-30: "you need to try several times").
-            onClick={(e) => {
-              if (!taOpen) {
-                e.currentTarget.select();
-                openList();
-              }
-            }}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActive(0);
-              setTaOpen(true);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "ArrowDown") {
-                e.preventDefault();
-                setTaOpen(true);
-                setActive((a) => Math.min(a + 1, matches.length - 1));
-              } else if (e.key === "ArrowUp") {
-                e.preventDefault();
-                setActive((a) => Math.max(a - 1, 0));
-              } else if (e.key === "Enter" && taOpen) {
-                e.preventDefault();
-                if (preview) chooseLocation(preview);
-              } else if (e.key === "Escape") {
-                setTaOpen(false);
-              }
-            }}
-            onBlur={() =>
-              setTimeout(() => {
-                setTaOpen(false);
-                setQuery(label(byId.get(locId)));
-              }, 150)
-            }
-          />
+            onClick={() => (taOpen ? closeList(false) : openList())}
+          >
+            <span id={`${uid}-lv`}>{loc ? label(loc) : t("w.choose")}</span>
+            <span className="chev" aria-hidden="true" />
+          </button>
           {taOpen ? (
-            <div className="ta-pop">
-              <div className="ta-list" role="listbox" id={listId} ref={listRef}>
-                {matches.length === 0 ? <p className="muted" style={{ padding: 14 }}>{t("w.nores")}</p> : null}
-                {groups.map(([country, items]) => (
-                  <div key={country} role="group" aria-label={country}>
-                    <div className="ta-group">{country}</div>
-                    {items.map(({ l, i }) => (
-                      <div
-                        key={l.id}
-                        id={`${uid}-o-${l.id}`}
-                        role="option"
-                        aria-selected={preview?.id === l.id}
-                        className="ta-item"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          chooseLocation(l);
-                        }}
-                        onMouseEnter={() => setActive(i)}
-                      >
-                        {l.code ? (
-                          <span className="code">{l.code}</span>
-                        ) : (
-                          <span className="code none" aria-hidden="true">
-                            <Icon.pin />
-                          </span>
-                        )}
-                        <span>
-                          <span className="nm">{l.name}</span>
-                          {/* Phones only: the preview panel with pickup and hours is hidden there. */}
-                          <span className="sub">{pickupOf(l).text}</span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ))}
+            <div className="ta-pop" ref={popRef} role="dialog" aria-label={t("w.pickup")} onKeyDown={onListKey}>
+              <div className="ta-head">
+                <b>{t("w.pickup")}</b>
+                <button type="button" className="icon-btn" aria-label={t("w.close")} onClick={() => closeList()}>
+                  <Icon.close />
+                </button>
+              </div>
+              <div className="ta-list" ref={listRef}>
+                {group("us", t("w.groupUS"), usList.length, usList.map(row))}
+                {intlCount
+                  ? group(
+                      "intl",
+                      t("w.groupIntl"),
+                      intlCount,
+                      intlGroups.map(([country, items]) => (
+                        <div key={country} role="group" aria-label={country}>
+                          <div className="ta-group">{country}</div>
+                          {items.map(row)}
+                        </div>
+                      )),
+                    )
+                  : null}
               </div>
               {preview ? (
-                <div className="ta-prev">
-                  <h4>
-                    {fullLabel(preview)}
-                  </h4>
+                <div className="ta-prev" aria-hidden="true">
+                  <h4>{fullLabel(preview)}</h4>
                   <div className="muted">{preview.countryName}</div>
                   <div className="loc-meta">
                     <span>
@@ -487,17 +498,6 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
           </select>
         </div>
 
-        <div className="fld">
-          <label htmlFor={`${uid}-res`}>{t("w.residence")}</label>
-          <select id={`${uid}-res`} value={residence} onChange={(e) => setResidence(e.target.value)}>
-            {[...RESIDENCE, ...((RESIDENCE as readonly string[]).includes(residence) ? [] : [residence])].map((r) => (
-              <option key={r} value={r}>
-                {r === "OTHER" ? t("w.otherCountry") : new Intl.DisplayNames([intlLocale(lang)], { type: "region" }).of(r)}
-              </option>
-            ))}
-          </select>
-        </div>
-
         <div className="wbtn-cell">
           <button className="btn btn-primary wbtn" type="submit" style={{ width: "100%" }} disabled={pending} aria-busy={pending}>
             {pending ? t("res.finding") : t("w.search")}
@@ -566,6 +566,11 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
       </div>
     </form>
   );
+}
+
+/** The United States group: the US and Puerto Rico (Hector, 2026-09-30). */
+function inUsGroup(l: WidgetLocation): boolean {
+  return l.country === "US" || l.country === "PR";
 }
 
 /** The country heading a location is listed under. */

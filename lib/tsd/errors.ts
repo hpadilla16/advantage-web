@@ -54,11 +54,12 @@ const RULES: [RegExp, TsdErrorKind][] = [
 ];
 
 /**
- * Live TSD puts "ERROR: " or "<message> - " in front of the spec's phrases ("REQRAT - No rates
- * found.", "ERROR: PICKUP DATE HOURS: CLOSED."). Strip it once so every rule stays anchored.
- * Only message-type names: card processors' "051 - DECLINE" codes keep their prefix.
+ * Live TSD puts "ERROR: ", "ERROR - " or "<message> - " in front of the spec's phrases ("REQRAT -
+ * No rates found.", "ERROR: PICKUP DATE HOURS: CLOSED.", "ERROR - One way not allowed."). Strip it
+ * once so every rule stays anchored. Only these words: card processors' "051 - DECLINE" codes keep
+ * their prefix.
  */
-const PREFIX = /^(?:ERROR:\s*|(?:REQ[A-Z]{3}|ADDREZ)\s*-\s*)+/;
+const PREFIX = /^(?:ERROR\s*[:-]\s*|(?:REQ[A-Z]{3}|ADDREZ)\s*-\s*)+/;
 
 /** TSD's reject text in capitals, without its "ERROR: " / "<message> - " prefix. */
 export function rejectText(description: string): string {

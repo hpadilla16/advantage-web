@@ -55,7 +55,9 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
   const cards = await tsd.cards(l.id).catch(() => []);
   const money = (c: number) => formatMoney(c, l.currency, lang);
   const region = regionOf(l.address);
-  const insurance = t(region === "FL" ? "ins.FL" : region === "MX" ? "ins.MX" : region === "CR" ? "ins.CR" : "ins.none");
+  const legal = region === "FL" ? "ins.FL" : region === "MX" ? "ins.MX" : region === "CR" ? "ins.CR" : undefined;
+  // The law's requirement where there is one, and that optional coverage is sold at the counter.
+  const insurance = [legal ? t(legal) : undefined, t("ins.none")].filter(Boolean).join(" ");
   const country = countryLabel(l.address.country, l.address.countryName, lang);
   const phoneHref = l.phone ? `tel:${l.phone.replace(/[^\d+]/g, "")}` : "tel:18007775500";
   const nearby = locations.filter((x) => x.id !== l.id && x.address.country === l.address.country);

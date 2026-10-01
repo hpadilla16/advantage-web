@@ -72,20 +72,22 @@ const AGE_FLOOR: Record<SearchQuery["age"], number> = { "21-24": 21, "25-29": 25
 function driverRules(location: Location, q: SearchQuery, includeSample: boolean, youngFeeUnpriced = false): DriverRules {
   const content = locationContent(location.id, { includeSample });
   const local = regionOf(location.address) === "FL" && q.floridaLocal === "1";
-  const international = isUsLocation(location.address) && q.residence !== "US";
+  // The search no longer asks for the country of residence (Advantage, 2026-09-30): at a US
+  // location the rule for international renters (credit card at pickup) is always stated.
+  const international = isUsLocation(location.address);
   const noDebit = content?.deposit.debitAccepted === "no";
   const tooYoung = content !== undefined && AGE_FLOOR[q.age] < content.minAge;
   const notes: DriverRules["notes"] = [];
   if (local) notes.push("florida-local");
-  if (international) notes.push("international");
-  if (noDebit && !local && !international) notes.push("no-debit");
+  if (international && !local) notes.push("international");
+  if (noDebit && !local) notes.push("no-debit");
   if (tooYoung) notes.push("min-age");
   // Neither the sheet nor TSD prices an underage fee here (as on advantage.com, which then says
   // nothing): tell the driver one may still be charged at the counter.
   if (youngFeeUnpriced && !tooYoung) notes.push("young-fee");
   return {
     deposit: local ? (content?.localRenter?.deposit ?? content?.deposit.credit) : content?.deposit.credit,
-    creditCardOnly: (local ? (content?.localRenter?.creditOnly ?? true) : international) || noDebit,
+    creditCardOnly: (local ? (content?.localRenter?.creditOnly ?? true) : false) || noDebit,
     milesPerDay: local ? content?.localRenter?.milesPerDay : undefined,
     notes,
     driverMinAge: AGE_FLOOR[q.age],
@@ -226,6 +228,10 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
   } catch (err) {
     const cls = logTsdFailure("results", err);
     if (err instanceof TsdError && cls === "customer") return { ok: false, error: err.kind, location };
+    // TSD answered, with a reason we don't recognise: it's up, so the honest answer to the
+    // customer is that nothing is available for this search (Advantage, 2026-09-30: "it says the
+    // system is down"). Only no answer, or our own account being refused, is "unavailable".
+    if (err instanceof TsdError && err.kind === "unknown") return { ok: false, error: "no_rates", location };
     return { ok: false, error: "unavailable", location };
   }
 }

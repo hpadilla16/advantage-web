@@ -127,3 +127,14 @@ describe("pickupPosition: terminal, shuttle or city office", () => {
     expect(mapLocation({ RentalLocationID: "ZTH", AirportIndicator: "0", AddressCity: "ZAKYNTHOS" }).airport).toBe("in");
   });
 });
+
+describe("mapLocation: corrections for Advantage (2026-09-30)", () => {
+  it("never shows the affiliate's own phone: the site uses the 1-800 line", () => {
+    expect(mapLocation({ RentalLocationID: "MIA", PhoneNumber: "305-555-0100" }).phone).toBeUndefined();
+  });
+
+  it("puts Vancouver Downtown in Canada, whatever TSD's country says", () => {
+    const l = mapLocation({ RentalLocationID: "DT1", AddressCountry: "US", AddressCountryName: "United States" });
+    expect(l.address).toMatchObject({ country: "CA", countryName: undefined });
+  });
+});

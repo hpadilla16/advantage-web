@@ -130,9 +130,12 @@ describe("searchResults: driver rules", () => {
     expect(r.rules.milesPerDay).toBeUndefined();
   });
 
-  it("international renter at a US location: credit card required", async () => {
-    const r = await search({ location: "MCO", residence: "MX" });
-    expect(r.rules).toMatchObject({ creditCardOnly: true, notes: ["international"] });
+  it("a US location always states the international renters' credit card rule (no residence asked)", async () => {
+    const r = await search({ location: "MCO" });
+    expect(r.rules).toMatchObject({ creditCardOnly: false, notes: ["international"] });
+    // An old link with a residence still works, and changes nothing.
+    expect((await search({ location: "MCO", residence: "MX" })).rules).toEqual(r.rules);
+    expect((await search({ location: "CUN" })).rules.notes).not.toContain("international");
   });
 
   it("a location that takes no debit cards says so", async () => {

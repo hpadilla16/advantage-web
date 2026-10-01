@@ -376,6 +376,8 @@ export function BookFlow(p: BookProps) {
                     </div>
                   ))}
                 </div>
+                {/* Coverage isn't listed while booking: one line, the details are in the rental terms (Advantage, 2026-09-30). */}
+                <p className="muted" style={{ marginTop: 12, fontSize: 14 }}>{t("ins.none")}</p>
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <button type="button" className="btn btn-primary" onClick={() => setStep("review")}>
@@ -490,7 +492,8 @@ export function BookFlow(p: BookProps) {
                 {ruleNotes.map((x) => (
                   <li key={x}>{sentence(x)}</li>
                 ))}
-                <li>{sentence(t(insuranceKey))}</li>
+                {insuranceKey !== "ins.none" ? <li>{sentence(t(insuranceKey))}</li> : null}
+                <li>{sentence(t("ins.none"))}</li>
                 <li>
                   {t("req.cancel")}{" "}
                   <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
