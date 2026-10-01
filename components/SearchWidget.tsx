@@ -121,8 +121,35 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
   }
 
+  /** Put a group's heading at the top of the list when it opens, so its places show. */
+  function scrollToTop(el: HTMLElement) {
+    const list = listRef.current;
+    if (!list) return;
+    const box = list.scrollHeight > list.clientHeight ? list : (list.parentElement ?? list);
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 6;
+  }
+
+  /**
+   * The list must end on screen: below the fold its last places could never be reached (the
+   * wheel stays in the list). Fit it to the space left; on a short screen bring the panel up.
+   * (Phones: the list is a bottom sheet that scrolls as a whole.)
+   */
+  function fitList() {
+    const pop = popRef.current;
+    const list = listRef.current;
+    if (!pop || !list || getComputedStyle(pop).position === "fixed") return;
+    list.style.maxHeight = "";
+    const room = window.innerHeight - list.getBoundingClientRect().top - 16;
+    if (room < 240) {
+      pop.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    list.style.maxHeight = `${Math.min(380, Math.floor(room))}px`;
+  }
+
   useEffect(() => {
     if (!taOpen) return;
+    fitList();
     const chosen = document.getElementById(`${uid}-o-${locId}`);
     const first = chosen ?? popRef.current?.querySelector<HTMLElement>(".ta-acc");
     first?.focus({ preventScroll: true });
@@ -131,7 +158,11 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
       if (!popRef.current?.contains(e.target as Node) && !trigRef.current?.contains(e.target as Node)) setTaOpen(false);
     };
     document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
+    window.addEventListener("resize", fitList);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("resize", fitList);
+    };
   }, [taOpen, uid, locId]);
 
   /** Arrow keys move through the group headings and locations on show; Escape closes. */
@@ -193,7 +224,12 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
         className="ta-acc"
         aria-expanded={openGroup === key}
         aria-controls={`${uid}-g-${key}`}
-        onClick={() => setOpenGroup((g) => (g === key ? null : key))}
+        onClick={(e) => {
+          const opening = openGroup !== key;
+          const heading = e.currentTarget;
+          setOpenGroup(opening ? key : null);
+          if (opening) requestAnimationFrame(() => scrollToTop(heading));
+        }}
       >
         <span>
           {title} <span className="n">{count}</span>
