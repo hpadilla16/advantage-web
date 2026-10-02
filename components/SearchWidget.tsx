@@ -106,7 +106,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     soon
       .filter((c) => c.us === us)
       .map((c) => (
-        <div key={c.id} className="ta-soon" aria-disabled="true">
+        // Information, not a choice: a click keeps focus where it was in the list.
+        <div key={c.id} className="ta-soon" onMouseDown={(e) => e.preventDefault()}>
           <span className="code">{c.code}</span>
           <span className="nm">{c.name}</span>
           <span className="soon-tag">{t("w.soon")}</span>
