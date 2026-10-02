@@ -14,7 +14,6 @@ export const ADVANTAGE_ACTIVE: ReadonlySet<string> = new Set([
   "PVR",
   "SJD",
   "TQO",
-  "IAH",
   "MIAADV",
   "MBJ",
   "LCA",
@@ -45,4 +44,11 @@ export const ADVANTAGE_ACTIVE: ReadonlySet<string> = new Set([
  * 2026-10-01; the Cayman resort offices): their customers can still look up and cancel a booking
  * in Manage booking, which lists them alongside the offered locations.
  */
-export const OFF_SITE_WITH_BOOKINGS: readonly string[] = [...new Set(["LCAC01", ...ALWAYS_HIDDEN])];
+export const OFF_SITE_WITH_BOOKINGS: readonly string[] = [...new Set(["LCAC01", ...ALWAYS_HIDDEN, "IAH"])];
+
+/**
+ * Shown in the location picker as "Coming soon", but not bookable (Hector, 2026-10-01: Houston).
+ * The country places it in the picker's group. Its bookings made earlier can still be found in
+ * Manage booking (OFF_SITE_WITH_BOOKINGS). To open it, move its ID back to ADVANTAGE_ACTIVE.
+ */
+export const COMING_SOON: readonly { id: string; country: string }[] = [{ id: "IAH", country: "US" }];
