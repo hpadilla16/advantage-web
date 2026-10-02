@@ -401,7 +401,7 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
   .ta-head{display:flex;flex:none;align-items:center;justify-content:space-between;padding:12px 14px 4px;font:700 16px var(--display);background:var(--surface)}
   .ta-head .icon-btn{color:var(--ink);border-color:var(--line);width:44px;height:44px}
   /* the list scrolls under the fixed header; the page behind is dimmed */
-  .ta-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+  .ta-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
   .ta-pop,.dp-pop{overscroll-behavior:contain;box-shadow:0 0 0 100vmax rgba(11,13,19,.45)}
   /* the floating Help button would sit on the sheet */
   body:has(.ta-pop) .help-fab,body:has(.dp-pop) .help-fab{display:none}
