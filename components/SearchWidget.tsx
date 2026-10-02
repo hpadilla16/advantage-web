@@ -149,7 +149,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     const list = listRef.current;
     if (!list) return;
     const box = list.scrollHeight > list.clientHeight ? list : (list.parentElement ?? list);
-    // The phone sheet scrolls under its sticky "Pick-up location" header.
+    // (If the panel itself ever scrolls, keep the heading below its header.)
     const head = box === list ? 0 : (popRef.current?.querySelector<HTMLElement>(".ta-head")?.offsetHeight ?? 0);
     box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - head - 6;
   }
