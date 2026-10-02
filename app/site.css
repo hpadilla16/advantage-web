@@ -136,6 +136,11 @@ button{font-family:inherit}
 .ta-item .code.none svg{width:14px;height:14px}
 .ta-item .nm{font-weight:600;font-size:14.5px}
 .ta-item .sub{display:none;font-size:12.5px;color:var(--muted)}
+/* "Coming soon" (Houston, 2026-10-01): listed, not selectable */
+.ta-soon{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;color:var(--muted);cursor:default}
+.ta-soon .code{font:700 12px var(--body);background:var(--surface-3);color:var(--muted);border-radius:5px;padding:3px 6px;min-width:38px;text-align:center}
+.ta-soon .nm{font-weight:600;font-size:14.5px}
+.ta-soon .soon-tag{margin-left:auto;font:700 11px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--teal-text);background:var(--teal-tint);border-radius:999px;padding:3px 9px;white-space:nowrap}
 @media (max-width:760px){.ta-item .sub{display:block}}
 .ta-prev{border-left:1px solid var(--line);padding:16px 18px;background:var(--surface-2);font-size:13.5px}
 .ta-prev h4{font-size:17px;margin-bottom:6px}

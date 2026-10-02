@@ -5,7 +5,8 @@ import { useEffect, useId, useMemo, useRef, useState, useTransition } from "reac
 import { isFlorida, nowIn } from "@/lib/geo";
 import { hoursUnknown, intervalsOn, nearestSlot, timeSlots } from "@/lib/hours";
 import { createT, formatDate, formatTime, intlLocale, type Locale, type Messages } from "@/lib/i18n/format";
-import { fullLabel } from "@/lib/locations/identity";
+import { COMING_SOON } from "@/lib/locations/active";
+import { advantageName, fullLabel, identityOf } from "@/lib/locations/identity";
 import { searchToParams, type SearchDefaults } from "@/lib/search/params";
 import type { WidgetLocation } from "@/lib/search/widget";
 import { pickupKind } from "@/lib/locations/pickup";
@@ -90,12 +91,34 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   const popRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const usList = useMemo(() => locations.filter(inUsGroup), [locations]);
+  // Shown as "Coming soon", not selectable (lib/locations/active COMING_SOON).
+  const soon = useMemo(
+    () =>
+      COMING_SOON.filter((c) => !locations.some((l) => l.id === c.id)).map((c) => ({
+        ...c,
+        code: identityOf(c.id).code,
+        name: advantageName(identityOf(c.id), lang),
+        us: c.country === "US" || c.country === "PR",
+      })),
+    [locations, lang],
+  );
+  const soonRows = (us: boolean) =>
+    soon
+      .filter((c) => c.us === us)
+      .map((c) => (
+        // Information, not a choice: a click keeps focus where it was in the list.
+        <div key={c.id} className="ta-soon" onMouseDown={(e) => e.preventDefault()}>
+          <span className="code">{c.code}</span>
+          <span className="nm">{c.name}</span>
+          <span className="soon-tag">{t("w.soon")}</span>
+        </div>
+      ));
   const intlGroups = useMemo(() => {
     const g = new Map<string, WidgetLocation[]>();
     for (const l of locations) if (!inUsGroup(l)) g.set(groupOf(l), [...(g.get(groupOf(l)) ?? []), l]);
     return [...g.entries()].sort(([a], [b]) => a.localeCompare(b, intlLocale(lang)));
   }, [locations, lang]);
-  const intlCount = locations.length - usList.length;
+  const intlCount = locations.length - usList.length + soon.filter((c) => !c.us).length;
   const preview = byId.get(previewId) ?? loc;
 
   /** Open on the chosen location's group, with that location focused. */
@@ -404,18 +427,21 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                 </button>
               </div>
               <div className="ta-list" ref={listRef}>
-                {group("us", t("w.groupUS"), usList.length, usList.map(row))}
+                {group("us", t("w.groupUS"), usList.length + soon.filter((c) => c.us).length, [...usList.map(row), ...soonRows(true)])}
                 {intlCount
                   ? group(
                       "intl",
                       t("w.groupIntl"),
                       intlCount,
-                      intlGroups.map(([country, items]) => (
-                        <div key={country} role="group" aria-label={country}>
-                          <div className="ta-group">{country}</div>
-                          {items.map(row)}
-                        </div>
-                      )),
+                      [
+                        ...intlGroups.map(([country, items]) => (
+                          <div key={country} role="group" aria-label={country}>
+                            <div className="ta-group">{country}</div>
+                            {items.map(row)}
+                          </div>
+                        )),
+                        ...soonRows(false),
+                      ],
                     )
                   : null}
               </div>
