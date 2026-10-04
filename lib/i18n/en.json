@@ -293,7 +293,7 @@
   "man.last": "Last name",
   "man.find": "Find booking",
   "man.demo": "Try a demo booking",
-  "man.notFound": "We couldn’t find that booking. Check the number or call 1-800-777-5500.",
+  "man.notFound": "We couldn’t find that booking. Check the confirmation number, last name and pick-up location, or call 1-800-777-5500.",
   "man.status": "Confirmed",
   "man.channel": "Booked on",
   "man.direct": "advantage.com (direct)",

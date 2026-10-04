@@ -147,7 +147,7 @@ export function ResultsView(p: ResultsProps) {
               <li key={n}>{sentence(ruleText(n))}</li>
             ))}
             <li>
-              {t("req.cancel")} <a href={p.policiesHref}>{t("req.terms")}</a>.
+              {t("req.cancel")} <a className="text-link" href={p.policiesHref}>{t("req.terms")}</a>.
             </li>
           </ul>
         </div>

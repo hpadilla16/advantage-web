@@ -29,7 +29,19 @@ export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
   if (bookingEnabled()) {
-    const locations = await activeLocations(lang).catch(() => []);
+    // null when the list can't be loaded: the form then doesn't ask (only a known prefix can find it).
+    const locations = await activeLocations(lang).catch(() => null);
+    const choices = locations
+      ? [
+          ...locations.map((l) => ({ id: l.id, name: l.name, code: l.code })),
+          // Offices taken off the site can still have bookings to look up (LCAC01, EEO, SMB).
+          ...OFF_SITE_WITH_BOOKINGS.filter((id) => !locations.some((l) => l.id === id)).map((id) => ({
+            id,
+            name: advantageName(identityOf(id), lang),
+            code: identityOf(id).code,
+          })),
+        ]
+      : [];
     return (
       <>
         <section className="hero-min">
@@ -42,15 +54,7 @@ export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
           <ManageFlow
             lang={lang}
             messages={messagesFor(lang, MANAGE_MESSAGES)}
-            locations={[
-              ...locations.map((l) => ({ id: l.id, name: l.name, code: l.code })),
-              // Offices taken off the site can still have bookings to look up (LCAC01, EEO, SMB).
-              ...OFF_SITE_WITH_BOOKINGS.filter((id) => !locations.some((l) => l.id === id)).map((id) => ({
-                id,
-                name: advantageName(identityOf(id), lang),
-                code: identityOf(id).code,
-              })),
-            ]}
+            locations={choices}
             sample={getTsd().mode === "mock"}
           />
         </div>

@@ -3,14 +3,17 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { CancelResponse, LookupResponse, ReservationView } from "@/lib/booking/manage-schema";
 import { createT, formatDate, formatMoney, formatTime, type Locale, type Messages } from "@/lib/i18n/format";
-import { fullLabel, shortLabel } from "@/lib/locations/identity";
+import { shortLabel } from "@/lib/locations/identity";
 import { Icon } from "./icons";
 
 export interface ManageProps {
   lang: Locale;
   /** MANAGE_MESSAGES, sliced on the server. */
   messages: Messages;
-  /** Asked with the confirmation number from the start (Advantage, 2026-10-03). */
+  /**
+   * Asked with the confirmation number from the start (Advantage, 2026-10-03). Empty when the
+   * location list couldn't be loaded: then only a known confirmation prefix can find a booking.
+   */
   locations: { id: string; name: string; code?: string }[];
   /** Mock builds: offer the demo booking. */
   sample: boolean;
@@ -44,10 +47,10 @@ export function ManageFlow(p: ManageProps) {
   const cancelBtn = useRef<HTMLButtonElement>(null);
   const outcomeText = useRef<HTMLParagraphElement>(null);
   const [missing, setMissing] = useState<{ ref: boolean; last: boolean; loc: boolean }>({ ref: false, last: false, loc: false });
-  // Without a list (the location lookup failed) the confirmation prefix is all there is.
   const askLocation = p.locations.length > 0;
-  // By the Advantage name ("Advantage Orlando"), the way customers know it.
+  // By the Advantage name, the way customers know it, with the code after it: "Advantage Orlando (MCO)".
   const byName = [...p.locations].sort((a, b) => a.name.localeCompare(b.name, p.lang));
+  const clear = (k: keyof typeof missing) => missing[k] && setMissing((m) => ({ ...m, [k]: false }));
   const focusLater = (el: { current: HTMLElement | null }) => requestAnimationFrame(() => el.current?.focus());
 
   async function post<T>(path: string, body: unknown): Promise<{ status: number; data: T | null }> {
@@ -88,8 +91,11 @@ export function ManageFlow(p: ManageProps) {
     setBusy(false);
     if (status !== 200 || !data) return show(status === 400 ? "man.notFound" : errorKey(status));
     if (data.status === "need-location") {
+      // Without a list there's nothing to choose: "not found" comes with the phone number.
+      if (!askLocation) return show("man.notFound");
       setMissing({ ref: false, last: false, loc: true });
-      return show("man.needLocation");
+      document.getElementById("mf-loc")?.focus();
+      return show("man.needLocation", false);
     }
     if (data.status === "not-found") return show("man.notFound");
     setFound({ reservation: data.reservation, confirmation: c, lastName: l, location: location || undefined });
@@ -180,7 +186,7 @@ export function ManageFlow(p: ManageProps) {
     return (
       <div className="two">
         <div className="panel">
-          <form onSubmit={lookup} noValidate>
+          <form className="man-form" onSubmit={lookup} noValidate>
             <div className="form">
               <div className="ff">
                 <label htmlFor="mf-ref">{t("man.ref")}</label>
@@ -190,10 +196,14 @@ export function ManageFlow(p: ManageProps) {
                   autoCapitalize="characters"
                   spellCheck={false}
                   maxLength={20}
+                  required
                   aria-invalid={missing.ref || undefined}
                   aria-describedby={missing.ref && message ? "mf-msg" : undefined}
                   value={confirmation}
-                  onChange={(e) => setConfirmation(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmation(e.target.value);
+                    clear("ref");
+                  }}
                 />
               </div>
               <div className="ff">
@@ -202,10 +212,14 @@ export function ManageFlow(p: ManageProps) {
                   id="mf-last"
                   autoComplete="family-name"
                   maxLength={40}
+                  required
                   aria-invalid={missing.last || undefined}
                   aria-describedby={missing.last && message ? "mf-msg" : undefined}
                   value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
+                  onChange={(e) => {
+                    setLastName(e.target.value);
+                    clear("last");
+                  }}
                 />
               </div>
               {askLocation ? (
@@ -213,15 +227,19 @@ export function ManageFlow(p: ManageProps) {
                   <label htmlFor="mf-loc">{t("man.location")}</label>
                   <select
                     id="mf-loc"
+                    required
                     aria-invalid={missing.loc || undefined}
                     aria-describedby={missing.loc && message ? "mf-msg" : undefined}
                     value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    onChange={(e) => {
+                      setLocation(e.target.value);
+                      clear("loc");
+                    }}
                   >
                     <option value="">{t("man.chooseLocation")}</option>
                     {byName.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {fullLabel(l)}
+                        {l.code ? `${l.name} (${l.code})` : l.name}
                       </option>
                     ))}
                   </select>
@@ -240,7 +258,7 @@ export function ManageFlow(p: ManageProps) {
                   onClick={() => {
                     setConfirmation("WMC0000001");
                     setLastName("Rivera");
-                    setLocation(p.locations[0]?.id ?? "");
+                    setLocation(byName[0]?.id ?? "");
                   }}
                 >
                   {t("man.demo")}

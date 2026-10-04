@@ -63,6 +63,11 @@ describe("POST /api/manage/lookup (mock TSD)", () => {
     expect(await (await call(lookup, { confirmation: "ZZZ0000001", lastName: "Rivera" })).json()).toEqual({ status: "need-location" });
   });
 
+  it("finds a booking by its prefix even when the customer chose another location", async () => {
+    const body = await (await call(lookup, { confirmation: "WMC0000001", lastName: "Rivera", location: "FLL" })).json();
+    expect(body).toMatchObject({ status: "found", reservation: { confirmation: "WMC0000001", locationId: "MCO" } });
+  });
+
   it("is off with booking, and refuses bots", async () => {
     vi.stubEnv("TSD_MODE", "live");
     vi.stubEnv("BOOKING_ENABLED", "");

@@ -502,7 +502,7 @@ export function BookFlow(p: BookProps) {
                 {p.tollAtCounter ? <li>{t("ext.toll")}</li> : null}
                 <li>
                   {t("req.cancel")}{" "}
-                  <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
+                  <a className="text-link" href={p.policiesHref} target="_blank" rel="noopener noreferrer">
                     {t("req.terms")}
                     <span className="sr"> {t("misc.newTab")}</span>
                   </a>
@@ -531,7 +531,7 @@ export function BookFlow(p: BookProps) {
                   />
                   <span>
                     {t("book.agreeTermsPre")}{" "}
-                    <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
+                    <a className="text-link" href={p.policiesHref} target="_blank" rel="noopener noreferrer">
                       {t("book.agreeTermsLink")}
                       <span className="sr"> {t("misc.newTab")}</span>
                     </a>{" "}
@@ -549,7 +549,7 @@ export function BookFlow(p: BookProps) {
                   />
                   <span>
                     {t("book.agreePrivacyPre")}{" "}
-                    <a href={p.privacyHref} target="_blank" rel="noopener noreferrer">
+                    <a className="text-link" href={p.privacyHref} target="_blank" rel="noopener noreferrer">
                       {t("book.agreePrivacyLink")}
                       <span className="sr"> {t("book.privacyLinkSr")}</span>
                     </a>
@@ -572,7 +572,7 @@ export function BookFlow(p: BookProps) {
                   {t("book.smsOpt")}{" "}
                   <span className="muted" style={{ fontSize: 12.5 }}>
                     {t("book.smsFine")}{" "}
-                    <a href={p.privacyHref} target="_blank" rel="noopener noreferrer">
+                    <a className="text-link" href={p.privacyHref} target="_blank" rel="noopener noreferrer">
                       {t("book.smsPrivacy")}
                       <span className="sr"> {t("misc.newTab")}</span>
                     </a>

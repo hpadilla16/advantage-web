@@ -4,7 +4,9 @@ import { TsdClient } from "@/lib/tsd/client";
 import { createDirectory } from "@/lib/tsd/directory";
 import { MOCK_CHAIN_CODE, MOCK_MASTER } from "@/lib/tsd/mock/data";
 import { createMockTsd, MOCK_PREFIXES, mockSeedTrip } from "@/lib/tsd/mock/server";
+import { ADVANTAGE_ACTIVE, COMING_SOON, OFF_SITE_WITH_BOOKINGS } from "@/lib/locations/active";
 import { cancelReservation, lastNameMatches, lookupReservation, normalizeName } from "./manage";
+import { manageRequestSchema } from "./manage-schema";
 
 function deps(prefixes: Record<string, string> = MOCK_PREFIXES) {
   const mock = createMockTsd({ record: true });
@@ -64,6 +66,19 @@ describe("lookupReservation", () => {
     const d = deps({});
     expect(await lookupReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "need-location" });
     expect((await lookupReservation(d, { confirmation: "WMC0000001", lastName: "Rivera", locationId: "MCO" })).status).toBe("found");
+  });
+
+  // The form always sends the customer's choice now (2026-10-03): a known prefix must still win.
+  it("uses the confirmation prefix over a different location the customer chose", async () => {
+    const r = await lookupReservation(deps(), { confirmation: "WMC0000001", lastName: "Rivera", locationId: "FLL" });
+    expect(r).toMatchObject({ status: "found", locationId: "MCO" });
+  });
+
+  it("accepts every location the form can send", () => {
+    const ids = [...ADVANTAGE_ACTIVE, ...OFF_SITE_WITH_BOOKINGS, ...COMING_SOON.map((c) => c.id)];
+    for (const id of ids) {
+      expect(manageRequestSchema.safeParse({ confirmation: "WMC0000001", lastName: "Rivera", location: id }).success, id).toBe(true);
+    }
   });
 });
 
