@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFlorida, nowIn, regionOf, timeZoneOf, toIso2 } from "./geo";
+import { isFlorida, nowIn, regionOf, sellsTollPackagesAtCounter, timeZoneOf, toIso2 } from "./geo";
 
 describe("geo", () => {
   it("normalizes TSD country codes to ISO-2", () => {
@@ -30,5 +30,11 @@ describe("geo", () => {
     expect(nowIn("America/New_York", t)).toEqual({ date: "2026-10-16", minutes: 23 * 60 + 30 });
     expect(nowIn("America/Costa_Rica", t)).toEqual({ date: "2026-10-16", minutes: 21 * 60 + 30 });
     expect(nowIn("Asia/Nicosia", t).date).toBe("2026-10-17");
+  });
+
+  it("says toll packages are sold at the counter in the US and Puerto Rico only (2026-10-03)", () => {
+    expect(sellsTollPackagesAtCounter({ country: "US", state: "FL" })).toBe(true);
+    expect(sellsTollPackagesAtCounter({ country: "PR" })).toBe(true);
+    for (const country of ["MX", "CA", "KY", "CR", "AU", "AL"]) expect(sellsTollPackagesAtCounter({ country }), country).toBe(false);
   });
 });

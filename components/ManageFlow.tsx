@@ -11,8 +11,9 @@ export interface ManageProps {
   /** MANAGE_MESSAGES, sliced on the server. */
   messages: Messages;
   /**
-   * Asked with the confirmation number from the start (Advantage, 2026-10-03). Empty when the
-   * location list couldn't be loaded: then only a known confirmation prefix can find a booking.
+   * Asked with the confirmation number from the start (Advantage, 2026-10-03), already sorted
+   * (lib/booking/manage-choices). Empty when the location list couldn't be loaded: then only a
+   * known confirmation prefix can find a booking.
    */
   locations: { id: string; name: string; code?: string }[];
   /** Mock builds: offer the demo booking. */
@@ -48,8 +49,6 @@ export function ManageFlow(p: ManageProps) {
   const outcomeText = useRef<HTMLParagraphElement>(null);
   const [missing, setMissing] = useState<{ ref: boolean; last: boolean; loc: boolean }>({ ref: false, last: false, loc: false });
   const askLocation = p.locations.length > 0;
-  // By the Advantage name, the way customers know it, with the code after it: "Advantage Orlando (MCO)".
-  const byName = [...p.locations].sort((a, b) => a.name.localeCompare(b.name, p.lang));
   const clear = (k: keyof typeof missing) => missing[k] && setMissing((m) => ({ ...m, [k]: false }));
   const focusLater = (el: { current: HTMLElement | null }) => requestAnimationFrame(() => el.current?.focus());
 
@@ -237,7 +236,8 @@ export function ManageFlow(p: ManageProps) {
                     }}
                   >
                     <option value="">{t("man.chooseLocation")}</option>
-                    {byName.map((l) => (
+                    {/* "Advantage Orlando (MCO)": the name it's sorted by, then the code */}
+                    {p.locations.map((l) => (
                       <option key={l.id} value={l.id}>
                         {l.code ? `${l.name} (${l.code})` : l.name}
                       </option>
@@ -258,7 +258,7 @@ export function ManageFlow(p: ManageProps) {
                   onClick={() => {
                     setConfirmation("WMC0000001");
                     setLastName("Rivera");
-                    setLocation(byName[0]?.id ?? "");
+                    setLocation(p.locations[0]?.id ?? "");
                   }}
                 >
                   {t("man.demo")}

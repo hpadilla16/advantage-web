@@ -219,7 +219,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
             <li>{t("loc.bring3")}</li>
           </ul>
           <p style={{ marginTop: 12 }}>
-            <Link className="text-link" href={`/${lang}/locations/${l.slug}/policies`}>
+            <Link className="text-link solo" href={`/${lang}/locations/${l.slug}/policies`}>
               {t("pol.viewAll")}
             </Link>
           </p>

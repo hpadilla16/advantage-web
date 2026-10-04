@@ -652,8 +652,8 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 @media (max-width:860px){.aff-body{grid-template-columns:1fr}}
 @media (max-width:560px){.aff-why{grid-template-columns:1fr}}
 @media (max-width:560px){.aff-form .form,.man-form .form{grid-template-columns:1fr}}
-/* Standalone links in a card: 44px tap targets on phones, without moving the layout */
-@media (max-width:760px){.call-inline,.text-link{display:inline-block;padding-block:10px;margin-block:-10px}}
+/* Standalone links (not mid-sentence): 44px tap targets on phones, without moving the layout */
+@media (max-width:760px){.call-inline,.text-link.solo{display:inline-block;padding-block:10px;margin-block:-10px}}
 /* The site's blue for links in a card (Elie, 2026-10-03: the terms link read as plain text) */
 .call-inline{font-weight:600;color:var(--teal-text);text-decoration:none}
 .call-inline:hover{text-decoration:underline;text-underline-offset:3px}
