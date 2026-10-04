@@ -3,10 +3,9 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/icons";
 import { ManageFlow } from "@/components/ManageFlow";
 import { bookingEnabled } from "@/lib/booking/enabled";
+import { manageChoices } from "@/lib/booking/manage-choices";
 import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { MANAGE_MESSAGES } from "@/lib/i18n/prefixes";
-import { OFF_SITE_WITH_BOOKINGS } from "@/lib/locations/active";
-import { advantageName, identityOf } from "@/lib/locations/identity";
 import { activeLocations } from "@/lib/search/locations";
 import { NO_INDEX } from "@/lib/seo";
 import { getTsd } from "@/lib/tsd";
@@ -29,7 +28,8 @@ export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
   if (bookingEnabled()) {
-    const locations = await activeLocations(lang).catch(() => []);
+    // Empty when the list can't load: then the form doesn't ask (lib/booking/manage-choices).
+    const choices = manageChoices(await activeLocations(lang), lang);
     return (
       <>
         <section className="hero-min">
@@ -42,15 +42,7 @@ export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
           <ManageFlow
             lang={lang}
             messages={messagesFor(lang, MANAGE_MESSAGES)}
-            locations={[
-              ...locations.map((l) => ({ id: l.id, name: l.name, code: l.code })),
-              // Offices taken off the site can still have bookings to look up (LCAC01, EEO, SMB).
-              ...OFF_SITE_WITH_BOOKINGS.filter((id) => !locations.some((l) => l.id === id)).map((id) => ({
-                id,
-                name: advantageName(identityOf(id), lang),
-                code: identityOf(id).code,
-              })),
-            ]}
+            locations={choices}
             sample={getTsd().mode === "mock"}
           />
         </div>

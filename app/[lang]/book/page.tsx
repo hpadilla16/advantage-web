@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { pickupLine } from "@/components/LocationCard";
 import { bookingEnabled } from "@/lib/booking/enabled";
 import { isCounterOption } from "@/lib/booking/counter-options";
+import { sellsTollPackagesAtCounter } from "@/lib/geo";
 import type { OptionalService, Policy } from "@/lib/domain/types";
 import { hasMessage, isLocale, messagesFor, translator } from "@/lib/i18n";
 import { BOOK_MESSAGES } from "@/lib/i18n/prefixes";
@@ -80,7 +81,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
   const extras: BookExtra[] = services.flatMap((e) =>
     // Tiered and unrecognized calculations can't be shown as one honest price: left to the counter.
     e.amount > 0 &&
-    // Only an additional driver, a child seat or a toll pass (lib/booking/counter-options).
+    // Only an additional driver or a child seat (lib/booking/counter-options).
     isCounterOption(e) &&
     (e.calc === "daily" || e.calc === "one-time" || e.calc === "percent") &&
     (e.classes.length === 0 || e.classes.includes(classCode))
@@ -113,6 +114,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       returnLocation={q.returnLocation && q.returnLocation !== l.id ? shortLabel(q.returnLocation, lang) : undefined}
       flightRequired={l.requiredFields.some((f) => /^flight/i.test(f))}
       extras={extras}
+      tollAtCounter={sellsTollPackagesAtCounter(l.address)}
       hasTerms={shown.length > 0}
       cards={cards.map((c) => c.name)}
     />

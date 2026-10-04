@@ -51,7 +51,7 @@ const IDENTITY: Record<string, LocationIdentity> = {
   GDL: { code: "GDL", city: same("Guadalajara") },
   SJD: { code: "SJD", city: same("Los Cabos") },
   PVR: { code: "PVR", city: same("Puerto Vallarta") },
-  TQO: { code: "TQO", city: same("Tulum") },
+  TQO: { code: "TQO", city: same("Tulum"), pickup: "terminal" },
   MTY: { code: "MTY", city: same("Monterrey") },
   OAX: { code: "OAX", city: same("Oaxaca") },
   HMO: { code: "HMO", city: same("Hermosillo") },

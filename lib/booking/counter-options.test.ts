@@ -4,7 +4,7 @@ import { isCounterOption } from "./counter-options";
 const x = (description: string, category: "other" | "additional-driver" | "liability" | "damage-waiver" = "other", code = "") => ({ description, category, code });
 
 describe("counter options shown while booking", () => {
-  it("keeps an additional driver, a child seat and a toll pass", () => {
+  it("keeps an additional driver and a child seat", () => {
     for (const d of [
       "Additional Driver",
       "Additional Driver Fee",
@@ -12,7 +12,6 @@ describe("counter options shown while booking", () => {
       "Cargo por conductor adicional",
       "Tasa conductor adicional",
       "Child Seat Fee",
-      "Toll Pass Fee",
       "Add'l Driver",
       "Addtl Driver",
       "Add. Driver",
@@ -20,10 +19,6 @@ describe("counter options shown while booking", () => {
       "Child Seat",
       "Booster Seat",
       "Baby Seat",
-      "Toll Pass",
-      "SunPass",
-      "EZ-Pass",
-      "E-Pass",
       "Conductor adicional",
       "Silla para niño",
       "Asiento infantil",
@@ -33,18 +28,22 @@ describe("counter options shown while booking", () => {
     expect(isCounterOption(x("Extra person", "additional-driver"))).toBe(true);
   });
 
-  it("drops GPS, protection and fees already in the total", () => {
+  it("drops GPS, protection, toll packages and fees already in the total", () => {
     for (const d of ["GPS", "Energy Recovery Fee", "License Fee", "Airport Fee", "Toll Admin Fee", "Toll Service Fee", "Toll violation", "Cargo por peaje"]) {
       expect(isCounterOption(x(d)), d).toBe(false);
     }
     expect(isCounterOption(x("Supplement Liability", "liability"))).toBe(false);
+    // Toll packages are bought at the counter (Advantage, 2026-10-03): one line, not a priced row.
+    for (const d of ["Toll Pass", "Toll Pass Fee", "SunPass", "EZ-Pass", "E-Pass", "PlatePass", "Pase de peaje"]) {
+      expect(isCounterOption(x(d)), d).toBe(false);
+    }
     expect(isCounterOption(x("Collision Damage Waiver", "damage-waiver"))).toBe(false);
   });
 
   it("matches the live extras lists (2026-09-25 captures)", () => {
     const shown = (rows: [string, string][]) => rows.filter(([code, d]) => isCounterOption({ code, description: d, category: "other" })).map(([c]) => c);
     // MIAADV
-    expect(shown([["TOLL", "SUNPASS"]])).toEqual(["TOLL"]);
+    expect(shown([["TOLL", "SUNPASS"]])).toEqual([]);
     // YYZ
     expect(
       shown([

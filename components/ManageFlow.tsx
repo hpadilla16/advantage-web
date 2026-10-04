@@ -3,14 +3,18 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { CancelResponse, LookupResponse, ReservationView } from "@/lib/booking/manage-schema";
 import { createT, formatDate, formatMoney, formatTime, type Locale, type Messages } from "@/lib/i18n/format";
-import { fullLabel, shortLabel } from "@/lib/locations/identity";
+import { shortLabel } from "@/lib/locations/identity";
 import { Icon } from "./icons";
 
 export interface ManageProps {
   lang: Locale;
   /** MANAGE_MESSAGES, sliced on the server. */
   messages: Messages;
-  /** For a confirmation whose prefix doesn't tell us the location. */
+  /**
+   * Asked with the confirmation number from the start (Advantage, 2026-10-03), already sorted
+   * (lib/booking/manage-choices). Empty when the location list couldn't be loaded: then only a
+   * known confirmation prefix can find a booking.
+   */
   locations: { id: string; name: string; code?: string }[];
   /** Mock builds: offer the demo booking. */
   sample: boolean;
@@ -32,7 +36,6 @@ export function ManageFlow(p: ManageProps) {
   const [confirmation, setConfirmation] = useState("");
   const [lastName, setLastName] = useState("");
   const [location, setLocation] = useState("");
-  const [needLocation, setNeedLocation] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [found, setFound] = useState<Found | null>(null);
@@ -44,7 +47,9 @@ export function ManageFlow(p: ManageProps) {
   const keepBtn = useRef<HTMLButtonElement>(null);
   const cancelBtn = useRef<HTMLButtonElement>(null);
   const outcomeText = useRef<HTMLParagraphElement>(null);
-  const [missing, setMissing] = useState<{ ref: boolean; last: boolean }>({ ref: false, last: false });
+  const [missing, setMissing] = useState<{ ref: boolean; last: boolean; loc: boolean }>({ ref: false, last: false, loc: false });
+  const askLocation = p.locations.length > 0;
+  const clear = (k: keyof typeof missing) => missing[k] && setMissing((m) => ({ ...m, [k]: false }));
   const focusLater = (el: { current: HTMLElement | null }) => requestAnimationFrame(() => el.current?.focus());
 
   async function post<T>(path: string, body: unknown): Promise<{ status: number; data: T | null }> {
@@ -68,29 +73,31 @@ export function ManageFlow(p: ManageProps) {
     setMessage(null);
     const c = confirmation.trim().toUpperCase();
     const l = lastName.trim();
-    const bad = { ref: !/^[A-Z0-9-]{4,20}$/.test(c), last: !l };
+    const bad = { ref: !/^[A-Z0-9-]{4,20}$/.test(c), last: !l, loc: askLocation && !location };
     setMissing(bad);
-    if (bad.ref || bad.last) {
-      document.getElementById(bad.ref ? "mf-ref" : "mf-last")?.focus();
+    if (bad.ref || bad.last || bad.loc) {
+      document.getElementById(bad.ref ? "mf-ref" : bad.last ? "mf-last" : "mf-loc")?.focus();
       return show("man.enterBoth", false);
     }
-    if (needLocation && !location) return show("man.needLocation");
     inFlight.current = true;
     setBusy(true);
     const { status, data } = await post<LookupResponse>("/api/manage/lookup", {
       confirmation: c,
       lastName: l,
-      location: needLocation ? location : undefined,
+      location: location || undefined,
     });
     inFlight.current = false;
     setBusy(false);
     if (status !== 200 || !data) return show(status === 400 ? "man.notFound" : errorKey(status));
     if (data.status === "need-location") {
-      setNeedLocation(true);
-      return show("man.needLocation");
+      // Without a list there's nothing to choose: "not found" comes with the phone number.
+      if (!askLocation) return show("man.notFound");
+      setMissing({ ref: false, last: false, loc: true });
+      document.getElementById("mf-loc")?.focus();
+      return show("man.needLocation", false);
     }
     if (data.status === "not-found") return show("man.notFound");
-    setFound({ reservation: data.reservation, confirmation: c, lastName: l, location: needLocation ? location : undefined });
+    setFound({ reservation: data.reservation, confirmation: c, lastName: l, location: location || undefined });
     setConfirming(false);
     setOutcome(null);
     requestAnimationFrame(() => resultHeading.current?.focus());
@@ -178,7 +185,7 @@ export function ManageFlow(p: ManageProps) {
     return (
       <div className="two">
         <div className="panel">
-          <form onSubmit={lookup} noValidate>
+          <form className="man-form" onSubmit={lookup} noValidate>
             <div className="form">
               <div className="ff">
                 <label htmlFor="mf-ref">{t("man.ref")}</label>
@@ -188,10 +195,14 @@ export function ManageFlow(p: ManageProps) {
                   autoCapitalize="characters"
                   spellCheck={false}
                   maxLength={20}
+                  required
                   aria-invalid={missing.ref || undefined}
                   aria-describedby={missing.ref && message ? "mf-msg" : undefined}
                   value={confirmation}
-                  onChange={(e) => setConfirmation(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmation(e.target.value);
+                    clear("ref");
+                  }}
                 />
               </div>
               <div className="ff">
@@ -200,20 +211,35 @@ export function ManageFlow(p: ManageProps) {
                   id="mf-last"
                   autoComplete="family-name"
                   maxLength={40}
+                  required
                   aria-invalid={missing.last || undefined}
                   aria-describedby={missing.last && message ? "mf-msg" : undefined}
                   value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
+                  onChange={(e) => {
+                    setLastName(e.target.value);
+                    clear("last");
+                  }}
                 />
               </div>
-              {needLocation ? (
+              {askLocation ? (
                 <div className="ff full">
                   <label htmlFor="mf-loc">{t("man.location")}</label>
-                  <select id="mf-loc" value={location} onChange={(e) => setLocation(e.target.value)}>
+                  <select
+                    id="mf-loc"
+                    required
+                    aria-invalid={missing.loc || undefined}
+                    aria-describedby={missing.loc && message ? "mf-msg" : undefined}
+                    value={location}
+                    onChange={(e) => {
+                      setLocation(e.target.value);
+                      clear("loc");
+                    }}
+                  >
                     <option value="">{t("man.chooseLocation")}</option>
+                    {/* "Advantage Orlando (MCO)": the name it's sorted by, then the code */}
                     {p.locations.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {fullLabel(l)}
+                        {l.code ? `${l.name} (${l.code})` : l.name}
                       </option>
                     ))}
                   </select>
@@ -232,6 +258,7 @@ export function ManageFlow(p: ManageProps) {
                   onClick={() => {
                     setConfirmation("WMC0000001");
                     setLastName("Rivera");
+                    setLocation(p.locations[0]?.id ?? "");
                   }}
                 >
                   {t("man.demo")}

@@ -35,6 +35,9 @@ export const isFlorida = (p: Place | undefined): boolean => !!p && regionOf(p) =
 /** International renter rules apply at US and Puerto Rico locations. */
 export const isUsLocation = (p: Place): boolean => p.country === "US" || p.country === "PR";
 
+/** Where the booking says toll packages are sold at the counter (Advantage, 2026-10-03: US and PR). */
+export const sellsTollPackagesAtCounter = (p: Place): boolean => p.country === "US" || p.country === "PR";
+
 /** IANA time zone for "today" and "now" at a location. */
 const ZONES: Record<string, string | Record<string, string>> = {
   US: { FL: "America/New_York", CA: "America/Los_Angeles", NY: "America/New_York", TX: "America/Chicago", "*": "America/New_York" },

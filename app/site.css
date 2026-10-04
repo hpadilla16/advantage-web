@@ -89,6 +89,9 @@ button{font-family:inherit}
 .hero .wrap{position:relative;z-index:1;padding-block:56px 40px}
 .hero h1{font-size:clamp(32px,4.2vw,48px);font-weight:700;letter-spacing:-.01em;line-height:1.1;margin:14px 0 10px;max-width:18ch}
 .hero .lead{color:rgba(255,255,255,.74);font-size:17px;max-width:52ch}
+.hero .lead .lead-1{display:block;font-weight:600}
+/* About the headline's width, so the longer second line (2026-10-03) stays clear of the car */
+.hero.has-photo .lead{max-width:40ch}
 
 /* search widget */
 .widget{position:relative;z-index:5;margin-top:22px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-1);padding:14px}
@@ -284,7 +287,7 @@ button{font-family:inherit}
 .ff input,.ff select{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);font:500 16px var(--body);padding:0 12px}
 .ff input:focus,.ff select:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px var(--teal-glow)}
 .ff .hint{font-size:12.5px;color:var(--muted);margin-top:4px}
-.ff input[aria-invalid="true"]{border-color:var(--bad)}
+.ff input[aria-invalid="true"],.ff select[aria-invalid="true"]{border-color:var(--bad)}
 .field-err{font-size:12.5px;color:var(--bad);font-weight:600;margin-top:4px}
 .check input[aria-invalid="true"]{outline:2px solid var(--bad);outline-offset:2px}
 .pay-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -648,8 +651,13 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .aff-close :focus-visible{outline-color:var(--accent-on-dark)}
 @media (max-width:860px){.aff-body{grid-template-columns:1fr}}
 @media (max-width:560px){.aff-why{grid-template-columns:1fr}}
-@media (max-width:560px){.aff-form .form{grid-template-columns:1fr}}
-.call-inline{font-weight:600}
+@media (max-width:560px){.aff-form .form,.man-form .form{grid-template-columns:1fr}}
+/* Standalone links (not mid-sentence): 44px tap targets on phones, without moving the layout */
+@media (max-width:760px){.call-inline,.text-link.solo{display:inline-block;padding-block:10px;margin-block:-10px}}
+/* The site's blue for links in a card (Elie, 2026-10-03: the terms link read as plain text) */
+.call-inline{font-weight:600;color:var(--teal-text);text-decoration:none}
+.call-inline:hover{text-decoration:underline;text-underline-offset:3px}
+.text-link{color:var(--teal-text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .req-h{font:600 14px var(--body);margin:0}
 
 /* ---- Footer: a large logo, no tagline, Rent / Company / Support (Advantage, 2026-09-30) ---- */
