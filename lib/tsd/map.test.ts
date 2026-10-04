@@ -111,11 +111,13 @@ describe("pickupPosition: terminal, shuttle or city office", () => {
     expect(pickupPosition("MCO", "in")).toBe("off");
     expect(pickupPosition("DT1", "in")).toBe("city");
     expect(pickupPosition("TIA2", "off")).toBe("city");
+    // Tulum's counter is in the terminal (Advantage, 2026-10-03); TSD has no flag for it.
+    expect(pickupPosition("TQO", "none")).toBe("in");
   });
 
   it("never shows an airport in the table as a city office", () => {
     expect(pickupPosition("IAH", "city")).toBe("off");
-    expect(pickupPosition("TQO", "none")).toBe("off");
+    expect(pickupPosition("FLL", "none")).toBe("off");
   });
 
   it("keeps TSD's flag for an office with no code, and for a location TSD adds later", () => {

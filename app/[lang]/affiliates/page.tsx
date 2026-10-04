@@ -8,7 +8,7 @@ import { AFFILIATE_MESSAGES } from "@/lib/i18n/prefixes";
 
 const PRIVACY = "https://advantage.com/privacy-policy/";
 /** Advantage's affiliate inbox, for questions (Hector, 2026-09-30). */
-const AFFILIATES_EMAIL = "affiliates@advantage.com";
+const AFFILIATES_EMAIL = "affiliates1@advantage.com";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/affiliates">): Promise<Metadata> {
   const { lang } = await params;

@@ -47,7 +47,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <span className="pre">{t("hero.pre")}</span> <HeroLogo />
             <span className="sr">Advantage</span>
           </h1>
-          <p className="lead">{t("hero.lead")}</p>
+          <p className="lead">
+            <span className="lead-1">{t("hero.lead")}</span> {t("hero.lead2")}
+          </p>
           <div className="widget">
             <SearchWidget
               lang={lang}

@@ -37,6 +37,8 @@ export interface BookProps {
   returnLocation?: string;
   flightRequired: boolean;
   extras: BookExtra[];
+  /** US and Puerto Rico: toll packages are sold at the counter (Advantage, 2026-10-03). */
+  tollAtCounter: boolean;
   /** Whether TSD has written terms for this location (else the counter gives them). */
   hasTerms: boolean;
   cards: string[];
@@ -378,6 +380,7 @@ export function BookFlow(p: BookProps) {
                 </div>
                 {/* Coverage isn't listed while booking: one line, the details are in the rental terms (Advantage, 2026-09-30). */}
                 <p className="muted" style={{ marginTop: 12, fontSize: 14 }}>{t("ins.optional")}</p>
+                {p.tollAtCounter ? <p className="muted" style={{ marginTop: 4, fontSize: 14 }}>{t("ext.toll")}</p> : null}
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <button type="button" className="btn btn-primary" onClick={() => setStep("review")}>
@@ -495,6 +498,8 @@ export function BookFlow(p: BookProps) {
                 {coverageKeys(p.region).map((k) => (
                   <li key={k}>{sentence(t(k))}</li>
                 ))}
+                {/* Always here: a location whose only extra was a toll pass (MIA) skips the extras step. */}
+                {p.tollAtCounter ? <li>{t("ext.toll")}</li> : null}
                 <li>
                   {t("req.cancel")}{" "}
                   <a href={p.policiesHref} target="_blank" rel="noopener noreferrer">
