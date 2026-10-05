@@ -25,9 +25,11 @@ export const CLASSES_DIR = "/fleet/classes";
 /**
  * Australia's own fleet (Advantage, 2026-10-04): the same class codes are different cars there
  * (utes, Prados and HiAces with the local operator's livery), so Australian locations show these
- * first. Advantage named the class of each photo, specials (XFAX, XCAE/XCAC) included, so here a
- * special shows its photo. Left out: SFAH (a stock photo with the agency's watermark) and XXAR (a
- * covered car on black; specials elsewhere keep the drawn placeholder).
+ * first. Keyed by country because today every AU location is one operator; a second AU operator
+ * with another fleet would key this by the location's operator instead. Left out: CDAR (the Polo
+ * photo has a painted-in black shadow; the global photo serves), SFAH (a stock photo with the
+ * agency's watermark), and the specials XFAX, XCAE/XCAC, XXAR: a special reads "assigned at
+ * pickup", which one specific car's photo would contradict (ask Advantage what X means there).
  */
 const auFile: Record<string, string> = AU_PHOTOS;
 export const AU_DIR = "/fleet/au";
@@ -71,9 +73,9 @@ function interimPhoto(code: string): ClassPhoto | undefined {
  */
 export function classPhoto(code: string, country?: string): ClassPhoto | undefined {
   const c = code?.toUpperCase();
+  if (classInfo(c).category === "X") return undefined;
   const au = toIso2(country) === "AU" ? auFile[c] : undefined;
   if (au) return { src: `${AU_DIR}/${au}`, kind: "class" };
-  if (classInfo(c).category === "X") return undefined;
   const own = classFile[c];
   if (own) return { src: `${CLASSES_DIR}/${own}`, kind: "class" };
   return interimPhoto(c);

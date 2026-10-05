@@ -1,6 +1,5 @@
 {
  "BSTK": "bstk.jpg",
- "CDAR": "cdar.jpg",
  "CFAR": "cfar.jpg",
  "ECAR": "ecar.jpg",
  "FCAH": "fcar.jpg",
@@ -19,8 +18,5 @@
  "SDAR": "sdar.jpg",
  "SFAR": "sfar.jpg",
  "TDMX": "tdmx.jpg",
- "TFMX": "tfmx.jpg",
- "XCAC": "icac.jpg",
- "XCAE": "icac.jpg",
- "XFAX": "xfax.jpg"
+ "TFMX": "tfmx.jpg"
 }

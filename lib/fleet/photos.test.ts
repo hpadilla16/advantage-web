@@ -49,7 +49,7 @@ describe("classPhoto", () => {
 describe("classPhoto in Australia (Advantage's photos, 2026-10-04)", () => {
   it("shows Australia's own car for the classes its locations offer", () => {
     // The live AU classes (2026-10-05) that Advantage sent a photo for.
-    for (const c of ["CDAR", "CFAR", "IFAR", "FPAX", "IDAR", "SDAR", "SFAR", "LFAX"]) {
+    for (const c of ["CFAR", "IFAR", "FPAX", "IDAR", "SDAR", "SFAR", "LFAX"]) {
       expect(classPhoto(c, "AU")?.src, c).toBe(`${AU_DIR}/${(AU_PHOTOS as Record<string, string>)[c]}`);
       expect(classPhoto(c, "AUS")?.src, c).toBe(classPhoto(c, "AU")?.src);
     }
@@ -62,12 +62,12 @@ describe("classPhoto in Australia (Advantage's photos, 2026-10-04)", () => {
     }
     expect(classPhoto("PKAX", "AU")).toEqual(classPhoto("PKAX"));
     expect(classPhoto("FKAX", "AU")).toEqual(classPhoto("FKAX"));
+    // The Polo's photo isn't clean enough yet: the global CDAR photo serves.
+    expect(classPhoto("CDAR", "AU")).toEqual(classPhoto("CDAR"));
   });
 
-  it("shows the specials Advantage named a photo for, but not the others", () => {
-    expect(classPhoto("XFAX", "AU")?.src).toBe(`${AU_DIR}/xfax.jpg`);
-    expect(classPhoto("XFAX", "US")).toBeUndefined();
-    expect(classPhoto("XXAR", "AU")).toBeUndefined();
+  it("keeps specials photo-less there too: they read 'assigned at pickup'", () => {
+    for (const c of ["XFAX", "XCAC", "XCAE", "XXAR"]) expect(classPhoto(c, "AU"), c).toBeUndefined();
   });
 
   it("every Australian photo it names exists on disk", () => {
