@@ -23,13 +23,13 @@ const classFile: Record<string, string> = CLASS_PHOTOS;
 export const CLASSES_DIR = "/fleet/classes";
 
 /**
- * Australia's own fleet (Advantage, 2026-10-04): the same class codes are different cars there
- * (utes, Prados and HiAces with the local operator's livery), so Australian locations show these
- * first. Keyed by country because today every AU location is one operator; a second AU operator
- * with another fleet would key this by the location's operator instead. Left out: CDAR (the Polo
- * photo has a painted-in black shadow; the global photo serves), SFAH (a stock photo with the
- * agency's watermark), and the specials XFAX, XCAE/XCAC, XXAR: a special reads "assigned at
- * pickup", which one specific car's photo would contradict (ask Advantage what X means there).
+ * Australia's own fleet (Advantage, 2026-10-04): the same class codes are different cars there, so
+ * Australian locations show these first. Keyed by country because today every AU location is one
+ * operator; a second AU operator with another fleet would key this by the location's operator.
+ * Left out: every photo in the local operator's livery (Hector, 2026-10-05: no other brand on the
+ * site; its utes, Prados, HiAces and Corollas need unbranded photos), CDAR (a painted-in black
+ * shadow), SFAH (a stock agency's watermark), and the specials XFAX, XCAE/XCAC, XXAR: a special
+ * reads "assigned at pickup", which one specific car's photo would contradict.
  */
 const auFile: Record<string, string> = AU_PHOTOS;
 export const AU_DIR = "/fleet/au";

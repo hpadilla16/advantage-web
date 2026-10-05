@@ -1,22 +1,10 @@
 {
- "BSTK": "bstk.jpg",
  "CFAR": "cfar.jpg",
  "ECAR": "ecar.jpg",
  "FCAH": "fcar.jpg",
  "FCAR": "fcar.jpg",
- "FPAX": "fpax.jpg",
  "ICAC": "icac.jpg",
  "ICAE": "icac.jpg",
- "IDAH": "idar.jpg",
- "IDAR": "idar.jpg",
  "IFAR": "ifar.jpg",
- "IPAX": "ipax.jpg",
- "IVAX": "ivax.jpg",
- "LFAX": "lfax.jpg",
- "PFAX": "pfax.jpg",
- "SDAH": "sdar.jpg",
- "SDAR": "sdar.jpg",
- "SFAR": "sfar.jpg",
- "TDMX": "tdmx.jpg",
- "TFMX": "tfmx.jpg"
+ "SFAR": "sfar.jpg"
 }

@@ -48,8 +48,8 @@ describe("classPhoto", () => {
 
 describe("classPhoto in Australia (Advantage's photos, 2026-10-04)", () => {
   it("shows Australia's own car for the classes its locations offer", () => {
-    // The live AU classes (2026-10-05) that Advantage sent a photo for.
-    for (const c of ["CFAR", "IFAR", "FPAX", "IDAR", "SDAR", "SFAR", "LFAX"]) {
+    // The live AU classes (2026-10-05) with an unbranded photo from Advantage.
+    for (const c of ["CFAR", "IFAR", "SFAR"]) {
       expect(classPhoto(c, "AU")?.src, c).toBe(`${AU_DIR}/${(AU_PHOTOS as Record<string, string>)[c]}`);
       expect(classPhoto(c, "AUS")?.src, c).toBe(classPhoto(c, "AU")?.src);
     }
@@ -62,8 +62,9 @@ describe("classPhoto in Australia (Advantage's photos, 2026-10-04)", () => {
     }
     expect(classPhoto("PKAX", "AU")).toEqual(classPhoto("PKAX"));
     expect(classPhoto("FKAX", "AU")).toEqual(classPhoto("FKAX"));
-    // The Polo's photo isn't clean enough yet: the global CDAR photo serves.
-    expect(classPhoto("CDAR", "AU")).toEqual(classPhoto("CDAR"));
+    // The Polo's photo isn't clean enough yet, and the operator-liveried ones aren't used: the
+    // global photos serve.
+    for (const c of ["CDAR", "FPAX", "IDAR", "SDAR", "LFAX", "IVAX"]) expect(classPhoto(c, "AU"), c).toEqual(classPhoto(c));
   });
 
   it("keeps specials photo-less there too: they read 'assigned at pickup'", () => {
