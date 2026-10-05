@@ -1,4 +1,6 @@
 import { classInfo, sizeRank } from "./acriss";
+import { toIso2 } from "@/lib/geo";
+import AU_PHOTOS from "./au-photos.json";
 import CLASS_PHOTOS from "./class-photos.json";
 
 /**
@@ -19,6 +21,18 @@ export interface ClassPhoto {
  */
 const classFile: Record<string, string> = CLASS_PHOTOS;
 export const CLASSES_DIR = "/fleet/classes";
+
+/**
+ * Australia's own fleet (Advantage, 2026-10-04): the same class codes are different cars there, so
+ * Australian locations show these first. Keyed by country because today every AU location is one
+ * operator; a second AU operator with another fleet would key this by the location's operator.
+ * Left out: every photo in the local operator's livery (Hector, 2026-10-05: no other brand on the
+ * site; its utes, Prados, HiAces and Corollas need unbranded photos), CDAR (a painted-in black
+ * shadow), SFAH (a stock agency's watermark), and the specials XFAX, XCAE/XCAC, XXAR: a special
+ * reads "assigned at pickup", which one specific car's photo would contradict.
+ */
+const auFile: Record<string, string> = AU_PHOTOS;
+export const AU_DIR = "/fleet/au";
 
 /**
  * INTERIM: body-type stand-ins for classes Advantage's set doesn't cover. From an earlier
@@ -51,14 +65,17 @@ function interimPhoto(code: string): ClassPhoto | undefined {
 }
 
 /**
- * A representative photo for a class: Advantage's own where we have it, otherwise a body-type
+ * A representative photo for a class at a location in `country`: Australia's own where it has one,
+ * then Advantage's own where we have it, otherwise a body-type
  * stand-in, otherwise undefined to keep the drawn placeholder. Specials ("compact or larger,
  * chosen at pickup") keep the placeholder even if the master lists an image, since no one car
  * represents them.
  */
-export function classPhoto(code: string): ClassPhoto | undefined {
+export function classPhoto(code: string, country?: string): ClassPhoto | undefined {
   const c = code?.toUpperCase();
   if (classInfo(c).category === "X") return undefined;
+  const au = toIso2(country) === "AU" ? auFile[c] : undefined;
+  if (au) return { src: `${AU_DIR}/${au}`, kind: "class" };
   const own = classFile[c];
   if (own) return { src: `${CLASSES_DIR}/${own}`, kind: "class" };
   return interimPhoto(c);

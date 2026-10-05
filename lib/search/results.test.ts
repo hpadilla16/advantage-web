@@ -148,6 +148,20 @@ describe("searchResults: photos", () => {
     expect(r.offers.find((o) => o.classCode === "MVAR")?.photo?.src).toBe("/fleet/classes/ivah.jpg");
     expect(r.offers.find((o) => o.classCode === "SFAR")?.photo?.src).toBe("/fleet/classes/sfar.jpg");
   });
+
+  it("an Australian location shows Australia's own car photos", async () => {
+    const { getTsd } = await import("@/lib/tsd");
+    const tsd = getTsd();
+    const all = await tsd.locations();
+    // MCO, moved to Australia: same mock classes, Australia's photos where it has one.
+    const spy = vi.spyOn(tsd, "locations").mockResolvedValue(all.map((l) => (l.id === "MCO" ? { ...l, address: { ...l.address, country: "AU" } } : l)));
+    try {
+      const r = await search({ location: "MCO" });
+      expect(r.offers.find((o) => o.classCode === "SFAR")?.photo?.src).toBe("/fleet/au/sfar.jpg");
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe("searchResults: driver rules", () => {

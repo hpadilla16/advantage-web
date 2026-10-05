@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import nextConfig from "@/next.config";
+import AU_PHOTOS from "./au-photos.json";
 import CLASS_PHOTOS from "./class-photos.json";
-import { classPhoto, CLASSES_DIR, INTERIM_DIR } from "./photos";
+import { AU_DIR, classPhoto, CLASSES_DIR, INTERIM_DIR } from "./photos";
 
 const src = (code: string) => classPhoto(code)?.src;
 
@@ -41,6 +42,38 @@ describe("classPhoto", () => {
     }
     for (const c of ["ECAR", "CFAR", "IFAR", "SFAR", "MVAR"]) {
       expect(existsSync(join(process.cwd(), "public", src(c)!))).toBe(true);
+    }
+  });
+});
+
+describe("classPhoto in Australia (Advantage's photos, 2026-10-04)", () => {
+  it("shows Australia's own car for the classes its locations offer", () => {
+    // The live AU classes (2026-10-05) with an unbranded photo from Advantage.
+    for (const c of ["CFAR", "IFAR", "SFAR"]) {
+      expect(classPhoto(c, "AU")?.src, c).toBe(`${AU_DIR}/${(AU_PHOTOS as Record<string, string>)[c]}`);
+      expect(classPhoto(c, "AUS")?.src, c).toBe(classPhoto(c, "AU")?.src);
+    }
+  });
+
+  it("leaves every other country, and a class Australia has no photo for, as before", () => {
+    for (const c of ["CDAR", "IFAR", "SFAR"]) {
+      expect(classPhoto(c, "US")).toEqual(classPhoto(c));
+      expect(classPhoto(c, "MX")).toEqual(classPhoto(c));
+    }
+    expect(classPhoto("PKAX", "AU")).toEqual(classPhoto("PKAX"));
+    expect(classPhoto("FKAX", "AU")).toEqual(classPhoto("FKAX"));
+    // The Polo's photo isn't clean enough yet, and the operator-liveried ones aren't used: the
+    // global photos serve.
+    for (const c of ["CDAR", "FPAX", "IDAR", "SDAR", "LFAX", "IVAX"]) expect(classPhoto(c, "AU"), c).toEqual(classPhoto(c));
+  });
+
+  it("keeps specials photo-less there too: they read 'assigned at pickup'", () => {
+    for (const c of ["XFAX", "XCAC", "XCAE", "XXAR"]) expect(classPhoto(c, "AU"), c).toBeUndefined();
+  });
+
+  it("every Australian photo it names exists on disk", () => {
+    for (const [code, file] of Object.entries(AU_PHOTOS as Record<string, string>)) {
+      expect(existsSync(join(process.cwd(), "public", AU_DIR, file)), `${code} -> ${file}`).toBe(true);
     }
   });
 });
