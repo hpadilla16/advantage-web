@@ -203,7 +203,7 @@ export async function searchResults(q: SearchQuery, lang: Locale, context?: Requ
         minAge: o.minAge,
         freeMiles: o.freeMiles,
         debitAllowed: debitAllowed(o.classCode),
-        photo: classPhoto(o.classCode),
+        photo: classPhoto(o.classCode, location.address.country),
         estimate: o.pricing
           ? incompleteIf(feeMissing(fee, o.classCode, o.pricing), buildEstimate({ pricing: o.pricing, currency: o.currency, counterCharges }))
           : undefined,
