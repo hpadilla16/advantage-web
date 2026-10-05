@@ -5,7 +5,7 @@
 
 const ISO3_TO_2: Record<string, string> = {
   USA: "US", MEX: "MX", CRI: "CR", DOM: "DO", JAM: "JM", CYM: "KY", GTM: "GT",
-  CYP: "CY", ROU: "RO", ALB: "AL", CAN: "CA", AUS: "AU", PRI: "PR",
+  CYP: "CY", ROU: "RO", ALB: "AL", CAN: "CA", AUS: "AU", PRI: "PR", GRC: "GR",
 };
 
 /** "USA" → "US", "us" → "US"; unknown values pass through upper-cased. */
