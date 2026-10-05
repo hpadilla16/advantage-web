@@ -124,18 +124,18 @@ button{font-family:inherit}
 .ta-acc:hover{background:var(--surface-3)}
 .ta-acc .n{margin-left:6px;font-weight:600;font-size:12.5px;color:var(--muted)}
 /* Country flags (Advantage, 2026-10-05): 4:3, a hairline edge keeps white flags visible on white and dark */
-.flag{flex:none;display:inline-block;width:22px;height:16.5px;border-radius:3px;object-fit:cover;outline:1px solid rgba(11,13,19,.14);outline-offset:-1px;vertical-align:-3px}
+.flag{flex:none;display:inline-block;width:24px;height:18px;border-radius:3px;object-fit:cover;outline:1px solid rgba(11,13,19,.14);outline-offset:-1px;vertical-align:-3px}
 .flag-sm{width:20px;height:15px}
 .flag-lg{width:28px;height:21px;border-radius:4px}
 :root[data-theme="dark"] .flag{outline-color:rgba(255,255,255,.18)}
 .ta-acc-t{display:inline-flex;align-items:center;gap:10px}
 .ta-group{display:flex;align-items:center;gap:8px}
-.loc-country{margin-bottom:28px;scroll-margin-top:calc(var(--nav-h) + 16px)}
+.loc-country{margin-bottom:28px;scroll-margin-top:calc(var(--nav-h) + env(safe-area-inset-top,0px) + 16px)}
 .loc-h{display:flex;align-items:center;gap:12px;font-size:20px;margin-bottom:12px}
 .intl-head{margin:40px 0 24px;padding-top:28px;border-top:1px solid var(--line)}
 .intl-head h2{font-size:24px}
 .intl-head .muted{margin:4px 0 16px;font-size:14.5px}
-.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}
 .jump a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:600;font-size:14px;text-decoration:none}
 .jump a:hover{border-color:var(--teal-text)}
 .jump a:focus-visible{outline:2px solid var(--teal-text);outline-offset:2px}

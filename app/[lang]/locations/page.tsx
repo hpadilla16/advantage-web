@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Flag } from "@/components/Flag";
 import { LocationCard } from "@/components/LocationCard";
-import { toIso2 } from "@/lib/geo";
+import { isUsLocation, toIso2 } from "@/lib/geo";
 import { isLocale, translator } from "@/lib/i18n";
 import { intlLocale } from "@/lib/i18n/format";
 import { activeLocations } from "@/lib/search/locations";
@@ -34,15 +34,16 @@ export default async function Locations({ params }: PageProps<"/[lang]/locations
     const code = toIso2(list[0].address.country) ?? "";
     return { name, list, code, anchor: `country-${(code || name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}` };
   });
-  const home = countries.filter((c) => c.code === "US" || c.code === "PR");
+  const home = countries.filter((c) => isUsLocation({ country: c.code }));
   const abroad = countries.filter((c) => !home.includes(c)).sort((a, b) => a.name.localeCompare(b.name, intlLocale(lang)));
   const abroadCount = abroad.reduce((n, c) => n + c.list.length, 0);
-  const section = (c: (typeof countries)[number]) => (
+  // The countries under "International Locations" are h3s, below its h2.
+  const section = (c: (typeof countries)[number], H: "h2" | "h3" = "h2") => (
     <section key={c.name} id={c.anchor} className="loc-country" aria-labelledby={`${c.anchor}-h`}>
-      <h2 id={`${c.anchor}-h`} className="loc-h">
+      <H id={`${c.anchor}-h`} className="loc-h">
         <Flag country={c.code} size="lg" />
         {c.name}
-      </h2>
+      </H>
       <div className="grid3">
         {c.list.map((l) => (
           <LocationCard key={l.id} location={l} lang={lang} today={today} />
@@ -61,7 +62,7 @@ export default async function Locations({ params }: PageProps<"/[lang]/locations
       </section>
       <div className="wrap" style={{ paddingBlock: "24px 60px" }}>
         {locations.length === 0 ? <p className="muted">{t("err.unavailable")}</p> : null}
-        {home.map(section)}
+        {home.map((c) => section(c))}
         {abroad.length ? (
           <>
             <div className="intl-head">
@@ -70,16 +71,20 @@ export default async function Locations({ params }: PageProps<"/[lang]/locations
                 {t(abroad.length === 1 ? "loc.nCountry" : "loc.nCountries", { n: abroad.length })} ·{" "}
                 {t(abroadCount === 1 ? "loc.nLocation" : "loc.nLocations", { n: abroadCount })}
               </p>
-              <nav className="jump" aria-label={t("loc.jump")}>
-                {abroad.map((c) => (
-                  <a key={c.anchor} href={`#${c.anchor}`}>
-                    <Flag country={c.code} />
-                    {c.name}
-                  </a>
-                ))}
+              <nav aria-label={t("loc.jump")}>
+                <ul className="jump">
+                  {abroad.map((c) => (
+                    <li key={c.anchor}>
+                      <a href={`#${c.anchor}`}>
+                        <Flag country={c.code} />
+                        {c.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
               </nav>
             </div>
-            {abroad.map(section)}
+            {abroad.map((c) => section(c, "h3"))}
           </>
         ) : null}
       </div>

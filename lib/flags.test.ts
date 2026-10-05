@@ -10,9 +10,11 @@ describe("country flags", () => {
     }
   });
 
-  it("covers every country Advantage operates in (2026-10-05)", () => {
-    for (const c of ["US", "PR", "AL", "AU", "CA", "KY", "CR", "CY", "GR", "GT", "JM", "MX", "RO"]) {
-      expect(flagSrc(c), c).toMatch(/^\/flags\/[a-z]{2}\.(svg|png)$/);
+  it("covers every country Advantage operates in (2026-10-05), by its two- or three-letter code", () => {
+    const countries = { US: "USA", PR: "PRI", AL: "ALB", AU: "AUS", CA: "CAN", KY: "CYM", CR: "CRI", CY: "CYP", GR: "GRC", GT: "GTM", JM: "JAM", MX: "MEX", RO: "ROU" };
+    for (const [two, three] of Object.entries(countries)) {
+      expect(flagSrc(two), two).toMatch(/^\/flags\/[a-z]{2}\.(svg|png)$/);
+      expect(flagSrc(three), three).toBe(flagSrc(two));
     }
   });
 

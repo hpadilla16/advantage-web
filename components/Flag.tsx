@@ -7,7 +7,8 @@ import { flagSrc } from "@/lib/flags";
 export function Flag({ country, size = "md" }: { country?: string; size?: "sm" | "md" | "lg" }) {
   const src = flagSrc(country);
   if (!src) return null;
-  const w = size === "lg" ? 28 : size === "sm" ? 20 : 22;
+  // Whole pixels, 4:3: 20x15, 24x18, 28x21.
+  const w = size === "lg" ? 28 : size === "sm" ? 20 : 24;
   // eslint-disable-next-line @next/next/no-img-element -- a 2 KB static icon: no optimizer needed
-  return <img className={`flag flag-${size}`} src={src} alt="" aria-hidden="true" width={w} height={(w * 3) / 4} decoding="async" />;
+  return <img className={`flag flag-${size}`} src={src} alt="" width={w} height={(w * 3) / 4} decoding="async" />;
 }
