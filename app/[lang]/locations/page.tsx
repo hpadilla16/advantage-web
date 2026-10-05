@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Flag } from "@/components/Flag";
 import { LocationCard } from "@/components/LocationCard";
+import { toIso2 } from "@/lib/geo";
 import { isLocale, translator } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n/format";
 import { activeLocations } from "@/lib/search/locations";
 import { todayInOrlando } from "@/lib/search/widget";
 import { alternates } from "@/lib/seo";
@@ -25,6 +28,28 @@ export default async function Locations({ params }: PageProps<"/[lang]/locations
     const k = countryLabel(l.address.country, l.address.countryName, lang);
     byCountry.set(k, [...(byCountry.get(k) ?? []), l]);
   }
+  // The United States and Puerto Rico first, then "International Locations" in alphabetical order
+  // with a flag shortcut to each country (Advantage, 2026-10-05).
+  const countries = [...byCountry.entries()].map(([name, list]) => {
+    const code = toIso2(list[0].address.country) ?? "";
+    return { name, list, code, anchor: `country-${(code || name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}` };
+  });
+  const home = countries.filter((c) => c.code === "US" || c.code === "PR");
+  const abroad = countries.filter((c) => !home.includes(c)).sort((a, b) => a.name.localeCompare(b.name, intlLocale(lang)));
+  const abroadCount = abroad.reduce((n, c) => n + c.list.length, 0);
+  const section = (c: (typeof countries)[number]) => (
+    <section key={c.name} id={c.anchor} className="loc-country" aria-labelledby={`${c.anchor}-h`}>
+      <h2 id={`${c.anchor}-h`} className="loc-h">
+        <Flag country={c.code} size="lg" />
+        {c.name}
+      </h2>
+      <div className="grid3">
+        {c.list.map((l) => (
+          <LocationCard key={l.id} location={l} lang={lang} today={today} />
+        ))}
+      </div>
+    </section>
+  );
 
   return (
     <>
@@ -36,16 +61,27 @@ export default async function Locations({ params }: PageProps<"/[lang]/locations
       </section>
       <div className="wrap" style={{ paddingBlock: "24px 60px" }}>
         {locations.length === 0 ? <p className="muted">{t("err.unavailable")}</p> : null}
-        {[...byCountry.entries()].map(([country, list]) => (
-          <section key={country} style={{ marginBottom: 28 }}>
-            <h2 style={{ fontSize: 20, marginBottom: 12 }}>{country}</h2>
-            <div className="grid3">
-              {list.map((l) => (
-                <LocationCard key={l.id} location={l} lang={lang} today={today} />
-              ))}
+        {home.map(section)}
+        {abroad.length ? (
+          <>
+            <div className="intl-head">
+              <h2>{t("loc.intlTitle")}</h2>
+              <p className="muted">
+                {t(abroad.length === 1 ? "loc.nCountry" : "loc.nCountries", { n: abroad.length })} ·{" "}
+                {t(abroadCount === 1 ? "loc.nLocation" : "loc.nLocations", { n: abroadCount })}
+              </p>
+              <nav className="jump" aria-label={t("loc.jump")}>
+                {abroad.map((c) => (
+                  <a key={c.anchor} href={`#${c.anchor}`}>
+                    <Flag country={c.code} />
+                    {c.name}
+                  </a>
+                ))}
+              </nav>
             </div>
-          </section>
-        ))}
+            {abroad.map(section)}
+          </>
+        ) : null}
       </div>
     </>
   );

@@ -10,6 +10,7 @@ import { advantageName, fullLabel, identityOf } from "@/lib/locations/identity";
 import { searchToParams, type SearchDefaults } from "@/lib/search/params";
 import type { WidgetLocation } from "@/lib/search/widget";
 import { pickupKind } from "@/lib/locations/pickup";
+import { Flag } from "./Flag";
 import { Icon } from "./icons";
 
 interface Props {
@@ -257,7 +258,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     </button>
   );
 
-  const group = (key: "us" | "intl", title: string, count: number, body: React.ReactNode) => (
+  const group = (key: "us" | "intl", title: string, count: number, body: React.ReactNode, flag?: string) => (
     <div className="ta-sec">
       <button
         type="button"
@@ -271,8 +272,11 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
           if (opening) requestAnimationFrame(() => scrollToTop(heading));
         }}
       >
-        <span>
-          {title} <span className="n">{count}</span>
+        <span className="ta-acc-t">
+          <Flag country={flag} />
+          <span>
+            {title} <span className="n">{count}</span>
+          </span>
         </span>
         <span className="chev" aria-hidden="true" />
       </button>
@@ -427,7 +431,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                 </button>
               </div>
               <div className="ta-list" ref={listRef}>
-                {group("us", t("w.groupUS"), usList.length + soon.filter((c) => c.us).length, [...usList.map(row), ...soonRows(true)])}
+                {group("us", t("w.groupUS"), usList.length + soon.filter((c) => c.us).length, [...usList.map(row), ...soonRows(true)], "US")}
                 {intlCount
                   ? group(
                       "intl",
@@ -436,7 +440,10 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                       [
                         ...intlGroups.map(([country, items]) => (
                           <div key={country} role="group" aria-label={country}>
-                            <div className="ta-group">{country}</div>
+                            <div className="ta-group">
+                              <Flag country={items[0]?.country} size="sm" />
+                              {country}
+                            </div>
                             {items.map(row)}
                           </div>
                         )),
