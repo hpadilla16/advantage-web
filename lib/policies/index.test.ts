@@ -43,7 +43,9 @@ describe("reflow: policy text pasted with a break on every line", () => {
     expect(reflow(pasted)).toBe(
       "You must return the vehicle in the same condition as it was in when you received it. The Supplier will charge you at their own rates for any excessive staining/soiling.",
     );
-    expect(reflow(["one", "two"].join("\r\n"))).toBe("one two");
+    expect(reflow(["Windows line endings join the same way, as", "this line shows"].join("\r\n"))).toBe(
+      "Windows line endings join the same way, as this line shows",
+    );
   });
 
   it("keeps real paragraphs and lists", () => {
