@@ -48,6 +48,14 @@ describe("reflow: policy text pasted with a break on every line", () => {
     );
   });
 
+  it("joins after a line of 30+ characters only, and stays fast on a huge line", () => {
+    expect(reflow(`${"a".repeat(30)}\nb`)).toBe(`${"a".repeat(30)} b`);
+    expect(reflow(`${"a".repeat(29)}\nb`)).toBe(`${"a".repeat(29)}\nb`);
+    const start = performance.now();
+    reflow(`${"word ".repeat(40_000)}\nmore`);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
   it("keeps real paragraphs and lists", () => {
     const keep = (lines: string[], sep = "\n") => expect(reflow(lines.join(sep))).toBe(lines.join(sep));
     keep(["First rule.", "Second rule."], "\n\n");

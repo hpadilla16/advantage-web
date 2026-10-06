@@ -46,7 +46,8 @@ export function reflow(text: string): string {
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+\n/g, "\n")
     // The line before is at least 30 characters, as a wrapped line is: short list items stay apart.
-    .replace(/(?<=^.{29,}[^\s.!?:;])\n\s*(?=\p{Ll})/gmu, " ")
+    // The \n comes first so the lookbehind only runs at line breaks (linear, not per character).
+    .replace(/\n(?<=^.{29,}[^\s.!?:;]\n)\s*(?=\p{Ll})/gmu, " ")
     .trim();
 }
 
