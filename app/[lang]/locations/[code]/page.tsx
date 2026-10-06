@@ -150,7 +150,7 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
             {t("loc.atCounter")}
           </h2>
           {content ? (
-            <div className="two-col" style={{ marginTop: 10 }}>
+            <div className="two-col">
               <div>
                 <h3>{t("loc.charges")}</h3>
                 {always.length || maybe.length ? (

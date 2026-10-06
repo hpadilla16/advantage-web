@@ -38,12 +38,15 @@ export function policiesFor(all: Policy[], lang: string, phone?: string): Policy
  * A break, or a run of blank lines, is joined into a space only mid-sentence: the line before
  * doesn't end a sentence and the next one starts in lower case. Live policies break on purpose
  * before capitals ("CANCELLATION POLICY", "20EUR per day / 75-85 Years", price lists): those stay.
+ * On the 28 live locations (2026-10-06, EN and ES) this joins only MCO's Cleaning and YVR's Age,
+ * Deposit and Additional drivers, all wrapped mid-sentence.
  */
 export function reflow(text: string): string {
   return text
     .replace(/\r\n?/g, "\n")
     .replace(/[ \t]+\n/g, "\n")
-    .replace(/([^\s.!?:;])\n\s*(?=\p{Ll})/gu, "$1 ")
+    // The line before is at least 30 characters, as a wrapped line is: short list items stay apart.
+    .replace(/(?<=^.{29,}[^\s.!?:;])\n\s*(?=\p{Ll})/gmu, " ")
     .trim();
 }
 

@@ -55,5 +55,8 @@ describe("reflow: policy text pasted with a break on every line", () => {
     keep(["CANCELLATION POLICY", "If your reservation is cancelled"]);
     keep(["Underage 20EUR per day", "75-85 Years 10EUR per day"]);
     keep(["Areas not allowed:", "Bovilla Lake", "Osumi Canyon"]);
+    // Short lowercase list items aren't a wrapped line.
+    keep(["Documents", "passport", "driver's licence", "credit card"]);
+    keep(["Documentos", "pasaporte", "licencia de conducir"]);
   });
 });

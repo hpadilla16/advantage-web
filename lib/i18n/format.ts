@@ -53,7 +53,7 @@ export function formatDate(date: string, locale: Locale): string {
   );
 }
 
-/** Minutes since midnight or "HH:mm" → "10:00 AM" (en) / "10:00" (es). 1439 reads as midnight. */
+/** Minutes since midnight or "HH:mm" → "10:00 AM" (en) / "10:00" (es). 1439 reads as 11:59 PM. */
 export function formatTime(value: number | string, locale: Locale): string {
   let minutes = typeof value === "number" ? value : Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
   // A "2400" close is the day's last minute: 11:59 PM, so a whole day reads "12:00 AM – 11:59 PM"
