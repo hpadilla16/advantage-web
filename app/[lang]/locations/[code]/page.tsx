@@ -145,7 +145,10 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
         </section>
 
         <section className="panel" aria-labelledby="at-counter">
-          <h2 id="at-counter">{t("loc.atCounter")}</h2>
+          {/* Not shown (Advantage, 2026-10-06), still the section's name for screen readers. */}
+          <h2 id="at-counter" className="sr">
+            {t("loc.atCounter")}
+          </h2>
           {content ? (
             <div className="two-col" style={{ marginTop: 10 }}>
               <div>
@@ -207,12 +210,8 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
                 )}
               </div>
             </div>
-          ) : (
-            <p className="muted" style={{ fontSize: 14, marginTop: 6 }}>
-              {t("loc.notConfirmed")}
-            </p>
-          )}
-          <h3 style={{ marginTop: 16 }}>{t("loc.bring")}</h3>
+          ) : null}
+          <h3 style={{ marginTop: content ? 16 : 0 }}>{t("loc.bring")}</h3>
           <ul style={{ fontSize: 14, paddingLeft: 18, margin: "6px 0 0", display: "grid", gap: 4 }}>
             <li>{t("loc.bring1")}</li>
             <li>{content?.deposit.debitAccepted === "no" ? t("loc.bring2Credit") : t("loc.bring2")}</li>

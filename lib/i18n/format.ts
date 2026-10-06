@@ -56,7 +56,9 @@ export function formatDate(date: string, locale: Locale): string {
 /** Minutes since midnight or "HH:mm" → "10:00 AM" (en) / "10:00" (es). 1439 reads as midnight. */
 export function formatTime(value: number | string, locale: Locale): string {
   let minutes = typeof value === "number" ? value : Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
-  if (minutes >= 1439) minutes = 0; // the day's last minute (a "2400" close) is shown as midnight
+  // A "2400" close is the day's last minute: 11:59 PM, so a whole day reads "12:00 AM – 11:59 PM"
+  // (Advantage, 2026-10-06), not "12:00 AM – 12:00 AM".
+  if (minutes > 1439) minutes = 1439;
   const h = Math.floor(minutes / 60);
   const m = String(minutes % 60).padStart(2, "0");
   if (locale === "es") return `${String(h).padStart(2, "0")}:${m}`;

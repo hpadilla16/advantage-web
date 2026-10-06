@@ -29,7 +29,22 @@ export function policiesFor(all: Policy[], lang: string, phone?: string): Policy
       return true;
     })
     .sort((a, b) => rank(a.type) - rank(b.type))
-    .map((p) => ({ ...p, text: withoutEmails(p.text, p.language === "SPANISH" ? "es" : "en", phone) }));
+    .map((p) => ({ ...p, text: reflow(withoutEmails(p.text, p.language === "SPANISH" ? "es" : "en", phone)) }));
+}
+
+/**
+ * Some operators paste policy text with a hard break at the end of every line, so a paragraph
+ * shows as one short line each (Advantage, 2026-10-06: "Cleaning – needs to be single paragraph").
+ * A break, or a run of blank lines, is joined into a space only mid-sentence: the line before
+ * doesn't end a sentence and the next one starts in lower case. Live policies break on purpose
+ * before capitals ("CANCELLATION POLICY", "20EUR per day / 75-85 Years", price lists): those stay.
+ */
+export function reflow(text: string): string {
+  return text
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/([^\s.!?:;])\n\s*(?=\p{Ll})/gu, "$1 ")
+    .trim();
 }
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;

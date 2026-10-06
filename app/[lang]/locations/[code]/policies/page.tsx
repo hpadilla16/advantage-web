@@ -78,7 +78,7 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
           <Link className="btn btn-ghost btn-sm" href={`/${lang}/locations/${l.slug}`}>
             {t("pol.back", { loc: l.name })}
           </Link>
-          <a className="btn btn-ghost btn-sm" href={`tel:${(l.phone ?? "18007775500").replace(/[^\d+]/g, "")}`}>
+          <a className="btn btn-ghost btn-sm btn-call" href={`tel:${(l.phone ?? "18007775500").replace(/[^\d+]/g, "")}`}>
             <Icon.phone style={{ width: 16, height: 16 }} /> {l.phone ?? "1-800-777-5500"}
           </a>
         </div>

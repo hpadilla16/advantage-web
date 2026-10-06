@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Policy } from "@/lib/domain/types";
-import { policiesFor, withoutEmails } from ".";
+import { policiesFor, reflow, withoutEmails } from ".";
 
 const p = (type: string, language = "ENGLISH", text = type): Policy => ({ type, language, text });
 
@@ -29,5 +29,31 @@ describe("no email in policy text", () => {
     // English policy on the Spanish page: the replacement follows the policy's language.
     expect(out[0].text).toBe("For more information contact us on 360-555-0100");
     expect(withoutEmails("Escríbenos a a.b@x.mx.", "es")).toBe("Escríbenos a 1-800-777-5500.");
+  });
+});
+
+describe("reflow: policy text pasted with a break on every line", () => {
+  it("makes the Cleaning policy one paragraph (Advantage, 2026-10-06)", () => {
+    const pasted = [
+      "You must return the vehicle in the same condition",
+      "as it was in when you received it. The Supplier will",
+      "charge you at their own rates for any excessive",
+      "staining/soiling.",
+    ].join("\n\n");
+    expect(reflow(pasted)).toBe(
+      "You must return the vehicle in the same condition as it was in when you received it. The Supplier will charge you at their own rates for any excessive staining/soiling.",
+    );
+    expect(reflow(["one", "two"].join("\r\n"))).toBe("one two");
+  });
+
+  it("keeps real paragraphs and lists", () => {
+    const keep = (lines: string[], sep = "\n") => expect(reflow(lines.join(sep))).toBe(lines.join(sep));
+    keep(["First rule.", "Second rule."], "\n\n");
+    keep(["Bring:", "- a licence", "- a card"]);
+    keep(["Steps", "1. Call us", "2. Wait"]);
+    // Breaks the live policies make on purpose (2026-10-06): a heading, a price list.
+    keep(["CANCELLATION POLICY", "If your reservation is cancelled"]);
+    keep(["Underage 20EUR per day", "75-85 Years 10EUR per day"]);
+    keep(["Areas not allowed:", "Bovilla Lake", "Osumi Canyon"]);
   });
 });

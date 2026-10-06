@@ -29,6 +29,11 @@ describe("i18n", () => {
     expect(formatDate("2026-10-17", "en")).toBe("Sat, Oct 17");
     expect(formatTime("13:30", "en")).toBe("1:30 PM");
     expect(formatTime(600, "es")).toBe("10:00");
+    // A whole day reads "12:00 AM – 11:59 PM", not "12:00 AM – 12:00 AM" (Advantage, 2026-10-06).
+    expect(formatTime(0, "en")).toBe("12:00 AM");
+    expect(formatTime(1439, "en")).toBe("11:59 PM");
+    expect(formatTime("24:00", "en")).toBe("11:59 PM");
+    expect(formatTime(1439, "es")).toBe("23:59");
   });
 
   it("serves the FAQ in both languages", () => {
