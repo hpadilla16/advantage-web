@@ -49,8 +49,8 @@ const render = async (code = "mco", lang = "en") =>
 describe("/[lang]/locations/[code]/policies (mock TSD)", () => {
   it("shows the location's full policies with the counter-services note", async () => {
     const html = await render("mco");
-    expect(html).toMatch(/added at the counter/i); // the optional-services note
-    expect(html).toMatch(/Rental terms &amp; policies/);
+    expect(html).toMatch(/available at the counter\. Child seats are subject to availability/i); // the optional-services note
+    expect(html).toMatch(/Rental Terms &amp; Policies/);
     // MCO's mock policies include an AGE category; its text is shown.
     expect(html).toMatch(/underage fee|at least 21/i);
   });

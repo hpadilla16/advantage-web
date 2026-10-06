@@ -673,6 +673,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 @media (max-width:760px){.call-inline,.text-link.solo{display:inline-block;padding-block:10px;margin-block:-10px}}
 /* The site's blue for links in a card (Elie, 2026-10-03: the terms link read as plain text) */
 .call-inline{font-weight:600;color:var(--teal-text);text-decoration:none}
+.btn-call{color:var(--teal-text)}
 .call-inline:hover{text-decoration:underline;text-underline-offset:3px}
 .text-link{color:var(--teal-text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .req-h{font:600 14px var(--body);margin:0}

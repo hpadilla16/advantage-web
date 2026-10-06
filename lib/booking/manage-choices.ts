@@ -10,7 +10,7 @@ export interface ManageChoice {
 /**
  * The pick-up locations Manage booking offers, sorted by the Advantage name ("Advantage Orlando"),
  * the way customers know it. The offices taken off the site can still have bookings to look up
- * (LCAC01, EEO, SMB, IAH). No live locations means the list couldn't load (activeLocations answers
+ * (EEO, SMB, IAH). No live locations means the list couldn't load (activeLocations answers
  * an outage with []): then nothing is offered, rather than only the closed offices, and only a
  * known confirmation prefix can find a booking. Sorted here, on the server, so the browser renders
  * the same order.
