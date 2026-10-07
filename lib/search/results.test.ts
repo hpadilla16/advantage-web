@@ -170,6 +170,24 @@ describe("searchResults: driver rules", () => {
     expect(r.rules).toMatchObject({ creditCardOnly: true, deposit: 100000, milesPerDay: 150, notes: ["florida-local"] });
   });
 
+  it("Florida resident rules are stated at a Florida location, as a condition (not asked, 2026-10-07)", async () => {
+    const r = await search({ location: "MCO" });
+    expect(r.rules.notes).toContain("florida-resident");
+    expect(r.rules.floridaResident).toEqual({ creditOnly: true, deposit: 100000, milesPerDay: 150 });
+    // The default terms stay the default: debit allowed, no mileage cap shown.
+    expect(r.rules).toMatchObject({ creditCardOnly: false, milesPerDay: undefined });
+    // A Florida location with no confirmed sheet (as every live one is today) still says credit only.
+    const mia = await search({ location: "MIA" });
+    expect(mia.rules.notes).toContain("florida-resident");
+    expect(mia.rules.floridaResident).toMatchObject({ creditOnly: true });
+    expect(mia.rules.floridaResident?.deposit).toBeUndefined();
+    // Not outside Florida, and not twice for an old link that already said "Florida local".
+    expect((await search({ location: "CUN" })).rules.floridaResident).toBeUndefined();
+    const local = await search({ location: "MCO", floridaLocal: "1" });
+    expect(local.rules.notes).not.toContain("florida-resident");
+    expect(local.rules.floridaResident).toBeUndefined();
+  });
+
   it("the Florida-local answer is ignored outside Florida", async () => {
     const r = await search({ location: "CUN", floridaLocal: "1" });
     expect(r.rules.notes).not.toContain("florida-local");
@@ -178,7 +196,7 @@ describe("searchResults: driver rules", () => {
 
   it("a US location always states the international renters' credit card rule (no residence asked)", async () => {
     const r = await search({ location: "MCO" });
-    expect(r.rules).toMatchObject({ creditCardOnly: false, notes: ["international"] });
+    expect(r.rules).toMatchObject({ creditCardOnly: false, notes: ["florida-resident", "international"] });
     // An old link with a residence still works, and changes nothing.
     expect((await search({ location: "MCO", residence: "MX" })).rules).toEqual(r.rules);
     expect((await search({ location: "CUN" })).rules.notes).not.toContain("international");

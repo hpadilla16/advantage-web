@@ -5,7 +5,6 @@ import { countryLabel } from "@/lib/text";
 import type { SearchDefaults } from "./params";
 
 export type { SearchDefaults } from "./params";
-export { isFlorida } from "@/lib/geo";
 
 /** What the search widget needs about a location: nothing more crosses to the browser. */
 export interface WidgetLocation {

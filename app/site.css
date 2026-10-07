@@ -520,9 +520,10 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 :root[data-theme="dark"] .hero.has-photo .lead{color:rgba(255,255,255,.78)}
 /* "Make a Reservation with" + the logo's word (Hector-approved, 2026-10-01) */
 .hero.has-photo h1{max-width:none;margin:0}
-.hero.has-photo .pre{display:block;font:800 clamp(30px,4.2vw,54px)/1.05 var(--display);letter-spacing:-.025em}
+/* A smaller hero (Advantage, 2026-10-07) */
+.hero.has-photo .pre{display:block;font:800 clamp(26px,3.2vw,40px)/1.05 var(--display);letter-spacing:-.025em}
 /* Raised above the bar only while it travels (HeroLogo sets z-index); never catches clicks */
-.hero-word{position:relative;display:block;width:clamp(260px,48vw,640px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
+.hero-word{position:relative;display:block;width:clamp(220px,34vw,460px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
 :root[data-theme="dark"] .hero-word{--hw-shine:#8CB0FF}
 /* The phone menu and the phone sheets cover the banner (the desktop dropdowns don't) */
 body:has(#mobile-menu:not([hidden])) .hero-word{opacity:0!important}

@@ -109,9 +109,7 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
     { href: `/${lang}/manage`, label: text.manage, match: (p: string) => p.startsWith(`/${lang}/manage`) },
     { href: `/${lang}/affiliates`, label: text.affiliates, match: (p: string) => p.startsWith(`/${lang}/affiliates`) },
   ];
-  // The larger logo needs the room (Advantage, 2026-09-30): Affiliates is in the footer and the
-  // phone menu, not the desktop bar.
-  const barLinks = links.filter((l) => l.href !== `/${lang}/affiliates`);
+  // Affiliates is back in the bar, before Help (Advantage, 2026-10-07).
 
   const langSwitch = (
     <div className="seg" role="group" aria-label={text.language}>
@@ -130,7 +128,7 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
           <Logo />
         </Link>
         <nav className="nav-links" aria-label={text.mainNav}>
-          {barLinks.map((l) => (
+          {links.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.match(pathname) ? "page" : undefined}>
               {l.label}
             </Link>

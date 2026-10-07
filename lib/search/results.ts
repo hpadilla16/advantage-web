@@ -44,7 +44,12 @@ export interface DriverRules {
   /** Free miles per day for Florida locals; undefined = unlimited / not stated. */
   milesPerDay?: number;
   /** Specific rules for this driver, shown at the top of results and on review. */
-  notes: ("florida-local" | "international" | "no-debit" | "min-age" | "young-fee")[];
+  notes: ("florida-local" | "florida-resident" | "international" | "no-debit" | "min-age" | "young-fee")[];
+  /**
+   * The location's rules for Florida residents, stated as a condition ("Florida residents: …"):
+   * the search no longer asks (Advantage, 2026-10-07), so they're shown to everyone there.
+   */
+  floridaResident?: { creditOnly: boolean; deposit?: number; milesPerDay?: number };
   /** Youngest age in the driver's band, to flag cars with a higher minimum age. */
   driverMinAge: number;
   /** The location's own minimum age, when the driver's band is below it. */
@@ -79,6 +84,12 @@ function driverRules(location: Location, q: SearchQuery, includeSample: boolean,
   const tooYoung = content !== undefined && AGE_FLOOR[q.age] < content.minAge;
   const notes: DriverRules["notes"] = [];
   if (local) notes.push("florida-local");
+  // Not asked any more (Advantage, 2026-10-07): at a Florida location with local-renter rules,
+  // they're stated as a condition, as the international-renter rule is above.
+  // Without a confirmed sheet (every live Florida location today), the rule the old checkbox
+  // applied still holds: Florida residents pay by credit card.
+  const resident = regionOf(location.address) === "FL" && !local ? (content?.localRenter ?? ({ creditOnly: true } as { creditOnly: boolean; deposit?: number; milesPerDay?: number })) : undefined;
+  if (resident) notes.push("florida-resident");
   if (international && !local) notes.push("international");
   if (noDebit && !local) notes.push("no-debit");
   if (tooYoung) notes.push("min-age");
@@ -89,6 +100,9 @@ function driverRules(location: Location, q: SearchQuery, includeSample: boolean,
     deposit: local ? (content?.localRenter?.deposit ?? content?.deposit.credit) : content?.deposit.credit,
     creditCardOnly: (local ? (content?.localRenter?.creditOnly ?? true) : false) || noDebit,
     milesPerDay: local ? content?.localRenter?.milesPerDay : undefined,
+    floridaResident: resident
+      ? { creditOnly: resident.creditOnly, deposit: resident.deposit, milesPerDay: resident.milesPerDay }
+      : undefined,
     notes,
     driverMinAge: AGE_FLOOR[q.age],
     locationMinAge: tooYoung ? content.minAge : undefined,

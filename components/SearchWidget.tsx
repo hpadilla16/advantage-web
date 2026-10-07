@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
-import { isFlorida, nowIn } from "@/lib/geo";
+import { nowIn } from "@/lib/geo";
 import { hoursUnknown, intervalsOn, nearestSlot, timeSlots } from "@/lib/hours";
 import { createT, formatDate, formatTime, intlLocale, type Locale, type Messages } from "@/lib/i18n/format";
 import { COMING_SOON } from "@/lib/locations/active";
@@ -57,7 +57,6 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   const [pickup, setPickup] = useState({ date: defaults.pickupDate, time: defaults.pickupTime });
   const [dropoff, setDropoff] = useState({ date: defaults.dropoffDate, time: defaults.dropoffTime });
   const [age, setAge] = useState(defaults.age);
-  const [floridaLocal, setFloridaLocal] = useState(defaults.floridaLocal === "1");
   const [code, setCode] = useState(defaults.discountCode ?? "");
   const [showCode, setShowCode] = useState(!!defaults.discountCode);
   const [error, setError] = useState<{ field: "location" | "dates"; text: string } | null>(null);
@@ -373,13 +372,13 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
       dropoffDate: dropoff.date,
       dropoffTime,
       age,
-      floridaLocal: isFlorida(loc) && floridaLocal ? "1" : "0",
+      // Not asked any more (Advantage, 2026-10-07): results state the Florida-resident rules instead.
+      floridaLocal: "0",
       discountCode: code.trim() || undefined,
     });
     startTransition(() => router.push(`/${lang}/results?${params}`));
   }
 
-  const florida = isFlorida(loc);
   const hint = error?.text ?? (closedDay ? t("w.closedDay") : age === "21-24" ? t("w.young") : "");
 
   return (
@@ -661,11 +660,6 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
           />{" "}
           {t("w.returnElse")}
         </label>
-        {florida ? (
-          <label className="check">
-            <input type="checkbox" checked={floridaLocal} onChange={(e) => setFloridaLocal(e.target.checked)} /> {t("w.flLocal")}
-          </label>
-        ) : null}
         {!showCode ? (
           <button type="button" className="btn-link" onClick={() => setShowCode(true)}>
             {t("w.codeAdd")}
