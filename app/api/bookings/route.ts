@@ -8,8 +8,6 @@ import { sendBookingConfirmation } from "@/lib/email/booking-emails";
 import { getTsd } from "@/lib/tsd";
 
 export const dynamic = "force-dynamic";
-/** Room for the post-response work (TSD lookup + email) whatever the project's default. */
-export const maxDuration = 60;
 
 /**
  * Attempts per IP per 10 minutes, per server instance. Room for a family booking two cars and

@@ -50,4 +50,21 @@ describe("sendEmail (Resend)", () => {
     // The logs never carry the address.
     expect(JSON.stringify(err.mock.calls)).not.toContain("ana@example.com");
   });
+
+  it("waits for a 429's retry-after (capped) before its one retry, and calls a concurrent 409 in flight", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const limited = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 429, headers: { "retry-after": "1" } }))
+      .mockResolvedValueOnce(reply(200, { id: "em_3" }));
+    const started = Date.now();
+    expect(await sendEmail(MSG, ENV, limited)).toEqual({ ok: true, id: "em_3" });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(900);
+    expect(limited).toHaveBeenCalledTimes(2);
+
+    const inFlight = vi.fn(async () => reply(409, { name: "concurrent_idempotent_requests" }));
+    expect(await sendEmail(MSG, ENV, inFlight)).toEqual({ ok: false, reason: "in-flight" });
+    expect(inFlight).toHaveBeenCalledTimes(1);
+  });
 });
