@@ -90,8 +90,6 @@ button{font-family:inherit}
 .hero h1{font-size:clamp(32px,4.2vw,48px);font-weight:700;letter-spacing:-.01em;line-height:1.1;margin:14px 0 10px;max-width:18ch}
 .hero .lead{color:rgba(255,255,255,.74);font-size:17px;max-width:52ch}
 .hero .lead .lead-1{display:block;font-weight:600}
-/* About the headline's width, so the longer second line (2026-10-03) stays clear of the car */
-.hero.has-photo .lead{max-width:40ch}
 
 /* search widget */
 .widget{position:relative;z-index:5;margin-top:22px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-1);padding:14px}
@@ -514,21 +512,22 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 :root[data-theme="dark"] .hero.has-photo{background:#0B0D13;color:#fff}
 .hero.has-photo::before,.hero.has-photo::after{display:none}
 .hero.has-photo .wrap{padding-top:calc(var(--nav-h) + 56px);z-index:auto}
-.hero.has-photo h1{color:#0B0D13}
+.hero.has-photo h1,.hero.has-photo .lead .lead-1{color:#0B0D13}
 .hero.has-photo .lead{color:#3A4256}
-:root[data-theme="dark"] .hero.has-photo h1{color:#fff}
+:root[data-theme="dark"] .hero.has-photo h1,:root[data-theme="dark"] .hero.has-photo .lead .lead-1{color:#fff}
 :root[data-theme="dark"] .hero.has-photo .lead{color:rgba(255,255,255,.78)}
-/* "Make a Reservation with" + the logo's word (Hector-approved, 2026-10-01) */
+/* "Book your ride with" + the logo's word + "Let's get you rolling" (Advantage, 2026-10-07) */
 .hero.has-photo h1{max-width:none;margin:0}
-/* A smaller hero (Advantage, 2026-10-07) */
-.hero.has-photo .pre{display:block;font:800 clamp(26px,3.2vw,40px)/1.05 var(--display);letter-spacing:-.025em}
+/* A smaller hero; the tagline matches the headline (Advantage, 2026-10-07): one rule for both */
+.hero.has-photo .pre,.hero.has-photo .lead .lead-1{font:800 clamp(26px,3.2vw,40px)/1.05 var(--display);letter-spacing:-.025em}
+.hero.has-photo .pre{display:block}
 /* Raised above the bar only while it travels (HeroLogo sets z-index); never catches clicks */
-.hero-word{position:relative;display:block;width:clamp(220px,34vw,460px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
+.hero-word{position:relative;display:block;width:clamp(220px,28vw,380px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
 :root[data-theme="dark"] .hero-word{--hw-shine:#8CB0FF}
 /* The phone menu and the phone sheets cover the banner (the desktop dropdowns don't) */
 body:has(#mobile-menu:not([hidden])) .hero-word{opacity:0!important}
 @media (max-width:760px){body:has(.ta-pop,.dp-pop) .hero-word{opacity:0!important}}
-.hero.has-photo .lead{margin-top:16px}
+.hero.has-photo .lead{margin-top:16px;max-width:none}
 .hero-word svg{display:block;width:100%;height:auto;overflow:visible}
 /* It builds itself once: the "Adv" block drives in, "antage" follows, a glint crosses the block */
 .hero-word .hw-mark,.hero-word .hw-shine{transform-box:fill-box;transform-origin:left center}
@@ -695,7 +694,7 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .foot .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){body:has(.mbar) .foot .wrap{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
 /* Printing the home page: the banner's white text would vanish on paper (no backgrounds) */
-@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .pre{color:#0B0D13!important;opacity:1!important}
+@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .lead-1,.hero.has-photo .pre{color:#0B0D13!important;opacity:1!important}
   .hero-word{transform:none!important;visibility:visible!important;opacity:1!important;color:#0033A0!important}}
 /* Printing the home page: the photos would put black behind the headline in dark mode */
 @media print{.hero-photos{display:none}}
