@@ -32,6 +32,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // One address for search engines and customers: the vercel.app alias goes to the real domain.
+      ...(domain ? [{ source: "/:path*", has: [{ type: "host" as const, value: "advantage-web-dun.vercel.app" }], destination: `${domain}/:path*`, permanent: true }] : []),
       // Visitors whose browser prefers Spanish land on /es.
       { source: "/", has: [{ type: "header", key: "accept-language", value: "es.*" }], destination: "/es", permanent: false },
       { source: "/", destination: "/en", permanent: false },
@@ -39,8 +41,6 @@ const nextConfig: NextConfig = {
       { source: "/:lang(en|es)/results", missing: [{ type: "query", key: "location" }], destination: "/:lang#search", permanent: false },
       // advantage.com's WordPress addresses (the domain moved here 2026-10-07).
       ...LEGACY_REDIRECTS,
-      // One address for search engines and customers: the vercel.app alias goes to the real domain.
-      ...(domain ? [{ source: "/:path*", has: [{ type: "host" as const, value: "advantage-web-dun.vercel.app" }], destination: `${domain}/:path*`, permanent: true }] : []),
     ];
   },
 };

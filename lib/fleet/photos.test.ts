@@ -24,7 +24,8 @@ describe("classPhoto", () => {
 
   it("shows the drawn placeholder, never an unlicensed stand-in, for a class the set doesn't cover", () => {
     // WCAR/NCAR/RCAR aren't in Advantage's set (Hector, 2026-10-07: no interim photos on advantage.com).
-    for (const c of ["WCAR", "NCAR", "RCAR", "FKAX", "LFAX"]) expect(classPhoto(c), c).toBeUndefined();
+    // Cars, an SUV and minivans Advantage's set doesn't cover, and Australia's missing classes.
+    for (const c of ["WCAR", "NCAR", "RCAR", "UFAR", "MVAH", "FKAX", "LFAX"]) expect(classPhoto(c), c).toBeUndefined();
   });
 
   it("keeps the placeholder for specials, uncovered convertibles/pickups, and junk", () => {

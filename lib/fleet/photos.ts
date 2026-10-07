@@ -1,4 +1,5 @@
 import { classInfo, sizeRank } from "./acriss";
+import { INTERIM_PHOTOS_SERVED } from "./interim-flag";
 import { toIso2 } from "@/lib/geo";
 import AU_PHOTOS from "./au-photos.json";
 import CLASS_PHOTOS from "./class-photos.json";
@@ -79,6 +80,5 @@ export function classPhoto(code: string, country?: string): ClassPhoto | undefin
   const own = classFile[c];
   if (own) return { src: `${CLASSES_DIR}/${own}`, kind: "class" };
   // No unlicensed stand-ins on advantage.com (Hector, 2026-10-07): the drawn placeholder instead.
-  void interimPhoto;
-  return undefined;
+  return INTERIM_PHOTOS_SERVED ? interimPhoto(c) : undefined;
 }
