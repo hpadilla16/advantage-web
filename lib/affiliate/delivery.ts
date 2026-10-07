@@ -2,7 +2,8 @@ import "server-only";
 import type { AffiliateInquiry } from "./schema";
 
 /** Advantage's current inquiry form: where the page sends people while ours can't deliver. */
-export const ADVANTAGE_AFFILIATE_FORM = "https://advantage.com/become-an-affiliate/";
+/** WordPress's form left with WordPress (2026-10-07): an email to the affiliates team until ours is on. */
+export const ADVANTAGE_AFFILIATE_FORM = "mailto:affiliates1@advantage.com?subject=Affiliate%20inquiry";
 
 /**
  * Whether inquiries can actually reach Advantage. No email service is chosen yet (Hector,

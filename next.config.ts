@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { withBotId } from "botid/next/config";
+import { LEGACY_REDIRECTS } from "./lib/legacy-redirects";
 import { indexingEnabled } from "./lib/seo-switch";
 
 // The same launch switch as every page (lib/seo-switch.ts). Until it's on, noindex covers static
@@ -27,6 +28,8 @@ const nextConfig: NextConfig = {
       { source: "/", destination: "/en", permanent: false },
       // No search yet: go to the search form (a page-level redirect would stream as a 200).
       { source: "/:lang(en|es)/results", missing: [{ type: "query", key: "location" }], destination: "/:lang#search", permanent: false },
+      // advantage.com's WordPress addresses (the domain moved here 2026-10-07).
+      ...LEGACY_REDIRECTS,
     ];
   },
 };

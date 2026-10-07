@@ -6,7 +6,7 @@ import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { AFFILIATE_MESSAGES } from "@/lib/i18n/prefixes";
 
-const PRIVACY = "https://advantage.com/privacy-policy/";
+const PRIVACY = "/en/privacy-policy";
 /** Advantage's affiliate inbox, for questions (Hector, 2026-09-30). */
 const AFFILIATES_EMAIL = "affiliates1@advantage.com";
 
@@ -71,7 +71,7 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
                     ))}
                 </ul>
               </div>
-              <a className="btn btn-primary aff-send" href={ADVANTAGE_AFFILIATE_FORM} target="_blank" rel="noopener noreferrer">
+              <a className="btn btn-primary aff-send" href={ADVANTAGE_AFFILIATE_FORM}>
                 {t("aff.fallbackCta")} <span aria-hidden="true">↗</span>
                 <span className="sr"> {t("misc.newTab")}</span>
               </a>
@@ -94,7 +94,7 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
               {t("aff.closeCta")}
             </a>
           ) : (
-            <a className="btn btn-primary" href={ADVANTAGE_AFFILIATE_FORM} target="_blank" rel="noopener noreferrer">
+            <a className="btn btn-primary" href={ADVANTAGE_AFFILIATE_FORM}>
               {t("aff.closeCta")} <span aria-hidden="true">↗</span>
               <span className="sr"> {t("misc.newTab")}</span>
             </a>

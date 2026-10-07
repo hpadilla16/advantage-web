@@ -384,6 +384,7 @@
   "foot.company": "Company",
   "foot.terms": "Rental terms",
   "foot.privacy": "Privacy",
+  "legal.privacyTitle": "Privacy Policy",
   "foot.note": "Concept prototype by RideFleet. Vehicles and a sample of daily rates were captured from Advantage’s live MCO booking flow (Oct 17–20, 2026); live rates change during the day. All reservations are pay at pickup. Deposit, insurance and after-hours rules come from Advantage’s published rental terms. Fee lines, protection and extra prices are illustrative until mapped to the TSD rate response. Vehicle photos are stand-ins until Advantage’s own fleet photos are loaded.",
   "photo": "Fleet photo",
   "photo.sample": "Representative photo",

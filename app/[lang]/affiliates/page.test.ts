@@ -18,9 +18,9 @@ describe("/[lang]/affiliates", () => {
     form.on = false;
   });
 
-  it("until the form is on, sends people to advantage.com's inquiry form", async () => {
+  it("until the form is on, sends people to the affiliates team by email (WordPress's form is gone)", async () => {
     const html = await render();
-    expect(html).toContain('href="https://advantage.com/become-an-affiliate/"');
+    expect(html).toContain('href="mailto:affiliates1@advantage.com?subject=Affiliate%20inquiry"');
     expect(html).not.toContain('id="af-name"');
   });
 

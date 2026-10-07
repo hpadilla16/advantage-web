@@ -5,4 +5,4 @@
  * can show has an Advantage photo and the fallback is removed; lib/fleet/photos.test.ts fails if
  * this flag and classPhoto disagree. Imports nothing, so next.config.ts can use it.
  */
-export const INTERIM_PHOTOS_SERVED = true;
+export const INTERIM_PHOTOS_SERVED = false;

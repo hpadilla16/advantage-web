@@ -112,9 +112,7 @@ export default async function LangLayout({ children, params }: LayoutProps<"/[la
                   <Link href={`/${lang}/locations`}>{t("foot.terms")}</Link>
                 </li>
                 <li>
-                  <a href="https://advantage.com/privacy-policy/" target="_blank" rel="noopener noreferrer">
-                    {t("foot.privacy")}
-                  </a>
+                  <Link href={`/${lang}/privacy-policy`}>{t("foot.privacy")}</Link>
                 </li>
               </ul>
             </div>

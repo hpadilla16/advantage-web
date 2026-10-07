@@ -34,7 +34,7 @@ function automatic(code: string): boolean | undefined {
   const c = code[2]?.toUpperCase();
   return c && "ABD".includes(c) ? true : c && "MNC".includes(c) ? false : undefined;
 }
-const PRIVACY = "https://advantage.com/privacy-policy/";
+const PRIVACY = `${SITE_URL}/en/privacy-policy`;
 const logoUrl = () => `${SITE_URL}/brand/email-logo.png`;
 
 function address(l: Location): string | undefined {

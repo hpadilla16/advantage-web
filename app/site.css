@@ -283,6 +283,7 @@ button{font-family:inherit}
 
 .two{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:start;padding-bottom:60px}
 .man-result{max-width:760px;padding-bottom:60px}
+.legal h2{font-size:20px;margin:22px 0 8px}.legal h3{font-size:16px;margin:18px 0 6px}.legal p,.legal li{font-size:15px;line-height:1.65;max-width:72ch}.legal p{margin:8px 0}.legal ul{padding-left:20px;margin:8px 0}.legal a{color:var(--teal-text)}.legal{overflow-wrap:anywhere}.legal table{display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}.legal td,.legal th{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow-1);margin-bottom:16px}
 .panel h2{font-size:20px;font-weight:700;margin-bottom:6px}
 .panel h3{font-size:16px;margin-bottom:8px}

@@ -9,7 +9,7 @@ import { alternates, SITE_URL } from "@/lib/seo";
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const locations = await activeLocations();
-  const paths = ["", "/locations", "/affiliates", ...locations.map((l) => `/locations/${l.slug}`)];
+  const paths = ["", "/locations", "/affiliates", "/privacy-policy", ...locations.map((l) => `/locations/${l.slug}`)];
   return paths.flatMap((path) =>
     LOCALES.map((lang) => ({
       url: `${SITE_URL}/${lang}${path}`,
