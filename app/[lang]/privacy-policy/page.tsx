@@ -28,6 +28,9 @@ export default async function PrivacyPolicy({ params }: PageProps<"/[lang]/priva
       <section className="hero-min">
         <div className="wrap">
           <h1>{t("legal.privacyTitle")}</h1>
+          {/* The policy says its date is "at the top": WordPress's last change to it. */}
+          <p>{t("legal.updated")}</p>
+          {lang === "es" ? <p>{t("legal.englishOnly")}</p> : null}
         </div>
       </section>
       <div className="wrap" style={{ paddingBlock: "24px 60px", maxWidth: 860 }}>
