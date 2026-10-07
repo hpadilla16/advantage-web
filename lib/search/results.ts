@@ -86,7 +86,9 @@ function driverRules(location: Location, q: SearchQuery, includeSample: boolean,
   if (local) notes.push("florida-local");
   // Not asked any more (Advantage, 2026-10-07): at a Florida location with local-renter rules,
   // they're stated as a condition, as the international-renter rule is above.
-  const resident = regionOf(location.address) === "FL" && !local ? content?.localRenter : undefined;
+  // Without a confirmed sheet (every live Florida location today), the rule the old checkbox
+  // applied still holds: Florida residents pay by credit card.
+  const resident = regionOf(location.address) === "FL" && !local ? (content?.localRenter ?? ({ creditOnly: true } as { creditOnly: boolean; deposit?: number; milesPerDay?: number })) : undefined;
   if (resident) notes.push("florida-resident");
   if (international && !local) notes.push("international");
   if (noDebit && !local) notes.push("no-debit");
@@ -99,7 +101,7 @@ function driverRules(location: Location, q: SearchQuery, includeSample: boolean,
     creditCardOnly: (local ? (content?.localRenter?.creditOnly ?? true) : false) || noDebit,
     milesPerDay: local ? content?.localRenter?.milesPerDay : undefined,
     floridaResident: resident
-      ? { creditOnly: resident.creditOnly ?? true, deposit: resident.deposit, milesPerDay: resident.milesPerDay }
+      ? { creditOnly: resident.creditOnly, deposit: resident.deposit, milesPerDay: resident.milesPerDay }
       : undefined,
     notes,
     driverMinAge: AGE_FLOOR[q.age],

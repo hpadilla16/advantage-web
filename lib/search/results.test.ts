@@ -176,6 +176,11 @@ describe("searchResults: driver rules", () => {
     expect(r.rules.floridaResident).toEqual({ creditOnly: true, deposit: 100000, milesPerDay: 150 });
     // The default terms stay the default: debit allowed, no mileage cap shown.
     expect(r.rules).toMatchObject({ creditCardOnly: false, milesPerDay: undefined });
+    // A Florida location with no confirmed sheet (as every live one is today) still says credit only.
+    const mia = await search({ location: "MIA" });
+    expect(mia.rules.notes).toContain("florida-resident");
+    expect(mia.rules.floridaResident).toMatchObject({ creditOnly: true });
+    expect(mia.rules.floridaResident?.deposit).toBeUndefined();
     // Not outside Florida, and not twice for an old link that already said "Florida local".
     expect((await search({ location: "CUN" })).rules.floridaResident).toBeUndefined();
     const local = await search({ location: "MCO", floridaLocal: "1" });
