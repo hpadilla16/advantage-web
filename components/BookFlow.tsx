@@ -78,6 +78,13 @@ export function BookFlow(p: BookProps) {
   const t = createT(p.messages);
   const has = (k: string) => k in p.messages;
   const money = (c: number, whole = false) => formatMoney(c, p.currency, p.lang, whole);
+  // "Florida residents or a Florida driver's license: Credit card only, no debit · Deposit up to $1,000 · …"
+  const flResident = () => {
+    const r = p.rules.floridaResident;
+    if (!r) return "";
+    const terms = [r.creditOnly ? t("req.creditOnly") : null, r.deposit ? t("req.deposit", { v: money(r.deposit, true) }) : null, r.milesPerDay ? t("req.miles", { n: r.milesPerDay }) : null];
+    return t("req.flResident", { terms: terms.filter(Boolean).join(" · ") });
+  };
   const [step, setStep] = useState<Step>(p.extras.length ? "extras" : "review");
   const [values, setValues] = useState<Record<Field, string>>({ firstName: "", lastName: "", email: "", phone: "", flight: "" });
   const [invalid, setInvalid] = useState<Field[]>([]);
@@ -440,6 +447,7 @@ export function BookFlow(p: BookProps) {
 
   const ruleNotes = p.rules.notes.map((r) => {
     if (r === "florida-local") return t("req.creditOnly");
+    if (r === "florida-resident") return flResident();
     if (r === "no-debit") return t("req.noDebit");
     if (r === "young-fee") return t("req.youngFee");
     if (r === "min-age") return t("req.minAge", { n: p.rules.locationMinAge ?? 21 });

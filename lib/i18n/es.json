@@ -31,6 +31,7 @@
   "req.deposit": "Depósito de hasta {v}",
   "req.miles": "{n} millas gratis por día; después, cargo por milla",
   "req.intl": "Tarjeta de crédito obligatoria al recoger (viajeros internacionales)",
+  "req.flResident": "Residentes de Florida o con licencia de Florida: {terms}",
   "card.debitNo": "Sin tarjetas de débito para este auto",
   "rate.incLocal": "{n} millas gratis por día (residentes de Florida)",
   "w.search": "Ver autos",

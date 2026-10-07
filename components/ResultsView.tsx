@@ -46,6 +46,13 @@ const total = (o: OfferView) => o.estimate?.total ?? Number.POSITIVE_INFINITY;
 export function ResultsView(p: ResultsProps) {
   const t = createT(p.messages);
   const money = (c: number, whole = false) => formatMoney(c, p.currency, p.lang, whole);
+  // "Florida residents or a Florida driver's license: Credit card only, no debit · Deposit up to $1,000 · …"
+  const flResident = () => {
+    const r = p.rules.floridaResident;
+    if (!r) return "";
+    const terms = [r.creditOnly ? t("req.creditOnly") : null, r.deposit ? t("req.deposit", { v: money(r.deposit, true) }) : null, r.milesPerDay ? t("req.miles", { n: r.milesPerDay }) : null];
+    return t("req.flResident", { terms: terms.filter(Boolean).join(" · ") });
+  };
   const [disp, setDisp] = useState<"total" | "day">("total");
   const [sort, setSort] = useState<Sort>("priceAsc");
   const [chip, setChip] = useState<Chip>("all");
@@ -80,6 +87,7 @@ export function ResultsView(p: ResultsProps) {
         .filter(Boolean)
         .join(" · ");
     }
+    if (r === "florida-resident") return flResident();
     if (r === "no-debit") return t("req.noDebit");
     if (r === "young-fee") return t("req.youngFee");
     if (r === "min-age") return t("req.minAge", { n: p.rules.locationMinAge ?? 21 });

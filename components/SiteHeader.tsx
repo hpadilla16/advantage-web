@@ -110,7 +110,6 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
     { href: `/${lang}/affiliates`, label: text.affiliates, match: (p: string) => p.startsWith(`/${lang}/affiliates`) },
   ];
   // Affiliates is back in the bar, before Help (Advantage, 2026-10-07).
-  const barLinks = links;
 
   const langSwitch = (
     <div className="seg" role="group" aria-label={text.language}>
@@ -129,7 +128,7 @@ export function SiteHeader({ lang, text }: { lang: Locale; text: HeaderText }) {
           <Logo />
         </Link>
         <nav className="nav-links" aria-label={text.mainNav}>
-          {barLinks.map((l) => (
+          {links.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.match(pathname) ? "page" : undefined}>
               {l.label}
             </Link>
