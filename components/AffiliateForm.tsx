@@ -27,7 +27,7 @@ const OPTIONAL: TextField[] = ["website", "info"];
 
 /**
  * Advantage's affiliate inquiry. Posts to /api/affiliates, which hands it to Advantage's team and
- * keeps nothing. If it can't be sent, the renter is pointed to advantage.com's own form.
+ * keeps nothing. If it can't be sent, the person is pointed to the affiliate team's email.
  */
 export function AffiliateForm({ lang, messages, privacyHref, fallbackHref }: { lang: string; messages: Messages; privacyHref: string; fallbackHref: string }) {
   const t = createT(messages);

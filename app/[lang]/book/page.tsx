@@ -97,7 +97,7 @@ export default async function Book({ params, searchParams }: PageProps<"/[lang]/
       search={q}
       resultsHref={resultsHref}
       policiesHref={`/${lang}/locations/${l.slug}/policies`}
-      privacyHref="https://advantage.com/privacy-policy/"
+      privacyHref={`/${lang}/privacy-policy`}
       offer={offer}
       currency={outcome.currency}
       region={outcome.region}

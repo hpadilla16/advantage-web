@@ -6,7 +6,6 @@ import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { alternates } from "@/lib/seo";
 import { AFFILIATE_MESSAGES } from "@/lib/i18n/prefixes";
 
-const PRIVACY = "https://advantage.com/privacy-policy/";
 /** Advantage's affiliate inbox, for questions (Hector, 2026-09-30). */
 const AFFILIATES_EMAIL = "affiliates1@advantage.com";
 
@@ -55,10 +54,10 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
             {t("aff.formT")}
           </h2>
           {formOn ? (
-            <AffiliateForm lang={lang} messages={messagesFor(lang, AFFILIATE_MESSAGES)} privacyHref={PRIVACY} fallbackHref={ADVANTAGE_AFFILIATE_FORM} />
+            <AffiliateForm lang={lang} messages={messagesFor(lang, AFFILIATE_MESSAGES)} privacyHref={`/${lang}/privacy-policy`} fallbackHref={ADVANTAGE_AFFILIATE_FORM} />
           ) : (
-            // Until an email service is chosen, inquiries go through advantage.com's form, so
-            // nothing is collected here that can't be delivered.
+            // Until our form can deliver, inquiries go to the affiliate team by email, so nothing is
+            // collected here that can't be delivered.
             <>
               <p>{t("aff.fallbackD")}</p>
               <div className="aff-ask">
@@ -71,9 +70,8 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
                     ))}
                 </ul>
               </div>
-              <a className="btn btn-primary aff-send" href={ADVANTAGE_AFFILIATE_FORM} target="_blank" rel="noopener noreferrer">
-                {t("aff.fallbackCta")} <span aria-hidden="true">↗</span>
-                <span className="sr"> {t("misc.newTab")}</span>
+              <a className="btn btn-primary aff-send" href={ADVANTAGE_AFFILIATE_FORM}>
+                {t("aff.fallbackCta")}
               </a>
             </>
           )}
@@ -94,9 +92,8 @@ export default async function Affiliates({ params }: PageProps<"/[lang]/affiliat
               {t("aff.closeCta")}
             </a>
           ) : (
-            <a className="btn btn-primary" href={ADVANTAGE_AFFILIATE_FORM} target="_blank" rel="noopener noreferrer">
-              {t("aff.closeCta")} <span aria-hidden="true">↗</span>
-              <span className="sr"> {t("misc.newTab")}</span>
+            <a className="btn btn-primary" href={ADVANTAGE_AFFILIATE_FORM}>
+              {t("aff.closeCta")}
             </a>
           )}
         </section>
