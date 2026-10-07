@@ -3,6 +3,7 @@ import { guardPost, json, withNoStore } from "@/lib/api/guard";
 import { badRequest, failure } from "@/lib/api/respond";
 import { logConsent } from "@/lib/booking/consent";
 import { bookingRequestSchema, createBooking } from "@/lib/booking/create";
+import { sendBookingConfirmation } from "@/lib/email/booking-emails";
 import { getTsd } from "@/lib/tsd";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,8 @@ export async function POST(req: NextRequest) {
     if (outcome.ok) {
       const confirmation = outcome.confirmation;
       afterResponse(() => logConsent(tsd, parsed.data, confirmation));
+      // The confirmation email: after the response, and never able to fail the booking.
+      afterResponse(() => sendBookingConfirmation(tsd, parsed.data, confirmation));
       return json({ confirmation }, 201);
     }
     // Timeout: TSD may or may not have it. 504 tells the page not to offer "try again".

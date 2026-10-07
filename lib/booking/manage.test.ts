@@ -87,7 +87,10 @@ describe("cancelReservation", () => {
     const d = deps();
     expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Smith" })).toEqual({ status: "not-found" });
     expect(d.mock.requests.some((r) => r.messageId === "REQCAN")).toBe(false);
-    expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
+    const cancelled = await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" });
+    expect(cancelled).toMatchObject({ status: "cancelled" });
+    // The cancellation email goes to the address on the booking, as TSD has it.
+    if (cancelled.status === "cancelled") expect(cancelled.notify).toEqual({ email: expect.stringMatching(/@/), locationId: "MCO" });
     expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "already-cancelled" });
   });
 
@@ -149,7 +152,7 @@ describe("cancelReservation: only untouched pay-at-pickup bookings before pick-u
     const d = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => pickupUtc(6) };
     expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
     const before = { ...deps(), timeZoneFor: async () => "America/New_York", now: () => pickupUtc(2) };
-    expect(await cancelReservation(before, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
+    expect(await cancelReservation(before, { confirmation: "WMC0000001", lastName: "Rivera" })).toMatchObject({ status: "cancelled" });
   });
 
   it("with no time zone, assumes the earliest one (never cancels after pick-up anywhere)", async () => {
@@ -157,7 +160,7 @@ describe("cancelReservation: only untouched pay-at-pickup bookings before pick-u
     const d = { ...deps(), now: () => pickupUtc(-13) };
     expect(await cancelReservation(d, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "contact-location" });
     const early = { ...deps(), now: () => pickupUtc(-15) };
-    expect(await cancelReservation(early, { confirmation: "WMC0000001", lastName: "Rivera" })).toEqual({ status: "cancelled" });
+    expect(await cancelReservation(early, { confirmation: "WMC0000001", lastName: "Rivera" })).toMatchObject({ status: "cancelled" });
   });
 
   it("an unknown location from the customer is 'not found', not an outage", async () => {

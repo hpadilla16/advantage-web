@@ -42,6 +42,8 @@ export const bookingRequestSchema = z.object({
   termsAccepted: z.literal(true),
   textUpdates: z.boolean().default(false),
   emailOffers: z.boolean().default(false),
+  /** The page's language: the confirmation email is written in it. */
+  lang: z.enum(["en", "es"]).default("en"),
 });
 
 export type BookingRequest = z.infer<typeof bookingRequestSchema>;

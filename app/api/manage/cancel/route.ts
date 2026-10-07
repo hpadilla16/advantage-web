@@ -1,12 +1,23 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { guardPost, json, withNoStore } from "@/lib/api/guard";
 import { allow } from "@/lib/api/rate-limit";
 import { badRequest, failure } from "@/lib/api/respond";
 import { cancelReservation } from "@/lib/booking/manage";
 import { manageRequestSchema, type CancelResponse } from "@/lib/booking/manage-schema";
 import { manageDeps } from "@/lib/booking/manage-deps";
+import { sendCancellationNotice } from "@/lib/email/booking-emails";
+import { getTsd } from "@/lib/tsd";
 
 export const dynamic = "force-dynamic";
+
+/** After the response; if `after` has no request scope, detached. Never fails the cancel. */
+function afterResponse(task: () => Promise<void>): void {
+  try {
+    after(task);
+  } catch {
+    void task().catch(() => {});
+  }
+}
 
 /** Lookups and cancels on one confirmation number, shared by both routes. */
 const PER_BOOKING = { max: 8, windowMs: 60 * 60 * 1000 };
@@ -31,6 +42,11 @@ export async function POST(req: NextRequest) {
     if (r.status === "cancelled") {
       // One line for operations: which booking, no renter details.
       console.info(JSON.stringify({ at: "manage", outcome: "cancelled", confirmation }));
+      // The cancellation email goes to the address on the booking (TSD's), not to anything posted.
+      if (r.notify) {
+        const notify = r.notify;
+        afterResponse(() => sendCancellationNotice(getTsd(), { confirmation, ...notify, lang: parsed.data.lang ?? "en" }));
+      }
     }
     const body: CancelResponse = { status: r.status };
     return json(body);

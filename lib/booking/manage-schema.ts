@@ -18,6 +18,8 @@ export const manageRequestSchema = z.object({
     .toUpperCase()
     .regex(/^[A-Z0-9]{2,20}$/)
     .optional(),
+  /** The page's language: a cancellation email is written in it. */
+  lang: z.enum(["en", "es"]).optional(),
 });
 
 export type ManageRequest = z.infer<typeof manageRequestSchema>;

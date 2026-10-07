@@ -310,9 +310,10 @@ export function mapPolicy(n: Node): Policy | undefined {
 /**
  * RSPREZ → SafeReservation. Built as an allow-list: only the fields named here are read,
  * so CardNumber, CardExp, RenterDOB, license, insurance, address, phone and PaymentDetail
- * data never leave this function.
+ * data never leave this function. The renter's last name (the lookup's check) and email (where
+ * the cancellation email goes) are returned beside it, for server code only: never in a view.
  */
-export function mapReservation(confirmation: string, p: Node): { reservation: SafeReservation; renterLast?: string } {
+export function mapReservation(confirmation: string, p: Node): { reservation: SafeReservation; renterLast?: string; renterEmail?: string } {
   const vendor = asRecord(p.RentalVendorDetails);
   const pickup = str(p.PickupDateTime);
   const dropoff = str(p.ReturnDateTime);
@@ -350,5 +351,5 @@ export function mapReservation(confirmation: string, p: Node): { reservation: Sa
     pricing: mapPricing(p.TotalPricing),
     bookedThroughThirdParty: channel.length > 0,
   };
-  return { reservation, renterLast: last };
+  return { reservation, renterLast: last, renterEmail: str(p.EmailAddress) };
 }
