@@ -8,7 +8,7 @@ const base: ConfirmationData = {
   location: { name: "Advantage Orlando (MCO)", address: "5601 Butler National Drive, Orlando, FL 32812", phone: "1-800-777-5500", pickup: "shuttle" },
   pickup: { date: "2026-10-11", time: "10:00" },
   dropoff: { date: "2026-10-14", time: "10:00" },
-  car: { name: "Nissan Versa", classLabel: "Economy · ECAR", photoUrl: "https://site.test/fleet/classes/ecar.jpg" },
+  car: { name: "Nissan Versa", className: "Economy", classCode: "ECAR", seats: 5, automatic: true, photoUrl: "https://site.test/fleet/classes/ecar.jpg" },
   total: { amount: 5743, currency: "USD" },
   links: { manage: "https://site.test/en/manage", terms: "https://site.test/en/locations/mco/policies", site: "https://site.test", privacy: "https://advantage.com/privacy-policy/" },
   logoUrl: "https://site.test/brand/email-logo.png",
@@ -18,7 +18,7 @@ describe("booking confirmation email", () => {
   it("has the approved content: number, trip, estimate, deposit with a terms link (no amount), next steps", () => {
     const m = confirmationEmail(base);
     expect(m.subject).toBe("Your Advantage booking is confirmed – WMC0000001");
-    for (const s of ["WMC0000001", "You’re all set, Ana.", "Sun, Oct 11", "10:00 AM", "5601 Butler National Drive", "Nissan Versa or similar", "$57.43", "Pay at pickup", "Deposit at pickup", "See terms and conditions", "Next steps", "Manage booking"]) {
+    for (const s of ["WMC0000001", "You’re all set, Ana.", "Economy · ECAR · 5 seats · Automatic", "Sun, Oct 11", "10:00 AM", "5601 Butler National Drive", "Nissan Versa or similar", "$57.43", "Pay at pickup", "Deposit at pickup", "See terms and conditions", "Next steps", "Manage booking"]) {
       expect(m.html, s).toContain(s);
     }
     expect(m.html).toContain('href="https://site.test/en/locations/mco/policies"');
@@ -48,8 +48,21 @@ describe("booking confirmation email", () => {
     expect(confirmationEmail({ ...base, location: { ...base.location, directions: "Go to door 5." } }).html).toContain("Go to door 5.");
   });
 
-  it("leaves out the estimate when TSD gave none", () => {
-    expect(confirmationEmail({ ...base, total: undefined }).html).not.toContain("Estimated total");
+  it("leaves out the estimate when TSD gave none, but keeps the deposit and its terms link", () => {
+    const m = confirmationEmail({ ...base, total: undefined });
+    expect(m.html).not.toContain("Estimated total");
+    expect(m.html).toContain("Deposit at pickup");
+    expect(m.html).toContain("See terms and conditions");
+  });
+
+  it("holds in Outlook and reads well as text", () => {
+    const m = confirmationEmail(base);
+    expect(m.html).toContain("<!--[if mso]>");
+    expect(m.html).toContain("mso-padding-alt:12px 22px");
+    expect(m.html).toMatch(/<h1[^>]*>You’re all set, Ana\.<\/h1>/);
+    expect(m.text).toContain("4. Plans changed? Change or cancel online");
+    expect(m.text).toContain("Manage booking: https://site.test/en/manage");
+    expect(m.text).not.toContain("?:");
   });
 });
 

@@ -24,7 +24,7 @@ export interface ConfirmationData {
   location: EmailLocation;
   pickup?: { date: string; time: string };
   dropoff?: { date: string; time: string };
-  car?: { name?: string; classLabel?: string; photoUrl?: string };
+  car?: { name?: string; className?: string; classCode?: string; seats?: number; automatic?: boolean; photoUrl?: string };
   /** TSD's estimate, in cents. */
   total?: { amount: number; currency: string };
   links: { manage: string; terms: string; site: string; privacy: string };
@@ -52,7 +52,7 @@ const MUTED = "#5A6275";
 const LINE = "#E3E6EE";
 const BG = "#F4F6FA";
 const TINT = "#E6ECF8";
-const FONT = "Inter,'Segoe UI',Helvetica,Arial,sans-serif";
+const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 const DISPLAY = "Archivo,'Arial Black','Segoe UI',Helvetica,Arial,sans-serif";
 
 const COPY = {
@@ -69,6 +69,9 @@ const COPY = {
     returnH: "Return",
     pickupKind: { terminal: "Counter in terminal", shuttle: "Shuttle from terminal", city: "City location" },
     orSimilar: "or similar",
+    seats: (n: number) => `${n} seats`,
+    auto: "Automatic",
+    manual: "Manual",
     total: "Estimated total",
     payAt: "Pay at pickup",
     taxNote: "Taxes on the location’s charges are added at the counter.",
@@ -115,6 +118,9 @@ const COPY = {
     returnH: "Devolución",
     pickupKind: { terminal: "Mostrador en la terminal", shuttle: "Shuttle desde la terminal", city: "Oficina en la ciudad" },
     orSimilar: "o similar",
+    seats: (n: number) => `${n} asientos`,
+    auto: "Automático",
+    manual: "Manual",
     total: "Total estimado",
     payAt: "Pagas al recoger",
     taxNote: "Los impuestos sobre los cargos de la ubicación se suman en el mostrador.",
@@ -157,15 +163,16 @@ const e = escapeHtml;
 
 const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
+/** A button that holds in Outlook: colour and (mso) padding on the cell, padding on the link elsewhere. */
 function button(label: string, href: string, primary = true): string {
   const [bg, fg, border] = primary ? [BLUE, "#FFFFFF", BLUE] : ["#FFFFFF", BLUE, LINE];
-  return `<a href="${e(href)}" style="display:inline-block;background:${bg};color:${fg};border:1px solid ${border};border-radius:10px;padding:12px 22px;font:600 15px ${FONT};text-decoration:none">${e(label)}</a>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:separate"><tr><td bgcolor="${bg}" style="background:${bg};border:1px solid ${border};border-radius:10px;mso-padding-alt:12px 22px"><a href="${e(href)}" style="display:inline-block;padding:12px 22px;font-family:${FONT};font-size:15px;font-weight:600;color:${fg};text-decoration:none;border-radius:10px">${e(label)}</a></td></tr></table>`;
 }
 
-function step(n: number, title: string, body: string, extra = ""): string {
+function step(n: number, title: string, bodyHtml: string, extra = ""): string {
   return `<tr><td style="padding:0 0 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td width="40" valign="top"><div style="width:28px;height:28px;border-radius:14px;background:${TINT};color:${BLUE};font:700 14px/28px ${FONT};text-align:center">${n}</div></td>
-<td valign="top" style="font:15px/1.55 ${FONT};color:${INK}"><div style="font:700 15px ${FONT};margin:3px 0 3px">${e(title)}</div><div style="color:${MUTED}">${e(body)}</div>${extra}</td>
+<td valign="top" style="font:15px/1.55 ${FONT};color:${INK}"><div style="font:700 15px ${FONT};margin:3px 0 3px">${e(title)}</div><div style="color:${MUTED}">${bodyHtml}</div>${extra}</td>
 </tr></table></td></tr>`;
 }
 
@@ -192,19 +199,24 @@ body{margin:0;padding:0;background:${BG}}
 }
 </style></head>
 <body style="margin:0;padding:0;background:${BG}">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BG}"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid ${LINE}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(preheader)}${"&zwnj;&nbsp;".repeat(60)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${BG}" style="background:${BG}"><tr><td align="center" style="padding:24px 12px">
+<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid ${LINE}">
 <tr><td class="px" style="padding:22px 32px;border-bottom:1px solid ${LINE}"><img src="${e(logoUrl)}" width="150" height="38" alt="Advantage Car Rental" style="display:block;border:0"></td></tr>
 ${rows}
-<tr><td class="px" style="padding:20px 32px;background:${BG};border-top:1px solid ${LINE};font:13px/1.6 ${FONT};color:${MUTED}">
+<tr><td class="px" bgcolor="${BG}" style="padding:20px 32px;background:${BG};border-top:1px solid ${LINE};font:13px/1.6 ${FONT};color:${MUTED}">
 ${e(t.foot)}<br><br>
-<b style="color:${INK}">Advantage Rent A Car</b> · <a href="${e(foot.site)}" style="color:${BLUE}">advantage.com</a> · <a href="${e(foot.privacy)}" style="color:${BLUE}">${e(t.privacy)}</a> · ${e(foot.phone)}
+<b style="color:${INK}">Advantage Rent A Car</b> · <a href="${e(foot.site)}" style="color:${BLUE}">advantage.com</a> · <a href="${e(foot.privacy)}" style="color:${BLUE}">${e(t.privacy)}</a> · <a href="${e(telHref(foot.phone))}" style="color:${MUTED};text-decoration:none">${e(foot.phone)}</a>
 </td></tr>
 </table>
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table>
 </body></html>`;
 }
+
+/** "Before you travel:" but "Plans changed?" (no colon after a question). */
+const label = (title: string) => (/[?!]$/.test(title) ? title : `${title}:`);
 
 function when(v: { date: string; time: string } | undefined, lang: EmailLang): string {
   return v ? `${formatDate(v.date, lang)} · ${formatTime(v.time, lang)}` : "—";
@@ -213,20 +225,29 @@ function when(v: { date: string; time: string } | undefined, lang: EmailLang): s
 export function confirmationEmail(d: ConfirmationData): RenderedEmail {
   const t = COPY[d.lang];
   const pickupWhen = d.pickup ? when(d.pickup, d.lang) : "";
-  const hero = `<tr><td class="px" style="padding:30px 32px 28px;background:${BLUE};color:#FFFFFF">
+  const hero = `<tr><td class="px" bgcolor="${BLUE}" style="padding:30px 32px 28px;background:${BLUE};color:#FFFFFF">
 <div style="font:600 12px ${FONT};letter-spacing:.08em;text-transform:uppercase;color:#C9D6F5">${e(t.kicker)}</div>
-<div class="h1" style="font:800 30px/1.15 ${DISPLAY};margin:8px 0 8px;color:#FFFFFF">${e(t.hello(d.firstName))}</div>
+<h1 class="h1" style="font:800 30px/1.15 ${DISPLAY};margin:8px 0 8px;color:#FFFFFF">${e(t.hello(d.firstName))}</h1>
 <div style="font:15px/1.55 ${FONT};color:#E6ECF8">${e(t.sub)}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:18px"><tr><td style="background:#FFFFFF;border-radius:12px;padding:12px 18px">
 <div style="font:600 11px ${FONT};letter-spacing:.08em;text-transform:uppercase;color:${MUTED}">${e(t.confNo)}</div>
 <div class="conf" style="font:800 28px/1.2 ${DISPLAY};color:${BLUE};letter-spacing:.04em">${e(d.confirmation)}</div>
 </td></tr></table>
 </td></tr>`;
-  const carName = d.car?.name ? `${d.car.name} ${t.orSimilar}` : d.car?.classLabel;
+  const classLabel =
+    [
+      d.car?.className,
+      d.car?.classCode,
+      d.car?.seats ? t.seats(d.car.seats) : undefined,
+      d.car?.automatic === undefined ? undefined : d.car.automatic ? t.auto : t.manual,
+    ]
+      .filter(Boolean)
+      .join(" · ") || undefined;
+  const carName = d.car?.name ? `${d.car.name} ${t.orSimilar}` : classLabel;
   const carRow = carName
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px"><tr>
 ${d.car?.photoUrl ? `<td class="carcell" width="150" valign="middle"><img class="carimg" src="${e(d.car.photoUrl)}" width="140" alt="" style="display:block;border:0;border-radius:8px"></td>` : ""}
-<td valign="middle" style="font:15px/1.5 ${FONT};color:${INK}"><b style="font-size:16px">${e(carName)}</b>${d.car?.name && d.car.classLabel ? `<br><span style="color:${MUTED};font-size:14px">${e(d.car.classLabel)}</span>` : ""}</td>
+<td valign="middle" style="font:15px/1.5 ${FONT};color:${INK}"><b style="font-size:16px">${e(carName)}</b>${d.car?.name && classLabel ? `<br><span style="color:${MUTED};font-size:14px">${e(classLabel)}</span>` : ""}</td>
 </tr></table>`
     : "";
   const trip = `<tr><td class="px" style="padding:26px 32px 6px">
@@ -240,28 +261,31 @@ ${d.car?.photoUrl ? `<td class="carcell" width="150" valign="middle"><img class=
 </div>
 ${carRow}
 </td></tr>`;
-  const price = d.total
-    ? `<tr><td class="px" style="padding:14px 32px 4px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BG};border-radius:12px"><tr><td style="padding:16px 18px;font:14px/1.5 ${FONT};color:${INK}">
+  // The deposit and its terms link always show; the total only when TSD gave one.
+  const totalRows = d.total
+    ? `<tr><td style="font:700 16px ${FONT}">${e(t.total)}</td><td align="right" style="font:800 22px ${DISPLAY};color:${BLUE}">${e(formatMoney(d.total.amount, d.total.currency, d.lang))}</td></tr>
+<tr><td colspan="2" style="color:${MUTED};padding-top:2px;padding-bottom:12px;border-bottom:1px solid ${LINE}"><b style="color:#0F7B4C">${e(t.payAt)}</b> · ${e(t.taxNote)}</td></tr>`
+    : "";
+  const price = `<tr><td class="px" style="padding:14px 32px 4px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${BG}" style="background:${BG};border-radius:12px"><tr><td style="padding:16px 18px;font:14px/1.5 ${FONT};color:${INK}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td style="font:700 16px ${FONT}">${e(t.total)}</td><td align="right" style="font:800 22px ${DISPLAY};color:${BLUE}">${e(formatMoney(d.total.amount, d.total.currency, d.lang))}</td></tr>
-<tr><td colspan="2" style="color:${MUTED};padding-top:2px"><b style="color:#0F7B4C">${e(t.payAt)}</b> · ${e(t.taxNote)}</td></tr>
-<tr><td colspan="2" style="padding-top:12px;border-top:1px solid ${LINE};font-weight:600">${e(t.dep)}</td></tr>
+${totalRows}
+<tr><td colspan="2" style="padding-top:${d.total ? 12 : 0}px;font-weight:600">${e(t.dep)}</td></tr>
 <tr><td colspan="2" style="color:${MUTED}">${e(t.depD)} <a href="${e(d.links.terms)}" style="color:${BLUE};font-weight:600">${e(t.depLink)}</a></td></tr>
 </table>
 </td></tr></table>
-</td></tr>`
-    : "";
-  const findUs = d.location.directions ?? `${t.s2[d.location.pickup]} ${t.findUs(d.location.phone)}`;
+</td></tr>`;
+  const findUs = d.location.directions?.trim() || `${t.s2[d.location.pickup]} ${t.findUs(d.location.phone)}`;
+  const findUsHtml = e(findUs).replace(/\n+/g, "<br>");
   const buttons = `<table role="presentation" class="btn" cellpadding="0" cellspacing="0" style="margin-top:10px"><tr>
 <td style="padding-right:10px">${button(t.manage, d.links.manage)}</td><td>${button(t.terms, d.links.terms, false)}</td></tr></table>`;
   const next = `<tr><td class="px" style="padding:26px 32px 8px">
-<div style="font:800 20px ${DISPLAY};color:${INK};margin-bottom:16px">${e(t.next)}</div>
+<h2 style="font:800 20px ${DISPLAY};color:${INK};margin:0 0 16px">${e(t.next)}</h2>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-${step(1, t.s1t, t.s1)}
-${step(2, t.s2t[d.location.pickup], findUs)}
-${step(3, t.s3t, t.s3)}
-${step(4, t.s4t, t.s4, buttons)}
+${step(1, t.s1t, e(t.s1))}
+${step(2, t.s2t[d.location.pickup], findUsHtml)}
+${step(3, t.s3t, e(t.s3))}
+${step(4, t.s4t, e(t.s4), buttons)}
 </table>
 </td></tr>
 <tr><td class="px" style="padding:4px 32px 26px;font:14px/1.6 ${FONT};color:${MUTED}">${e(t.help)} ${phoneLink(d.location.phone)}. ${e(t.helpTail)}</td></tr>`;
@@ -275,19 +299,22 @@ ${step(4, t.s4t, t.s4, buttons)}
     `${t.pickupH}: ${when(d.pickup, d.lang)}`,
     `${t.returnH}: ${when(d.dropoff, d.lang)}`,
     [d.location.name, d.location.address, `${t.pickupKind[d.location.pickup]} · ${d.location.phone}`].filter(Boolean).join("\n"),
-    carName ?? "",
+    [carName, d.car?.name ? classLabel : undefined].filter(Boolean).join("\n"),
     d.total ? `${t.total}: ${formatMoney(d.total.amount, d.total.currency, d.lang)} (${t.payAt})` : "",
-    `${t.dep}: ${t.depD} ${d.links.terms}`,
+    `${t.dep}: ${t.depD}`,
+    `${t.depLink}: ${d.links.terms}`,
     "",
     `${t.next}`,
-    `1. ${t.s1t}: ${t.s1}`,
-    `2. ${t.s2t[d.location.pickup]}: ${findUs}`,
-    `3. ${t.s3t}: ${t.s3}`,
-    `4. ${t.s4t}: ${t.s4} ${d.links.manage}`,
+    `1. ${label(t.s1t)} ${t.s1}`,
+    `2. ${label(t.s2t[d.location.pickup])} ${findUs}`,
+    `3. ${label(t.s3t)} ${t.s3}`,
+    `4. ${label(t.s4t)} ${t.s4}`,
+    `${t.manage}: ${d.links.manage}`,
     "",
     `${t.help} ${d.location.phone}. ${t.helpTail}`,
     "",
     t.foot,
+    `${d.links.site} · ${t.privacy}: ${d.links.privacy}`,
   ]
     .filter((l, i, a) => l !== "" || a[i - 1] !== "")
     .join("\n");
@@ -296,8 +323,8 @@ ${step(4, t.s4t, t.s4, buttons)}
 
 export function cancellationEmail(d: CancellationData): RenderedEmail {
   const t = COPY[d.lang];
-  const hero = `<tr><td class="px" style="padding:32px 32px 28px;background:${TINT};color:${INK}">
-<div class="h1" style="font:800 30px/1.15 ${DISPLAY};margin:0 0 12px">${e(t.xH1)}</div>
+  const hero = `<tr><td class="px" bgcolor="${TINT}" style="padding:32px 32px 28px;background:${TINT};color:${INK}">
+<h1 class="h1" style="font:800 30px/1.15 ${DISPLAY};margin:0 0 12px;color:${INK}">${e(t.xH1)}</h1>
 <div style="font:15px/1.6 ${FONT};color:#3A4256">${e(t.xSub)}</div>
 <div style="font:15px/1.6 ${FONT};color:#3A4256;margin-top:10px">${e(t.xSub2)}</div>
 </td></tr>`;
@@ -326,6 +353,7 @@ export function cancellationEmail(d: CancellationData): RenderedEmail {
     `${t.help} ${d.phone}. ${t.helpTail}`,
     "",
     t.foot,
+    `${d.links.site} · ${t.privacy}: ${d.links.privacy}`,
   ].join("\n");
   return { subject: t.subjectCancel(d.confirmation), html, text };
 }

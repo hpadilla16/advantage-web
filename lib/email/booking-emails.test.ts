@@ -43,6 +43,13 @@ describe("booking emails", () => {
     beforeEach(() => {
       vi.stubEnv("RESEND_API_KEY", "re_test_key");
       vi.stubEnv("EMAIL_FROM", "Advantage Rent A Car <reservations@mail.example.com>");
+      vi.stubEnv("EMAIL_IN_MOCK", "on");
+    });
+
+    it("stays off on the mock TSD (previews) unless EMAIL_IN_MOCK=on", async () => {
+      vi.stubEnv("EMAIL_IN_MOCK", "");
+      await sendBookingConfirmation(getTsd(), request(), "WMC0000001");
+      expect(fetchSpy).not.toHaveBeenCalled();
     });
 
     it("confirms a booking to the customer, from TSD's record of it, in their language", async () => {
@@ -54,6 +61,17 @@ describe("booking emails", () => {
       expect(m.html).toContain("/es/manage");
       expect(m.html).toContain("/brand/email-logo.png");
       expect(fetchSpy.mock.calls[0][1]?.headers).toMatchObject({ "Idempotency-Key": "booking-confirmation:WMC0000001" });
+    });
+
+    it("tells the customer how to find the location from its own Shuttle policy in TSD", async () => {
+      const tsd = getTsd();
+      vi.spyOn(tsd, "policies").mockResolvedValue([
+        { language: "ENGLISH", type: "SHUTTLE", text: "After baggage claim, go to Ground Transportation.\nCall 833-469-3946 for pick up." },
+      ]);
+      // MIA has no content sheet (MCO's sample one would come first).
+      const atMia = { ...request(), search: { ...request().search, location: "MIA" } };
+      await sendBookingConfirmation(tsd, atMia, "WMC0000001");
+      expect(sent()[0].html).toContain("After baggage claim, go to Ground Transportation.<br>Call 833-469-3946 for pick up.");
     });
 
     it("still confirms, from the request, if TSD's record can't be read", async () => {

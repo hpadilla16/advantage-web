@@ -1,4 +1,5 @@
-import { after, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { afterResponse } from "@/lib/api/after";
 import { guardPost, json, withNoStore } from "@/lib/api/guard";
 import { allow } from "@/lib/api/rate-limit";
 import { badRequest, failure } from "@/lib/api/respond";
@@ -9,15 +10,8 @@ import { sendCancellationNotice } from "@/lib/email/booking-emails";
 import { getTsd } from "@/lib/tsd";
 
 export const dynamic = "force-dynamic";
-
-/** After the response; if `after` has no request scope, detached. Never fails the cancel. */
-function afterResponse(task: () => Promise<void>): void {
-  try {
-    after(task);
-  } catch {
-    void task().catch(() => {});
-  }
-}
+/** Room for the post-response email whatever the project's default. */
+export const maxDuration = 60;
 
 /** Lookups and cancels on one confirmation number, shared by both routes. */
 const PER_BOOKING = { max: 8, windowMs: 60 * 60 * 1000 };
