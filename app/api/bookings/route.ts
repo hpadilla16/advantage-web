@@ -1,8 +1,10 @@
-import { after, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
+import { afterResponse } from "@/lib/api/after";
 import { guardPost, json, withNoStore } from "@/lib/api/guard";
 import { badRequest, failure } from "@/lib/api/respond";
 import { logConsent } from "@/lib/booking/consent";
 import { bookingRequestSchema, createBooking } from "@/lib/booking/create";
+import { sendBookingConfirmation } from "@/lib/email/booking-emails";
 import { getTsd } from "@/lib/tsd";
 
 export const dynamic = "force-dynamic";
@@ -13,17 +15,6 @@ export const dynamic = "force-dynamic";
  */
 const LIMIT = { key: "book", max: 8, windowMs: 10 * 60 * 1000 };
 
-/**
- * Post-response work for a booking TSD has already confirmed. If `after` can't schedule it (no
- * request scope), run it detached: a logging problem must never turn a confirmed booking into a 500.
- */
-function afterResponse(task: () => Promise<void>): void {
-  try {
-    after(task);
-  } catch {
-    void task().catch(() => {});
-  }
-}
 
 /** Books a pay-at-pickup reservation straight in TSD. Nothing is stored on our side. */
 export async function POST(req: NextRequest) {
@@ -39,6 +30,8 @@ export async function POST(req: NextRequest) {
     if (outcome.ok) {
       const confirmation = outcome.confirmation;
       afterResponse(() => logConsent(tsd, parsed.data, confirmation));
+      // The confirmation email: after the response, and never able to fail the booking.
+      afterResponse(() => sendBookingConfirmation(tsd, parsed.data, confirmation));
       return json({ confirmation }, 201);
     }
     // Timeout: TSD may or may not have it. 504 tells the page not to offer "try again".

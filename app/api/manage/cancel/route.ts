@@ -1,10 +1,13 @@
 import type { NextRequest } from "next/server";
+import { afterResponse } from "@/lib/api/after";
 import { guardPost, json, withNoStore } from "@/lib/api/guard";
 import { allow } from "@/lib/api/rate-limit";
 import { badRequest, failure } from "@/lib/api/respond";
 import { cancelReservation } from "@/lib/booking/manage";
 import { manageRequestSchema, type CancelResponse } from "@/lib/booking/manage-schema";
 import { manageDeps } from "@/lib/booking/manage-deps";
+import { sendCancellationNotice } from "@/lib/email/booking-emails";
+import { getTsd } from "@/lib/tsd";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +34,13 @@ export async function POST(req: NextRequest) {
     if (r.status === "cancelled") {
       // One line for operations: which booking, no renter details.
       console.info(JSON.stringify({ at: "manage", outcome: "cancelled", confirmation }));
+      // The cancellation email goes to the address on the booking (TSD's), not to anything posted.
+      // No address in TSD's record: say so, so a missing notice is visible (no customer details).
+      if (!r.notify) console.info(JSON.stringify({ at: "email", kind: "booking-cancellation", ref: confirmation, outcome: "no-address" }));
+      if (r.notify) {
+        const notify = r.notify;
+        afterResponse(() => sendCancellationNotice(getTsd(), { confirmation, ...notify, lang: parsed.data.lang ?? "en" }));
+      }
     }
     const body: CancelResponse = { status: r.status };
     return json(body);

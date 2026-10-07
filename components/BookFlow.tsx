@@ -162,6 +162,7 @@ export function BookFlow(p: BookProps) {
           },
           flight: values.flight.trim() || undefined,
           termsAccepted: true,
+          lang: p.lang,
           textUpdates,
           emailOffers,
         }),

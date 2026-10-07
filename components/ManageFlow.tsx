@@ -112,6 +112,7 @@ export function ManageFlow(p: ManageProps) {
       confirmation: found.confirmation,
       lastName: found.lastName,
       location: found.location,
+      lang: p.lang,
     });
     inFlight.current = false;
     setBusy(false);

@@ -37,16 +37,17 @@ export interface LookupInput {
   locationId?: string;
 }
 
-export async function lookupReservation(
+/** The lookup, plus the renter's email for server-side use (the cancellation email). */
+async function findReservation(
   deps: { client: TsdClient; directory: CredentialDirectory },
   input: LookupInput,
   context?: RequestContext,
-): Promise<LookupResult> {
+): Promise<Exclude<LookupResult, { status: "found" }> | { status: "found"; reservation: SafeReservation; locationId: string; renterEmail?: string }> {
   const confirmation = input.confirmation.trim().toUpperCase();
   if (!CONFIRMATION.test(confirmation) || !normalizeName(input.lastName)) return { status: "not-found" };
   const locationId = deps.directory.locationForConfirmation(confirmation) ?? input.locationId;
   if (!locationId) return { status: "need-location" };
-  let found: { reservation: SafeReservation; renterLast?: string };
+  let found: { reservation: SafeReservation; renterLast?: string; renterEmail?: string };
   try {
     found = await deps.client.getReservation(confirmation, locationId, context);
   } catch (err) {
@@ -65,7 +66,18 @@ export async function lookupReservation(
     console.warn(JSON.stringify({ at: "manage", outcome: "name_mismatch" }));
     return { status: "not-found" };
   }
-  return { status: "found", reservation: found.reservation, locationId };
+  return { status: "found", reservation: found.reservation, locationId, renterEmail: found.renterEmail };
+}
+
+/** The customer-facing lookup: never the renter's email (it carries their name). */
+export async function lookupReservation(
+  deps: { client: TsdClient; directory: CredentialDirectory },
+  input: LookupInput,
+  context?: RequestContext,
+): Promise<LookupResult> {
+  const r = await findReservation(deps, input, context);
+  if (r.status !== "found") return r;
+  return { status: "found", reservation: r.reservation, locationId: r.locationId };
 }
 
 export interface ManageDeps {
@@ -111,7 +123,8 @@ export async function cancelRefusal(
 }
 
 export type CancelResult =
-  | { status: "cancelled" }
+  /** `notify`: where the cancellation email goes (server-side only, never in a response). */
+  | { status: "cancelled"; notify?: { email: string; locationId: string } }
   | { status: "already-cancelled" }
   /** The car has been picked up; only the location can change it now. */
   | { status: "in-progress" }
@@ -127,7 +140,7 @@ export async function cancelReservation(
   input: LookupInput,
   context?: RequestContext,
 ): Promise<CancelResult> {
-  const found = await lookupReservation(deps, input, context);
+  const found = await findReservation(deps, input, context);
   if (found.status !== "found") return found;
   const refusal = await cancelRefusal(deps, found.reservation, found.locationId);
   if (refusal) return { status: refusal };
@@ -138,7 +151,8 @@ export async function cancelReservation(
     if (err instanceof TsdError && err.kind === "opened_into_agreement") return { status: "in-progress" };
     throw err;
   }
-  return { status: "cancelled" };
+  const email = found.renterEmail?.trim();
+  return { status: "cancelled", notify: email ? { email, locationId: found.locationId } : undefined };
 }
 
 /** The reservation as the manage page shows it: allow-listed fields only. */

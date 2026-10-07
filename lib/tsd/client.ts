@@ -388,7 +388,7 @@ export class TsdClient {
     confirmation: string,
     locationId: string,
     context?: RequestContext,
-  ): Promise<{ reservation: SafeReservation; renterLast?: string }> {
+  ): Promise<{ reservation: SafeReservation; renterLast?: string; renterEmail?: string }> {
     const res = await this.call("REQREZ", await this.customerFor(locationId), { ConfirmNum: confirmation }, { locationId, context });
     return mapReservation(confirmation, res.payload);
   }
