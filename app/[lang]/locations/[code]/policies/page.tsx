@@ -24,7 +24,10 @@ export default async function LocationPolicies({ params }: PageProps<"/[lang]/lo
   const { lang, code } = await params;
   if (!isLocale(lang)) notFound();
   const t = translator(lang);
-  const found = findLocation(await activeLocations(lang), code);
+  const locations = await activeLocations(lang);
+  // TSD down: a 500 (retry), not a 404 (see the location page).
+  if (!locations.length) throw new Error("locations unavailable");
+  const found = findLocation(locations, code);
   if (!found) notFound();
   // Old links used TSD's ID (/locations/MIAADV, /locations/MCO): send them, and search engines,
   // to the one URL (/locations/mia). A 308 only while nothing above this page suspends (a

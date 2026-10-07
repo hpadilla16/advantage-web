@@ -102,10 +102,8 @@ const TO_HOME = [
 /** Booking look-up and cancel pages: Manage booking. */
 const TO_MANAGE = ["view-booking", "myaccount-booking", "cancellation-booking"];
 
-const both = (slug: string, destination: string, permanent = true): Redirect[] => [
-  { source: `/${slug}`, destination, permanent },
-  { source: `/${slug}/`, destination, permanent },
-];
+/** Next strips the trailing slash first (/orlando-airport-car-rental/ → …rental), then these run. */
+const both = (slug: string, destination: string, permanent = true): Redirect[] => [{ source: `/${slug}`, destination, permanent }];
 
 export const LEGACY_REDIRECTS: Redirect[] = [
   ...Object.entries(LOCATIONS).flatMap(([old, slug]) => both(old, `/en/locations/${slug}`)),
@@ -115,6 +113,5 @@ export const LEGACY_REDIRECTS: Redirect[] = [
   ...both("privacy-policy", "/en/privacy-policy"),
   ...both("become-an-affiliate", "/en/affiliates"),
   // The blog comes back at these same addresses once its posts are imported: temporary until then.
-  { source: "/blog", destination: "/en", permanent: false },
   { source: "/blog/:path*", destination: "/en", permanent: false },
 ];

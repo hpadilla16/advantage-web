@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { LEGACY_REDIRECTS } from "./legacy-redirects";
 import LEGACY_URLS from "./legacy-urls.json";
 
-/** Where a path goes: the redirect that matches it (exact, or a "/:path*" prefix rule). */
-function destination(path: string): string | undefined {
+/** Where a path goes: the redirect that matches it (exact, or a "/:path*" prefix rule), after Next drops the trailing slash. */
+function destination(raw: string): string | undefined {
+  const path = raw.length > 1 ? raw.replace(/\/$/, "") : raw;
   for (const r of LEGACY_REDIRECTS) {
     if (r.source === path) return r.destination;
-    if (r.source.endsWith("/:path*") && path.startsWith(r.source.slice(0, -"/:path*".length) + "/")) return r.destination;
+    const base = r.source.endsWith("/:path*") ? r.source.slice(0, -"/:path*".length) : undefined;
+    if (base && (path === base || path.startsWith(base + "/"))) return r.destination;
   }
   return undefined;
 }
@@ -25,7 +27,7 @@ describe("advantage.com's WordPress addresses (sitemap, 2026-10-07)", () => {
     expect(destination("/atlanta-airport-car-rental/")).toBe("/en/locations");
     expect(destination("/privacy-policy/")).toBe("/en/privacy-policy");
     expect(destination("/view-booking/")).toBe("/en/manage");
-    expect(LEGACY_REDIRECTS.find((r) => r.source === "/privacy-policy/")?.permanent).toBe(true);
+    expect(LEGACY_REDIRECTS.find((r) => r.source === "/privacy-policy")?.permanent).toBe(true);
   });
 
   it("holds the blog temporarily until its posts are imported at the same addresses", () => {

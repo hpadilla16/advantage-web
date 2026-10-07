@@ -41,6 +41,9 @@ export default async function LocationPage({ params }: PageProps<"/[lang]/locati
   const t = translator(lang);
   const tsd = getTsd();
   const locations = await activeLocations(lang);
+  // No list means TSD is down (activeLocations answers an outage with []): a 500 tells search
+  // engines to retry; a 404 would drop the page that advantage.com's old URLs now redirect to.
+  if (!locations.length) throw new Error("locations unavailable");
   const found = findLocation(locations, code);
   if (!found) notFound();
   // Old links used TSD's ID (/locations/MIAADV, /locations/MCO): send them, and search engines,

@@ -1,8 +1,7 @@
 import "server-only";
 import type { AffiliateInquiry } from "./schema";
 
-/** Advantage's current inquiry form: where the page sends people while ours can't deliver. */
-/** WordPress's form left with WordPress (2026-10-07): an email to the affiliates team until ours is on. */
+/** Where the page sends people while our form can't deliver: an email to the affiliates team (WordPress's form left with WordPress, 2026-10-07). */
 export const ADVANTAGE_AFFILIATE_FORM = "mailto:affiliates1@advantage.com?subject=Affiliate%20inquiry";
 
 /**
@@ -18,7 +17,7 @@ export function deliveryConfigured(env: Record<string, string | undefined> = pro
 /**
  * Our own inquiry form shows only when it's switched on (AFFILIATE_FORM=on) AND delivery is
  * configured, so nobody fills in the form for a send that can't happen. Otherwise the page links
- * to advantage.com's form.
+ * to an email to the affiliates team.
  */
 export function affiliateFormEnabled(env: Record<string, string | undefined> = process.env): boolean {
   return env.AFFILIATE_FORM === "on" && deliveryConfigured(env);
