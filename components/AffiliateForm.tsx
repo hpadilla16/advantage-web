@@ -148,9 +148,8 @@ export function AffiliateForm({ lang, messages, privacyHref, fallbackHref }: { l
             ) : (
               <>
                 {t("aff.err.send")}{" "}
-                <a href={fallbackHref} target="_blank" rel="noopener noreferrer">
-                  advantage.com
-                </a>
+                {/* The address itself, so it can be copied where no mail app opens */}
+                <a href={fallbackHref}>{fallbackHref.replace(/^mailto:([^?]+).*$/, "$1")}</a>
               </>
             )}
           </span>
