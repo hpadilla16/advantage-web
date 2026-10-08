@@ -76,6 +76,15 @@ describe("POST /api/affiliates", () => {
     expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
+  it("says the send failed when the email service refuses it, so the form offers the email", async () => {
+    delivery.result = { ok: false, reason: "failed" };
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await post(VALID);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "failed" });
+    quiet.mockRestore();
+  });
+
   it("refuses bots, floods and oversized bodies", async () => {
     bot.verdict = "bot";
     expect((await post(VALID)).status).toBe(403);

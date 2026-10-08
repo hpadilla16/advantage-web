@@ -40,6 +40,9 @@ export interface DeliveryMeta {
   receivedAt: Date;
 }
 
+/** It comes from Advantage's own sender but carries what anyone typed: said plainly, against phishing. */
+const UNVERIFIED = "Submitted by a website visitor: the details are as typed and haven't been verified.";
+
 /** The inquiry as label/value rows, in the form's order; empty optional fields are left out. */
 function rows(q: AffiliateInquiry, meta: DeliveryMeta): [string, string][] {
   const out: [string, string | number | undefined][] = [
@@ -67,7 +70,7 @@ function rows(q: AffiliateInquiry, meta: DeliveryMeta): [string, string][] {
  *   who wrote, so the team answers them directly.
  * - Never emails the person who filled in the form (no auto-reply): otherwise the form could be
  *   used to send mail to any address.
- * - The browser's key is Resend's idempotency key, and the payload carries nothing per-request
+ * - The browser's key (prefixed) is Resend's idempotency key, and the payload carries nothing per-request
  *   (no receivedAt), so a retry of the same content is a recognised duplicate. sendEmail handles
  *   the 8 s timeout and the single retry; every provider error maps to "failed".
  * - Plain text, plus an HTML part with every value escaped.
@@ -77,18 +80,20 @@ export async function deliverInquiry(inquiry: AffiliateInquiry, meta: DeliveryMe
   if (!to || !emailConfigured(env)) return { ok: false, reason: "not_configured" };
   const r = rows(inquiry, meta);
   const subject = `Affiliate inquiry: ${inquiry.company} (${inquiry.country})`;
-  const text = ["New affiliate inquiry from advantage.com", "", ...r.map(([k, v]) => `${k}: ${v}`), "", "Reply to this email to answer them."].join("\n");
+  const text = ["New affiliate inquiry from advantage.com", "", ...r.map(([k, v]) => `${k}: ${v}`), "", UNVERIFIED, "Reply to this email to answer them."].join("\n");
   const html = [
     `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#0B0D13">`,
     `<p style="font-size:16px;font-weight:bold;margin:0 0 12px">New affiliate inquiry from advantage.com</p>`,
     `<table cellpadding="6" cellspacing="0" border="0" style="border-collapse:collapse">`,
-    ...r.map(([k, v]) => `<tr><td style="color:#5A6275;vertical-align:top;white-space:nowrap">${escapeHtml(k)}</td><td style="white-space:pre-wrap">${escapeHtml(v)}</td></tr>`),
+    // <br>, not white-space:pre-wrap: Outlook desktop (the team's inbox is on Microsoft 365) ignores it
+    ...r.map(([k, v]) => `<tr><td style="color:#5A6275;vertical-align:top;white-space:nowrap">${escapeHtml(k)}</td><td>${escapeHtml(v).replace(/\n/g, "<br>")}</td></tr>`),
     `</table>`,
-    `<p style="color:#5A6275;margin:16px 0 0">Reply to this email to answer them.</p>`,
+    `<p style="color:#5A6275;margin:16px 0 0">${UNVERIFIED}<br>Reply to this email to answer them.</p>`,
     `</div>`,
   ].join("");
   const sent = await sendEmail(
-    { to, subject, html, text, idempotencyKey: meta.idempotencyKey, kind: "affiliate-inquiry", ref: meta.idempotencyKey.slice(0, 8), replyTo: inquiry.email },
+    // Prefixed: it can never collide with a booking email's key, whatever the route accepts later.
+    { to, subject, html, text, idempotencyKey: `affiliate-inquiry:${meta.idempotencyKey}`, kind: "affiliate-inquiry", ref: meta.idempotencyKey.slice(0, 8), replyTo: inquiry.email },
     env,
     fetchImpl,
   );

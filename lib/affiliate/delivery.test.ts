@@ -51,7 +51,8 @@ describe("deliverInquiry", () => {
     expect(body.reply_to).toBe("ana@solrentals.example");
     expect(body.from).toBe(ENV.EMAIL_FROM);
     expect(body.subject).toBe("Affiliate inquiry: Sol <Rentals> & Co (Puerto Rico)");
-    expect((init.headers as Record<string, string>)["Idempotency-Key"]).toBe(META.idempotencyKey);
+    expect((init.headers as Record<string, string>)["Idempotency-Key"]).toBe(`affiliate-inquiry:${META.idempotencyKey}`);
+    expect(body.text).toContain("haven't been verified");
     for (const s of ["Name: Ana Pérez", "Fleet size: 40", "Local market locations: 2", "Form language: Spanish", "Line one\n<script>"]) expect(body.text, s).toContain(s);
   });
 
@@ -62,6 +63,7 @@ describe("deliverInquiry", () => {
     expect(html).toContain("Sol &lt;Rentals&gt; &amp; Co");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(html).not.toContain("<script>");
+    expect(html).toContain("Line one<br>&lt;script&gt;"); // line breaks Outlook keeps
   });
 
   it("never emails the person who wrote, and carries nothing per-request", async () => {
@@ -89,7 +91,7 @@ describe("deliverInquiry", () => {
     expect(f).not.toHaveBeenCalled();
   });
 
-  it("maps a rejection, a reused key (409) and a network failure to failed", async () => {
+  it("maps a rejection, a key still in flight (409) and a network failure to failed", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     const rejected = vi.fn(async () => new Response("{}", { status: 422 }));
     expect(await deliverInquiry(INQUIRY, META, ENV, rejected as unknown as typeof fetch)).toEqual({ ok: false, reason: "failed" });
