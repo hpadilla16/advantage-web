@@ -34,6 +34,16 @@ describe("booking confirmation email", () => {
     expect(m.html).toContain("¡Todo listo, Ana!");
     expect(m.html).toContain("Pagas al recoger");
     expect(m.html).toContain('lang="es"');
+    // Advantage's Spanish review (Miriam, 2026-10-08)
+    for (const s of [
+      "Tu auto está reservado. No se te ha cobrado nada; pagarás al recogerlo.",
+      "Depósito al momento de recoger el vehículo",
+      "Se realizará una retención en la tarjeta del conductor, que se liberará al devolver el vehículo.",
+      "Verifica que tu licencia de conducir esté vigente y lleve una tarjeta de crédito o débito a nombre del conductor.",
+    ]) {
+      expect(m.html, s).toContain(s);
+      expect(m.text, s).toContain(s);
+    }
   });
 
   it("escapes what comes from the customer or TSD", () => {
@@ -82,5 +92,8 @@ describe("cancellation email", () => {
     const m = cancellationEmail({ ...c, lang: "es" });
     expect(m.subject).toBe("Tu reserva de Advantage WMC0000001 está cancelada");
     expect(m.html).toContain("Tu reserva está cancelada.");
+    const sub = "Tu reserva con Advantage ha sido cancelada. Lamentamos que tus planes hayan cambiado y que en esta ocasión no podamos atenderte.";
+    expect(m.html).toContain(sub);
+    expect(m.text).toContain(sub);
   });
 });
