@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { affiliateFormEnabled, deliverInquiry, deliveryConfigured } from "./delivery";
 import type { AffiliateInquiry } from "./schema";
 
-const ENV = { RESEND_API_KEY: "re_test", EMAIL_FROM: "Advantage Rent A Car <noreply@cs.advantage.com>", AFFILIATE_INBOX: "affiliates1@advantage.com" };
+const ENV = { RESEND_API_KEY: "re_test", EMAIL_FROM: "Advantage Rent A Car <noreply@cs.advantage.com>", AFFILIATE_INBOX: "affiliates@advantage.com" };
 
 const INQUIRY: AffiliateInquiry = {
   name: "Ana Pérez",
@@ -47,7 +47,7 @@ describe("deliverInquiry", () => {
     expect(f).toHaveBeenCalledTimes(1);
     const init = f.mock.calls[0][1];
     const body = JSON.parse(String(init.body));
-    expect(body.to).toEqual(["affiliates1@advantage.com"]);
+    expect(body.to).toEqual(["affiliates@advantage.com"]);
     expect(body.reply_to).toBe("ana@solrentals.example");
     expect(body.from).toBe(ENV.EMAIL_FROM);
     expect(body.subject).toBe("Affiliate inquiry: Sol <Rentals> & Co (Puerto Rico)");

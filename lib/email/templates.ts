@@ -116,7 +116,7 @@ const COPY = {
     confNo: "Número de confirmación",
     pickupH: "Recogida",
     returnH: "Devolución",
-    pickupKind: { terminal: "Mostrador en la terminal", shuttle: "Shuttle desde la terminal", city: "Oficina en la ciudad" },
+    pickupKind: { terminal: "Mostrador en la terminal", shuttle: "Servicio de transporte desde la terminal", city: "Oficina en la ciudad" },
     orSimilar: "o similar",
     seats: (n: number) => `${n} asientos`,
     auto: "Automático",
@@ -133,7 +133,7 @@ const COPY = {
     s2t: { terminal: "Al aterrizar", shuttle: "Al aterrizar", city: "Cómo llegar" },
     s2: {
       terminal: "Nuestro mostrador está en la terminal.",
-      shuttle: "Toma el shuttle desde la terminal hasta nuestra oficina.",
+      shuttle: "Toma el servicio de transporte desde la terminal hasta nuestra oficina.",
       city: "Nuestra oficina está en la dirección de arriba.",
     },
     findUs: (p: string) => `¿Necesitas ayuda para encontrarnos? Llama al ${p}.`,
