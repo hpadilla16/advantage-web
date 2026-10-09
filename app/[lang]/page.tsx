@@ -8,7 +8,7 @@ import { SearchWidget } from "@/components/SearchWidget";
 import type { Location } from "@/lib/domain/types";
 import { isLocale, messagesFor, translator } from "@/lib/i18n";
 import { WIDGET_MESSAGES } from "@/lib/i18n/prefixes";
-import { activeLocations, defaultLocationId } from "@/lib/search/locations";
+import { activeLocations } from "@/lib/search/locations";
 import { alternates } from "@/lib/seo";
 import { jsonLd, siteSchema } from "@/lib/seo-schema";
 import { defaultSearch, todayInOrlando, toWidgetLocation } from "@/lib/search/widget";
@@ -56,7 +56,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               messages={messagesFor(lang, WIDGET_MESSAGES)}
               today={today}
               locations={locations.map((l) => toWidgetLocation(l, lang))}
-              defaults={defaultSearch(today, defaultLocationId(locations))}
+              // No location chosen for the visitor (Advantage, 2026-10-09): the box reads "Choose a location".
+              defaults={defaultSearch(today, "")}
             />
           </div>
         </div>

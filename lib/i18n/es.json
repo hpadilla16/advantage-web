@@ -441,6 +441,7 @@
   "loc.closed": "Cerrado",
   "loc.24h": "Abierto 24 horas",
   "w.required": "Elige un lugar de recogida",
+  "w.returnRequired": "Elige un lugar de devolución",
   "w.done": "Listo",
   "w.prevMonth": "Mes anterior",
   "w.nextMonth": "Mes siguiente",
