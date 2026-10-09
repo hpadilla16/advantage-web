@@ -151,6 +151,7 @@
   "ins.MX": "Mexico requires third-party liability insurance by law. It’s charged at pickup and covers others, not this car.",
   "ins.CR": "Costa Rica requires liability insurance (INS). It’s charged at pickup.",
   "ins.optional": "Optional coverage is available to purchase at the counter.",
+  "ins.optionalAlso": "Optional coverage is available to purchase at the counter.",
   "ext.toll": "Toll packages are available to purchase at the counter.",
   "rate.continue": "Continue",
   "fee.base": "Base rate ({d} days × {r})",

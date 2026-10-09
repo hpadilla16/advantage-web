@@ -20,7 +20,7 @@ describe("/[lang]/affiliates", () => {
 
   it("until the form is on, sends people to the affiliates team by email (WordPress's form is gone)", async () => {
     const html = await render();
-    expect(html).toContain('href="mailto:affiliates1@advantage.com?subject=Affiliate%20inquiry"');
+    expect(html).toContain('href="mailto:affiliates@advantage.com?subject=Affiliate%20inquiry"');
     expect(html).not.toContain('id="af-name"');
   });
 

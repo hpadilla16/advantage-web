@@ -6,7 +6,7 @@
       "No. No credit card or deposit is needed to book. Payment and the deposit are due at pickup; your estimate shows the rate, taxes and fees."
     ],
     "es": [
-      "¿Pago algo en línea?",
+      "¿Tengo que pagar algo en línea?",
       "No. No necesitas tarjeta de crédito ni depósito para reservar. El pago y el depósito se hacen al recoger; tu estimado muestra la tarifa, los impuestos y los cargos."
     ]
   },
@@ -39,7 +39,7 @@
       "Each location sets its own rental terms. Pick a location above and choose All rental terms, or open the location's page."
     ],
     "es": [
-      "¿Dónde veo todos los términos de renta?",
+      "¿Dónde puedo consultar todos los términos y condiciones de renta?",
       "Cada ubicación fija sus propios términos de renta. Elige una ubicación arriba y selecciona Todos los términos de renta, o abre la página de la ubicación."
     ]
   },
@@ -50,7 +50,7 @@
       "Changes and cancellations for bookings made on another website (a travel site or an airline) are handled there. Contact the site you booked with."
     ],
     "es": [
-      "Reservé en otro sitio web. ¿Pueden cambiarla?",
+      "Hice mi reserva a través de otro sitio web. ¿Pueden modificarla?",
       "Los cambios y cancelaciones de reservas hechas en otro sitio (una agencia de viajes o una aerolínea) se gestionan allí. Contacta al sitio donde reservaste."
     ]
   }

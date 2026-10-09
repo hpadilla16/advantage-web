@@ -4,7 +4,7 @@ import { escapeHtml } from "@/lib/email/templates";
 import type { AffiliateInquiry } from "./schema";
 
 /** Where the page sends people while our form can't deliver: an email to the affiliates team (WordPress's form left with WordPress, 2026-10-07). */
-export const ADVANTAGE_AFFILIATE_FORM = "mailto:affiliates1@advantage.com?subject=Affiliate%20inquiry";
+export const ADVANTAGE_AFFILIATE_FORM = "mailto:affiliates@advantage.com?subject=Affiliate%20inquiry";
 
 type Env = Record<string, string | undefined>;
 
