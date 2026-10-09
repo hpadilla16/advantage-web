@@ -320,7 +320,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
 
   function openDates() {
     // "Today" and "now" at the pickup location, read when the calendar opens (client only).
-    setClock(loc ? nowIn(loc.timeZone) : { date: today, minutes: 0 });
+    // No location yet: Orlando's clock (Advantage's head office), so past times today aren't offered.
+    setClock(nowIn(loc ? loc.timeZone : "America/New_York"));
     setDraft({ start: pickup.date, end: dropoff.date });
     setDraftTimes({ pickup: pickupTime, dropoff: dropoffTime });
     setOffset(0);
@@ -635,8 +636,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
                 setError(null);
               }}
             >
-              {/* Nothing chosen yet: say so, instead of showing the first location as if it were */}
-              {!retId ? (
+              {/* Nothing (valid) chosen yet: say so, instead of showing the first location as if it were */}
+              {!byId.has(retId) ? (
                 <option value="" disabled>
                   {t("w.choose")}
                 </option>
