@@ -35,12 +35,14 @@ const toMinutes = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 
 
 type Clock = { date: string; minutes: number };
 
+/** Without a location yet (the home page starts with none): any time, re-snapped once one is chosen. */
+const NO_LOCATION_LEAD_MINUTES = 60;
+
 /** Opening-hours slots on a date; on the location's "today", only times far enough ahead. */
 function slotsFor(l: WidgetLocation | undefined, date: string, dropoff: boolean, clock?: Clock): string[] {
-  if (!l) return [];
-  const all = timeSlots(intervalsOn({ hours: l.hours, allDay: dropoff ? l.dropoff24h : l.pickup24h }, date));
+  const all = timeSlots(l ? intervalsOn({ hours: l.hours, allDay: dropoff ? l.dropoff24h : l.pickup24h }, date) : [{ open: 0, close: 24 * 60 - 1 }]);
   if (!clock || date !== clock.date) return all;
-  const earliest = clock.minutes + (dropoff ? 0 : l.leadMinutes);
+  const earliest = clock.minutes + (dropoff ? 0 : (l?.leadMinutes ?? NO_LOCATION_LEAD_MINUTES));
   return all.filter((s) => toMinutes(s) >= earliest);
 }
 
@@ -59,7 +61,7 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
   const [age, setAge] = useState(defaults.age);
   const [code, setCode] = useState(defaults.discountCode ?? "");
   const [showCode, setShowCode] = useState(!!defaults.discountCode);
-  const [error, setError] = useState<{ field: "location" | "dates"; text: string } | null>(null);
+  const [error, setError] = useState<{ field: "location" | "return" | "dates"; text: string } | null>(null);
 
   const loc = byId.get(locId);
   const ret = returnElse ? byId.get(retId) : loc;
@@ -226,7 +228,8 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
 
   function chooseLocation(l: WidgetLocation) {
     setLocId(l.id);
-    if (!returnElse) setRetId(l.id);
+    // The return follows the pickup unless the customer already chose a different one.
+    if (!returnElse || !retId) setRetId(l.id);
     setError(null);
     closeList();
   }
@@ -358,6 +361,11 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
     e.preventDefault();
     if (!loc) {
       setError({ field: "location", text: t("w.required") });
+      return;
+    }
+    // Never search a round trip while the screen shows a one-way one.
+    if (returnElse && !ret) {
+      setError({ field: "return", text: t("w.returnRequired") });
       return;
     }
     if (closedDay) {
@@ -617,7 +625,22 @@ export function SearchWidget({ lang, messages, locations, defaults, today }: Pro
         <div style={{ marginTop: 8 }}>
           <div className="fld" style={{ maxWidth: 520 }}>
             <label htmlFor={`${uid}-ret`}>{t("w.return")}</label>
-            <select id={`${uid}-ret`} value={retId} onChange={(e) => setRetId(e.target.value)}>
+            <select
+              id={`${uid}-ret`}
+              value={retId}
+              aria-invalid={error?.field === "return" || undefined}
+              aria-describedby={error?.field === "return" ? errId : undefined}
+              onChange={(e) => {
+                setRetId(e.target.value);
+                setError(null);
+              }}
+            >
+              {/* Nothing chosen yet: say so, instead of showing the first location as if it were */}
+              {!retId ? (
+                <option value="" disabled>
+                  {t("w.choose")}
+                </option>
+              ) : null}
               <optgroup label={t("w.groupUS")}>
                 {usList.map((l) => (
                   <option key={l.id} value={l.id}>

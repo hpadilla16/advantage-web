@@ -441,6 +441,7 @@
   "loc.closed": "Closed",
   "loc.24h": "Open 24 hours",
   "w.required": "Choose a pick-up location",
+  "w.returnRequired": "Choose a return location",
   "w.done": "Done",
   "w.prevMonth": "Previous month",
   "w.nextMonth": "Next month",
