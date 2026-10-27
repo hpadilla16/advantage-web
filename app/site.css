@@ -725,7 +725,8 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .foot .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){body:has(.mbar) .foot .wrap{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
 /* Printing the home page: the banner's white text would vanish on paper (no backgrounds) */
-@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .lead-1,.hero.has-photo .pre{color:#0B0D13!important;opacity:1!important}
-  .hero-word{transform:none!important;visibility:visible!important;opacity:1!important;color:#0033A0!important}}
+@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .lead-1,.hero.has-photo .pre{color:#0B0D13!important;opacity:1!important;text-shadow:none!important}
+  .hero-word{transform:none!important;visibility:visible!important;opacity:1!important;color:#0033A0!important}
+  .hero-word svg{filter:none!important}}
 /* Printing the home page: the photos would put black behind the headline in dark mode */
 @media print{.hero-photos{display:none}}
