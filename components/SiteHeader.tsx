@@ -27,7 +27,7 @@ export function openHelp() {
 
 /**
  * Light is the default; the choice is remembered. Going dark on the home page, the banner's
- * black car "turns its headlights on" (.ignite in site.css) while the page crossfades.
+ * car "turns its headlights on" (.ignite in site.css) while the page crossfades.
  * Reduced motion: an instant switch.
  */
 async function toggleTheme() {

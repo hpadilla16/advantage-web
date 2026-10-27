@@ -74,6 +74,8 @@ export function HeroLogo() {
       if (f.landed) root.dataset.heroLanded = "1";
       else delete root.dataset.heroLanded;
       nav!.style.setProperty("--hero-o", f.barOpacity.toFixed(3));
+      // The word goes from white (on the photo) to the bar logo's color in the same step (site.css).
+      word!.style.setProperty("--hero-o", f.barOpacity.toFixed(3));
       fades.forEach((el, i) => (el.style.opacity = f.fades[i].toFixed(3)));
     }
     const schedule = () => {
@@ -101,6 +103,7 @@ export function HeroLogo() {
       delete root.dataset.heroLand;
       delete root.dataset.heroLanded;
       nav.style.removeProperty("--hero-o");
+      word.style.removeProperty("--hero-o");
       window.dispatchEvent(new Event("adv:hero"));
     };
   }, []);
