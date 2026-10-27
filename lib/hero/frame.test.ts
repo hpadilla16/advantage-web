@@ -58,6 +58,19 @@ describe("heroFrame", () => {
     expect(f.fades[0]).toBe(0);
   });
 
+  it("the word stays white on the photo and takes the bar logo's color only inside the bar", () => {
+    expect(heroFrame(geo, 0, false).ink).toBe(0);
+    // a third of the way: the bar is turning white, but the word is still below it, on the photo
+    const third = placed(185 * 0.3);
+    expect(third.f.barOpacity).toBeGreaterThan(0.5);
+    expect(third.top).toBeGreaterThan(geo.navBottom);
+    expect(third.f.ink).toBe(0);
+    expect(heroFrame(geo, 185, false).ink).toBe(1);
+    const late = placed(185 * 0.9);
+    expect(late.f.ink).toBeCloseTo((geo.navBottom - late.top) / (geo.navBottom - geo.slotTop));
+    expect(heroFrame(geo, 120, true).ink).toBe(0);
+  });
+
   it("reduced motion: the word fades before the bar instead of being cut off by it", () => {
     expect(heroFrame(geo, 0, true).wordOpacity).toBe(1);
     // its bottom (199 + 106) reaches the bar's bottom (76) at 229: faded 40px before that
