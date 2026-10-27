@@ -643,7 +643,8 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
   :root[data-theme="dark"] .hero.has-photo{background:linear-gradient(0deg,rgba(0,51,160,.45) 0%,rgba(0,51,160,0) 40%),#0B0D13}
   .hp-scrim{background:linear-gradient(0deg,#fff 0%,rgba(255,255,255,0) 6%),
     linear-gradient(0deg,rgba(8,18,45,0) 0%,rgba(8,18,45,.45) 14%,rgba(8,18,45,.22) 40%,rgba(8,18,45,0) 60%)}
-  :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.6) 0%,rgba(11,13,19,0) 20%),
+  /* a light shade at the top only: a heavier one hid the palms' tops (Hector, 2026-10-27) */
+  :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.3) 0%,rgba(11,13,19,0) 14%),
     linear-gradient(0deg,#0B0D13 0%,rgba(11,13,19,.75) 30%,rgba(11,13,19,0) 62%)}
   /* No haze under the bar over the photo: the bar's buttons carry their own backgrounds */
   body:has(.hero.has-photo) .nav:not(.solid)::before{opacity:0}
