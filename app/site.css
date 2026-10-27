@@ -628,13 +628,15 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 /* Phones: the photo (unmirrored: the palms and the sun) runs behind the headline; the car gets the
    top strip; a navy veil carries the white headline. The strip is 300px, or the car's own height
    past ~530px wide, so the whole car always fits (a fixed 300px cut its bumper off on wide phones).
-   The roof, cut by the photo's top edge, fades into the sky instead of reading as a white block. */
+   The roof, cut by the photo's top edge, fades into the sky instead of reading as a white block;
+   the box's bottom edge fades too. */
 @media (max-width:760px){
   .hero.has-photo{--car-h:max(300px,calc(100vw * 1350 / 2400))}
   .hero-photos{bottom:auto;height:calc(var(--car-h) + 120px)}
   .hp-scene{object-position:12% 60%}
   .hp-carbox{bottom:auto;height:var(--car-h);--nx:.9;--ny:.45;
-    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34%);mask-image:linear-gradient(180deg,transparent 0,#000 34%)}
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,transparent 8%,#000 34%,#000 94%,transparent 100%);
+    mask-image:linear-gradient(180deg,transparent 0,transparent 8%,#000 34%,#000 94%,transparent 100%)}
   .hp-shadow{right:-10%;width:90%}
   .hero.has-photo .wrap{padding-top:calc(var(--car-h) - 50px)}
   :root[data-theme="dark"] .hero.has-photo{background:linear-gradient(0deg,rgba(0,51,160,.45) 0%,rgba(0,51,160,0) 40%),#0B0D13}
