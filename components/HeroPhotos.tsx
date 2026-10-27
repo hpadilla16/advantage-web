@@ -14,10 +14,11 @@ import Image from "next/image";
 export function HeroPhotos() {
   return (
     <div className="hero-photos" aria-hidden="true">
-      {/* Phones show the photo in a 420px strip (about 750px of it wide). Light is the default theme. */}
+      {/* Phones show the photo in a strip 120px taller than the car's (420px on most phones). Light is the default theme. */}
       <Image className="hp-scene hp-day" src="/hero/airport-day.jpg" alt="" fill preload fetchPriority="high" sizes="(max-width: 760px) 750px, 100vw" />
       <Image className="hp-scene hp-night" src="/hero/airport-night.jpg" alt="" fill fetchPriority="low" sizes="(max-width: 760px) 750px, 100vw" />
-      {/* The car's box: the banner up to 1500px wide (right-aligned past that), a 300px strip on phones.
+      {/* The car's box: the banner up to 1500px wide (right-aligned past that), a strip on phones
+          (300px, or the car's own height on wide phones: site.css --car-h).
           Narrower than 16:9 (tablets), the car is drawn wider than the screen: about 920px at least. */}
       <div className="hp-carbox">
         <span className="hp-shadow" />
