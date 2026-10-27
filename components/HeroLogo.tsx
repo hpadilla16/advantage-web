@@ -63,7 +63,7 @@ export function HeroLogo() {
       if (!geo) return;
       const f = heroFrame(geo, window.scrollY, reduce.matches);
       // Past the landing only the text fades can still change: skip the rest of the writes.
-      const key = f.landed ? `landed|${f.fades.join()}|${f.wordOpacity}` : `${f.transform}|${f.barOpacity}|${f.fades.join()}|${f.wordOpacity}`;
+      const key = f.landed ? `landed|${f.fades.join()}|${f.wordOpacity}` : `${f.transform}|${f.barOpacity}|${f.fades.join()}|${f.wordOpacity}|${f.ink}`;
       if (key === last) return;
       last = key;
       word!.style.transform = f.transform;
@@ -74,6 +74,8 @@ export function HeroLogo() {
       if (f.landed) root.dataset.heroLanded = "1";
       else delete root.dataset.heroLanded;
       nav!.style.setProperty("--hero-o", f.barOpacity.toFixed(3));
+      // White on the photo, the bar logo's color as it enters the bar (site.css).
+      word!.style.setProperty("--hero-ink", f.ink.toFixed(3));
       fades.forEach((el, i) => (el.style.opacity = f.fades[i].toFixed(3)));
     }
     const schedule = () => {
@@ -101,6 +103,7 @@ export function HeroLogo() {
       delete root.dataset.heroLand;
       delete root.dataset.heroLanded;
       nav.style.removeProperty("--hero-o");
+      word.style.removeProperty("--hero-ink");
       window.dispatchEvent(new Event("adv:hero"));
     };
   }, []);

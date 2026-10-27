@@ -506,30 +506,29 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 .panel-h1{font-size:22px;font-weight:700;margin-bottom:6px}
 .sumbar .trip{margin:0}
 
-/* ---- Home banner: the white car on white (light), the black car at night (dark) ----
-   Hector, 2026-09-30: light stays white as before; the theme toggle visibly changes the banner. */
+/* ---- Home banner: Advantage's airport photo with our white car in front (Advantage, approved
+   2026-10-27: the "brighter" design of 2026-10-09). The sunset by day, the same airport at night in
+   the dark theme; a white headline on the photo in both, with a soft shadow that keeps it readable. */
 /* No stacking context here: the headline's logo must be able to rise above the bar (HeroLogo). */
 .hero.has-photo{background:#fff;color:var(--ink);margin-top:calc(-1 * var(--nav-h))}
 :root[data-theme="dark"] .hero.has-photo{background:#0B0D13;color:#fff}
 .hero.has-photo::before,.hero.has-photo::after{display:none}
 .hero.has-photo .wrap{padding-top:calc(var(--nav-h) + 56px);z-index:auto}
-.hero.has-photo h1,.hero.has-photo .lead .lead-1{color:#0B0D13}
-.hero.has-photo .lead{color:#3A4256}
-:root[data-theme="dark"] .hero.has-photo h1,:root[data-theme="dark"] .hero.has-photo .lead .lead-1{color:#fff}
-:root[data-theme="dark"] .hero.has-photo .lead{color:rgba(255,255,255,.78)}
+.hero.has-photo h1,.hero.has-photo .lead .lead-1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3)}
+.hero.has-photo .lead{color:rgba(255,255,255,.85)}
 /* "Book your ride with" + the logo's word + "Let's get you rolling" (Advantage, 2026-10-07) */
 .hero.has-photo h1{max-width:none;margin:0}
 /* A smaller hero; the tagline matches the headline (Advantage, 2026-10-07): one rule for both */
 .hero.has-photo .pre,.hero.has-photo .lead .lead-1{font:800 clamp(26px,3.2vw,40px)/1.05 var(--display);letter-spacing:-.025em}
 .hero.has-photo .pre{display:block}
 /* Raised above the bar only while it travels (HeroLogo sets z-index); never catches clicks */
-.hero-word{position:relative;display:block;width:clamp(220px,28vw,380px);margin-top:10px;color:var(--logo);transform-origin:0 0;will-change:transform;pointer-events:none}
-:root[data-theme="dark"] .hero-word{--hw-shine:#8CB0FF}
+/* White on the photo; it takes the bar logo's color as it enters the bar (--hero-ink, HeroLogo) */
+.hero-word{position:relative;display:block;width:clamp(220px,28vw,380px);margin-top:10px;color:color-mix(in srgb,var(--logo) calc(var(--hero-ink,0) * 100%),#fff);--hw-shine:#8CB0FF;transform-origin:0 0;will-change:transform;pointer-events:none}
 /* The phone menu and the phone sheets cover the banner (the desktop dropdowns don't) */
 body:has(#mobile-menu:not([hidden])) .hero-word{opacity:0!important}
 @media (max-width:760px){body:has(.ta-pop,.dp-pop) .hero-word{opacity:0!important}}
 .hero.has-photo .lead{margin-top:16px;max-width:none}
-.hero-word svg{display:block;width:100%;height:auto;overflow:visible}
+.hero-word svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 2px 10px rgba(0,0,0,calc(.3 - .3 * var(--hero-ink,0))))}
 /* It builds itself once: the "Adv" block drives in, "antage" follows, a glint crosses the block */
 .hero-word .hw-mark,.hero-word .hw-shine{transform-box:fill-box;transform-origin:left center}
 .hero-word .hw-mark{animation:hw-drive .8s cubic-bezier(.2,.8,.2,1) both}
@@ -544,41 +543,64 @@ body:has(#mobile-menu:not([hidden])) .hero-word{opacity:0!important}
 html:not([data-hero-landed="1"]) body:has(.hero-word) .nav:not(.menu-open) .logo:not(:focus-visible) g{opacity:0;transition:none}
 :root[data-theme="dark"] .hero.has-photo > .wrap > :focus-visible{outline-color:var(--accent-on-dark)}
 
-.hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden;container-type:size;
-  /* object-position of the night photo, as fractions; the glows follow it */
-  --nx:.72;--ny:.55}
-.hero-photos img{object-fit:cover;transition:opacity .9s ease}
-.hero-photos .hp-day{object-position:100% 50%}
-.hero-photos .hp-night{object-position:calc(var(--nx) * 100%) calc(var(--ny) * 100%);opacity:0}
+.hero-photos{position:absolute;inset:0;z-index:0;overflow:hidden}
+.hero-photos img{transition:opacity .9s ease,filter .9s ease}
+/* The airport, mirrored on wide screens: the tower and the plane land between the headline and the car */
+.hp-scene{object-fit:cover;object-position:50% 40%}
+@media (min-width:761px){.hp-scene{transform:scaleX(-1)}}
+.hero-photos .hp-night{opacity:0}
 :root[data-theme="dark"] .hero-photos .hp-day{opacity:0}
 :root[data-theme="dark"] .hero-photos .hp-night{opacity:1}
-/* Light: white on the left for the headline. Dark: black on the left, Advantage blue at the base. */
+/* The car's box; --nx/--ny are the car's object-position as fractions, and the glows follow it.
+   Capped at 1500px wide: past that the cover crop would leave just a giant headlight. */
+.hp-carbox{position:absolute;top:0;right:0;bottom:0;width:min(100%,1500px);container-type:size;--nx:1;--ny:.5}
+.hp-car{object-fit:cover;object-position:calc(var(--nx) * 100%) calc(var(--ny) * 100%)}
+/* At night the same white car, dimmed (Hector, 2026-10-08) */
+:root[data-theme="dark"] .hp-car{filter:brightness(.5) contrast(1.15) saturate(.75)}
+/* It sits on the road: a soft contact shadow under it */
+.hp-shadow{position:absolute;pointer-events:none;right:-4%;bottom:-6%;width:60%;height:22%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.45),rgba(0,0,0,0));filter:blur(6px)}
+:root[data-theme="dark"] .hp-shadow{background:radial-gradient(closest-side,rgba(0,0,0,.8),rgba(0,0,0,0))}
+/* Light: a light navy veil behind the headline, white haze under the bar, white at the base.
+   Dark: black on the left and at the base. */
 .hp-scrim{position:absolute;inset:0;
-  background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.9) 36%,rgba(255,255,255,0) 60%),linear-gradient(0deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 28%)}
+  background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 14%),
+    linear-gradient(90deg,rgba(8,18,45,.42) 0%,rgba(8,18,45,.26) 30%,rgba(8,18,45,0) 50%),
+    linear-gradient(0deg,#fff 0%,rgba(255,255,255,0) 12%)}
 :root[data-theme="dark"] .hp-scrim{
-  background:linear-gradient(180deg,rgba(11,13,19,.9) 0%,rgba(11,13,19,0) 24%),
-    linear-gradient(90deg,rgba(11,13,19,.94) 0%,rgba(11,13,19,.78) 34%,rgba(11,13,19,.2) 60%,rgba(11,13,19,0) 74%),
-    linear-gradient(0deg,rgba(0,51,160,.5) 0%,rgba(0,51,160,0) 42%),
-    linear-gradient(0deg,rgba(11,13,19,.7) 0%,rgba(11,13,19,0) 30%)}
-/* Tablets (761–950px): the longer headline ("Make a Reservation with") reaches the car's mirror;
-   a wider white veil keeps it on a clean background (light only: the night car sits lower) */
+  background:linear-gradient(180deg,rgba(11,13,19,.7) 0%,rgba(11,13,19,0) 22%),
+    linear-gradient(90deg,rgba(11,13,19,.92) 0%,rgba(11,13,19,.7) 34%,rgba(11,13,19,0) 58%),
+    linear-gradient(0deg,#0B0D13 0%,rgba(11,13,19,.6) 18%,rgba(11,13,19,0) 40%)}
+/* Wide screens: the headline sits in the centered column, so the veil follows the column, not the
+   screen (the same stops as at 1366px, measured from the column's left edge) */
+@media (min-width:1500px){
+  :root:not([data-theme="dark"]) .hp-scrim{background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 14%),
+    linear-gradient(90deg,rgba(8,18,45,.42) 0,rgba(8,18,45,.42) calc((100vw - var(--maxw)) / 2),rgba(8,18,45,.26) calc((100vw - var(--maxw)) / 2 + 330px),rgba(8,18,45,0) calc((100vw - var(--maxw)) / 2 + 600px)),
+    linear-gradient(0deg,#fff 0%,rgba(255,255,255,0) 12%)}
+}
+/* Tablets (761–950px): the headline reaches the white car; the veil runs further and deeper under it */
 @media (min-width:761px) and (max-width:950px){
-  .hp-scrim{background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,.94) 46%,rgba(255,255,255,.55) 60%,rgba(255,255,255,0) 74%),linear-gradient(0deg,rgba(255,255,255,.85) 0%,rgba(255,255,255,0) 28%)}
+  .hp-scrim{background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 14%),
+    linear-gradient(90deg,rgba(8,18,45,.6) 0%,rgba(8,18,45,.45) 50%,rgba(8,18,45,0) 76%),
+    linear-gradient(0deg,#fff 0%,rgba(255,255,255,0) 12%)}
+  :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.7) 0%,rgba(11,13,19,0) 22%),
+    linear-gradient(90deg,rgba(11,13,19,.92) 0%,rgba(11,13,19,.75) 50%,rgba(11,13,19,0) 76%),
+    linear-gradient(0deg,#0B0D13 0%,rgba(11,13,19,.6) 18%,rgba(11,13,19,0) 40%)}
 }
 
-/* Headlight glows, mapped onto the object-fit: cover photo (2400×1350) with container units */
+/* Headlight glows, mapped onto the object-fit: cover car (2400×1350) with container units */
 .hp-glow{--w:max(100cqw,calc(100cqh * 2400 / 1350));--h:calc(var(--w) * 1350 / 2400);
   position:absolute;left:calc((100cqw - var(--w)) * var(--nx) + var(--w) * var(--gx));top:calc((100cqh - var(--h)) * var(--ny) + var(--h) * var(--gy));
-  width:calc(var(--w) * .075);aspect-ratio:1;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:0;
-  background:radial-gradient(circle,rgba(235,245,255,.95) 0%,rgba(170,200,255,.45) 22%,rgba(31,90,230,.14) 48%,transparent 70%)}
-.hp-glow-l{--gx:.532;--gy:.552}
-.hp-glow-r{--gx:.911;--gy:.552}
-:root[data-theme="dark"] .hp-glow{opacity:.28}
+  width:calc(var(--w) * .05);aspect-ratio:1;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);mix-blend-mode:screen;opacity:0;
+  background:radial-gradient(circle,#fff 0%,rgba(225,238,255,.95) 16%,rgba(150,190,255,.5) 38%,rgba(31,90,230,.16) 58%,transparent 72%)}
+.hp-glow-l{--gx:.755;--gy:.476}
+.hp-glow-r{--gx:.81;--gy:.485}
+:root[data-theme="dark"] .hp-glow{opacity:1}
 /* "Headlights on": switching to dark, the car starts dark, then the headlights flare and settle */
-:root[data-theme="dark"] .hero-photos.ignite .hp-night{animation:hp-ignite 1.8s ease both}
+:root[data-theme="dark"] .hero-photos.ignite .hp-car{animation:hp-ignite 1.8s ease both}
 :root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:hp-flare 1.8s ease both}
-@keyframes hp-ignite{0%{filter:brightness(.12)}40%{filter:brightness(.3)}52%{filter:brightness(1.25)}100%{filter:brightness(1)}}
-@keyframes hp-flare{0%,40%{opacity:0;transform:translate(-50%,-50%) scale(.6)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:.28;transform:translate(-50%,-50%) scale(1)}}
+@keyframes hp-ignite{0%{filter:brightness(.1) contrast(1.15) saturate(.75)}40%{filter:brightness(.18) contrast(1.15) saturate(.75)}52%{filter:brightness(.85) contrast(1.15) saturate(.75)}100%{filter:brightness(.5) contrast(1.15) saturate(.75)}}
+@keyframes hp-flare{0%,40%{opacity:0;transform:translate(-50%,-50%) scale(.6)}55%{opacity:1;transform:translate(-50%,-50%) scale(1.5)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 
 /* The theme switch crossfades the page; the photos swap inside it at once */
 html.theme-vt::view-transition-new(root){animation:vt-in .6s ease both}
@@ -588,7 +610,9 @@ html.theme-vt .hero-photos img,html.theme-vt .hp-scrim{transition:none}
 
 /* The bar floats on the banner, with a shade that fades into it (white by day: blue logo, dark
    links; black by night: white logo and links); past the banner it's solid again */
-body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+/* backdrop-filter only: written next to its -webkit- twin, the CSS minifier kept just the prefixed one
+   and the bar blurred the photo under it */
+body:has(.hero.has-photo) .nav:not(.solid){background:transparent;border-bottom-color:transparent;backdrop-filter:none}
 body:has(.hero.has-photo .hero-word) .nav:not(.solid){background:color-mix(in srgb,var(--nav-bg) calc(var(--hero-o,0) * 100%),transparent)}
 body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;left:0;right:0;top:0;height:140px;z-index:-1;pointer-events:none;
   background:linear-gradient(180deg,var(--nav-shade) 0%,color-mix(in srgb,var(--nav-shade) 55%,transparent) 45%,transparent 100%)}
@@ -596,20 +620,26 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 @media (prefers-reduced-motion:reduce){
   html.theme-vt::view-transition-new(root){animation:none}
   .hero-photos img,.hp-scrim{transition:none}
-  :root[data-theme="dark"] .hero-photos.ignite .hp-night,:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:none}
+  :root[data-theme="dark"] .hero-photos.ignite .hp-car,:root[data-theme="dark"] .hero-photos.ignite .hp-glow{animation:none}
   .hero-word .hw-mark,.hero-word .hw-rest,.hero-word .hw-shine{animation:none}
   .hero-word{will-change:auto}
 }
 
-/* Phones: the car gets its own strip under the bar; the headline starts below it */
+/* Phones: the photo (unmirrored: the palms and the sun) runs behind the headline; the car gets the
+   top 300px strip; a navy veil carries the white headline */
 @media (max-width:760px){
-  .hero-photos{bottom:auto;height:300px;--nx:1;--ny:.55}
-  .hero-photos .hp-day{object-position:90% 45%}
+  .hero-photos{bottom:auto;height:420px}
+  .hp-scene{object-position:12% 60%}
+  .hp-carbox{bottom:auto;height:300px;--nx:.9;--ny:.45}
+  .hp-shadow{right:-10%;width:90%}
   .hero.has-photo .wrap{padding-top:250px}
   :root[data-theme="dark"] .hero.has-photo{background:linear-gradient(0deg,rgba(0,51,160,.45) 0%,rgba(0,51,160,0) 40%),#0B0D13}
-  .hp-scrim{background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 62%,#fff 100%)}
-  :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.55) 0%,rgba(11,13,19,0) 30%,rgba(11,13,19,0) 62%,#0B0D13 100%)}
-  body:has(.hero.has-photo) .nav:not(.solid)::before{height:110px}
+  .hp-scrim{background:linear-gradient(0deg,#fff 0%,rgba(255,255,255,0) 6%),
+    linear-gradient(0deg,rgba(8,18,45,0) 0%,rgba(8,18,45,.45) 14%,rgba(8,18,45,.22) 40%,rgba(8,18,45,0) 60%)}
+  :root[data-theme="dark"] .hp-scrim{background:linear-gradient(180deg,rgba(11,13,19,.6) 0%,rgba(11,13,19,0) 20%),
+    linear-gradient(0deg,#0B0D13 0%,rgba(11,13,19,.75) 30%,rgba(11,13,19,0) 62%)}
+  /* No haze under the bar over the photo: the bar's buttons carry their own backgrounds */
+  body:has(.hero.has-photo) .nav:not(.solid)::before{opacity:0}
 }
 
 /* Printing a booking confirmation: page content only, dark text on white. */
@@ -695,7 +725,8 @@ body:has(.hero.has-photo) .nav:not(.solid)::before{content:"";position:absolute;
 .foot .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media (max-width:760px){body:has(.mbar) .foot .wrap{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
 /* Printing the home page: the banner's white text would vanish on paper (no backgrounds) */
-@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .lead-1,.hero.has-photo .pre{color:#0B0D13!important;opacity:1!important}
-  .hero-word{transform:none!important;visibility:visible!important;opacity:1!important;color:#0033A0!important}}
+@media print{.hero.has-photo h1,.hero.has-photo .lead,.hero.has-photo .lead-1,.hero.has-photo .pre{color:#0B0D13!important;opacity:1!important;text-shadow:none!important}
+  .hero-word{transform:none!important;visibility:visible!important;opacity:1!important;color:#0033A0!important}
+  .hero-word svg{filter:none!important}}
 /* Printing the home page: the photos would put black behind the headline in dark mode */
 @media print{.hero-photos{display:none}}

@@ -36,6 +36,10 @@ export interface HeroFrame {
   fades: number[];
   /** The word's opacity: 1, except with reduced motion, where it fades before reaching the bar. */
   wordOpacity: number;
+  /** How far the word has turned from white (on the photo) to the bar logo's color (0–1): how much of
+   * it is inside the bar (its top crossing the bar's bottom edge → all of it in). 0 with reduced
+   * motion (it never enters). */
+  ink: number;
 }
 
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -55,7 +59,7 @@ export function heroFrame(geo: HeroGeo, scrollY: number, reduced: boolean): Hero
     // No travel: the word scrolls up like text, so it fades like text before it reaches the bar
     // (instead of being cut off by the bar and then vanishing at the landing).
     const wordOpacity = clamp((geo.wordTop + geo.wordHeight - scrollY - geo.navBottom) / 40);
-    return { p, landed, transform: "none", raised: false, barOpacity, fades, wordOpacity };
+    return { p, landed, transform: "none", raised: false, barOpacity, fades, wordOpacity, ink: 0 };
   }
   // Shrink first, rise after: it's at its final size before it reaches the bar, so it never sweeps
   // across the menu.
@@ -64,5 +68,7 @@ export function heroFrame(geo: HeroGeo, scrollY: number, reduced: boolean): Hero
   const scale = 1 + (geo.slotWidth / geo.wordWidth - 1) * ps;
   const dx = (geo.slotLeft - geo.wordLeft) * pm;
   const dy = (geo.slotTop - (geo.wordTop - scrollY)) * pm;
-  return { p, landed, transform: `translate(${dx}px, ${dy}px) scale(${scale})`, raised: p > 0 && !landed, barOpacity, fades, wordOpacity: 1 };
+  const top = geo.wordTop - scrollY + dy;
+  const ink = clamp((geo.navBottom - top) / Math.max(1, geo.wordHeight * scale));
+  return { p, landed, transform: `translate(${dx}px, ${dy}px) scale(${scale})`, raised: p > 0 && !landed, barOpacity, fades, wordOpacity: 1, ink };
 }
