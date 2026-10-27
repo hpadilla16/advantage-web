@@ -9,7 +9,9 @@ vi.mock("@/lib/api/bot", () => ({ botCheck: async () => "human" }));
 const req = (url: string, body: unknown) =>
   new NextRequest(url, { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "198.51.100.40" }, body: JSON.stringify(body) });
 
-const search = { location: "MCO", pickupDate: "2026-10-17", pickupTime: "10:00", dropoffDate: "2026-10-20", dropoffTime: "10:00" };
+// A month out: a fixed date went into the past and the cancel turned into "contact the location".
+const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+const search = { location: "MCO", pickupDate: inDays(30), pickupTime: "10:00", dropoffDate: inDays(33), dropoffTime: "10:00" };
 let n = 0;
 
 let fetchSpy: MockInstance<typeof fetch>;
