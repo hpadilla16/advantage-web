@@ -551,8 +551,9 @@ html:not([data-hero-landed="1"]) body:has(.hero-word) .nav:not(.menu-open) .logo
 .hero-photos .hp-night{opacity:0}
 :root[data-theme="dark"] .hero-photos .hp-day{opacity:0}
 :root[data-theme="dark"] .hero-photos .hp-night{opacity:1}
-/* The car's box; --nx/--ny are the car's object-position as fractions, and the glows follow it */
-.hp-carbox{position:absolute;inset:0;container-type:size;--nx:1;--ny:.5}
+/* The car's box; --nx/--ny are the car's object-position as fractions, and the glows follow it.
+   Capped at 1500px wide: past that the cover crop would leave just a giant headlight. */
+.hp-carbox{position:absolute;top:0;right:0;bottom:0;width:min(100%,1500px);container-type:size;--nx:1;--ny:.5}
 .hp-car{object-fit:cover;object-position:calc(var(--nx) * 100%) calc(var(--ny) * 100%)}
 /* At night the same white car, dimmed (Hector, 2026-10-08) */
 :root[data-theme="dark"] .hp-car{filter:brightness(.5) contrast(1.15) saturate(.75)}
@@ -570,6 +571,13 @@ html:not([data-hero-landed="1"]) body:has(.hero-word) .nav:not(.menu-open) .logo
   background:linear-gradient(180deg,rgba(11,13,19,.7) 0%,rgba(11,13,19,0) 22%),
     linear-gradient(90deg,rgba(11,13,19,.92) 0%,rgba(11,13,19,.7) 34%,rgba(11,13,19,0) 58%),
     linear-gradient(0deg,#0B0D13 0%,rgba(11,13,19,.6) 18%,rgba(11,13,19,0) 40%)}
+/* Wide screens: the headline sits in the centered column, so the veil follows the column, not the
+   screen (the same stops as at 1366px, measured from the column's left edge) */
+@media (min-width:1500px){
+  :root:not([data-theme="dark"]) .hp-scrim{background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 14%),
+    linear-gradient(90deg,rgba(8,18,45,.42) 0,rgba(8,18,45,.42) calc((100vw - var(--maxw)) / 2),rgba(8,18,45,.26) calc((100vw - var(--maxw)) / 2 + 330px),rgba(8,18,45,0) calc((100vw - var(--maxw)) / 2 + 600px)),
+    linear-gradient(0deg,#fff 0%,rgba(255,255,255,0) 12%)}
+}
 /* Tablets (761–950px): the headline reaches the white car; the veil runs further and deeper under it */
 @media (min-width:761px) and (max-width:950px){
   .hp-scrim{background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 14%),

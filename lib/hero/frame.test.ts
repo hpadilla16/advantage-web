@@ -66,8 +66,11 @@ describe("heroFrame", () => {
     expect(third.top).toBeGreaterThan(geo.navBottom);
     expect(third.f.ink).toBe(0);
     expect(heroFrame(geo, 185, false).ink).toBe(1);
+    // blue as soon as all of it is inside the bar, not only at the landing
     const late = placed(185 * 0.9);
-    expect(late.f.ink).toBeCloseTo((geo.navBottom - late.top) / (geo.navBottom - geo.slotTop));
+    const h = geo.wordHeight * (late.width / geo.wordWidth);
+    expect(late.top + h).toBeLessThan(geo.navBottom);
+    expect(late.f.ink).toBe(1);
     expect(heroFrame(geo, 120, true).ink).toBe(0);
   });
 

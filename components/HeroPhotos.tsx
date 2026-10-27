@@ -17,10 +17,11 @@ export function HeroPhotos() {
       {/* Phones show the photo in a 420px strip (about 750px of it wide). Light is the default theme. */}
       <Image className="hp-scene hp-day" src="/hero/airport-day.jpg" alt="" fill preload fetchPriority="high" sizes="(max-width: 760px) 750px, 100vw" />
       <Image className="hp-scene hp-night" src="/hero/airport-night.jpg" alt="" fill fetchPriority="low" sizes="(max-width: 760px) 750px, 100vw" />
-      {/* The car's box: the whole banner on wide screens, a 300px strip on phones. */}
+      {/* The car's box: the banner up to 1500px wide (right-aligned past that), a 300px strip on phones.
+          Narrower than 16:9 (tablets), the car is drawn wider than the screen: about 920px at least. */}
       <div className="hp-carbox">
         <span className="hp-shadow" />
-        <Image className="hp-car" src="/hero/car.webp" alt="" fill preload fetchPriority="high" sizes="(max-width: 760px) max(540px, 100vw), 100vw" />
+        <Image className="hp-car" src="/hero/car.webp" alt="" fill preload fetchPriority="high" sizes="(max-width: 760px) max(540px, 100vw), max(min(100vw, 1500px), 920px)" />
         <span className="hp-glow hp-glow-l" />
         <span className="hp-glow hp-glow-r" />
       </div>
