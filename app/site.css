@@ -370,6 +370,8 @@ fieldset.agree{border:0;margin:0;padding:0;min-width:0}
 @media (max-width:760px){.drawer .btn-sm{min-height:44px}.drawer header .icon-btn{width:44px;height:44px}}
 .help-sec{font-size:13px;font-weight:600;color:var(--muted);margin:18px 0 2px}
 .drawer footer{border-top:1px solid var(--line);padding:16px 20px;background:var(--surface-2)}
+.help-contact{margin:0;font-size:15px;line-height:1.5;color:var(--ink)}
+.help-contact a{display:inline-block;padding:6px 0;font:700 17px var(--display);color:var(--teal-text);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .call{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
 .call b{font-size:18px;font-family:var(--display)}
 
