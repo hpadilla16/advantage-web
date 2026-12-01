@@ -12,8 +12,7 @@ export interface HelpText {
   title: string;
   search: string;
   none: string;
-  more: string;
-  callSub: string;
+  contact: string;
   close: string;
   open: string;
   loc: string;
@@ -25,7 +24,6 @@ export interface HelpText {
   loading: string;
   loadFail: string;
   source: string;
-  moreLoc: string;
   forLocation: string;
   newTab: string;
 }
@@ -157,6 +155,7 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
   const localItems = (answers ?? []).filter((a) => match(a.question, a.answer));
   const generalItems = faq.filter((f) => match(f.question, f.answer));
   const phone = location?.phone ?? PHONE;
+  const [before, after] = text.contact.split("{phone}");
 
   const item = (k: string, question: string, answer: string, source?: string) => {
     const isOpen = expanded === k;
@@ -272,21 +271,12 @@ export function HelpDrawer({ lang, faq, text }: { lang: string; faq: FaqEntry[];
           ) : null}
         </div>
         <footer>
-          <div className="muted" style={{ fontSize: 13.5, marginBottom: 8 }}>
-            {location?.phone ? text.moreLoc : text.more}
-          </div>
-          <a className="call" href={tel(phone)}>
-            <span className="ic">
-              <Icon.phone />
-            </span>
-            <span>
-              <b>{phone}</b>
-              <br />
-              <span className="muted" style={{ fontSize: 13 }}>
-                {location?.phone ? fullLabel(location) : text.callSub}
-              </span>
-            </span>
-          </a>
+          {/* Advantage, 2026-11-30: one line, nothing else ("the number reaches our AI assistant, not a live agent") */}
+          <p className="help-contact">
+            {before}
+            <a href={tel(phone)}>{phone}</a>
+            {after}
+          </p>
         </footer>
       </aside>
     </>
