@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TRNXML Version="1.0.0">
+  <Dategmtime TimeZone="ET">{{REQUEST_TIME_ET}}</Dategmtime>
+  <Sender><SenderID>{{TSD_SENDER_ID}}</SenderID></Sender>
+  <Recipient><RecipientID>TRN</RecipientID></Recipient>
+  <TradingPartner><TradingPartnerCode>WEB01</TradingPartnerCode></TradingPartner>
+  <Customer>
+    <CustomerNumber>{{CED_CUSTOMER_NUMBER}}</CustomerNumber>
+    <Passcode>{{CED_PASSCODE}}</Passcode>
+  </Customer>
+  <Message><MessageID>REQRAT</MessageID></Message>
+  <Payload>
+    <RentalLocationID>CED</RentalLocationID>
+    <ReturnLocationID>CED</ReturnLocationID>
+    <PickupDateTime>02012027 10:00 AM</PickupDateTime>
+    <ReturnDateTime>03012027 10:00 AM</ReturnDateTime>
+    <CompanyNumber>ADWEB</CompanyNumber>
+    <TotalPricing>1</TotalPricing>
+  </Payload>
+</TRNXML>

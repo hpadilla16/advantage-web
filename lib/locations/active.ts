@@ -29,11 +29,6 @@ export const ADVANTAGE_ACTIVE: ReadonlySet<string> = new Set([
   "YVR",
   "GCM",
   "LAX",
-  "CED",
-  "KTA",
-  "OLP",
-  "PHE",
-  "ZNE",
   "TIA",
   "TIA2",
   "ZTH",
@@ -41,11 +36,11 @@ export const ADVANTAGE_ACTIVE: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Offices taken off the site that were bookable online before (the Cayman resort offices): their
+ * Offices taken off the site that were bookable online before: their
  * customers can still look up and cancel a booking in Manage booking, which lists them alongside
  * the offered locations. (Nicosia Downtown was off 2026-10-01 to 10-06 and is active again.)
  */
-export const OFF_SITE_WITH_BOOKINGS: readonly string[] = [...new Set([...ALWAYS_HIDDEN, "IAH"])];
+export const OFF_SITE_WITH_BOOKINGS: readonly string[] = [...ALWAYS_HIDDEN, "IAH", "CED", "KTA", "OLP", "PHE", "ZNE"];
 
 /**
  * Shown in the location picker as "Coming soon", but not bookable (Hector, 2026-10-01: Houston).

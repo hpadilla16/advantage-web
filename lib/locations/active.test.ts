@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ADVANTAGE_ACTIVE, COMING_SOON, OFF_SITE_WITH_BOOKINGS } from "./active";
 import { ALWAYS_HIDDEN, isKnownLocation } from "./identity";
 
-describe("Advantage's active locations (2026-10-01, Nicosia Downtown back 2026-10-06)", () => {
-  it("is their 31 bookable locations, each with its Advantage name and code in the identity table", () => {
-    expect(ADVANTAGE_ACTIVE.size).toBe(31);
+describe("Advantage's active locations", () => {
+  it("lists 26 locations, each with its Advantage name and code in the identity table", () => {
+    expect(ADVANTAGE_ACTIVE.size).toBe(26);
     expect(ADVANTAGE_ACTIVE.has("LCAC01")).toBe(true);
     for (const id of ADVANTAGE_ACTIVE) expect(isKnownLocation(id), id).toBe(true);
   });
@@ -15,7 +15,7 @@ describe("Advantage's active locations (2026-10-01, Nicosia Downtown back 2026-1
   });
 
   it("keeps the offices taken off the site in Manage booking, so their bookings can be found", () => {
-    expect([...OFF_SITE_WITH_BOOKINGS].sort()).toEqual(["EEO", "IAH", "SMB"]);
+    expect([...OFF_SITE_WITH_BOOKINGS].sort()).toEqual(["CED", "EEO", "IAH", "KTA", "OLP", "PHE", "SMB", "ZNE"]);
     for (const id of OFF_SITE_WITH_BOOKINGS) {
       expect(ADVANTAGE_ACTIVE.has(id), id).toBe(false);
       expect(isKnownLocation(id), id).toBe(true);
