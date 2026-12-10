@@ -29,7 +29,7 @@ export default async function Manage({ params }: PageProps<"/[lang]/manage">) {
   const t = translator(lang);
   if (bookingEnabled()) {
     // Empty when the list can't load: then the form doesn't ask (lib/booking/manage-choices).
-    const choices = manageChoices(await activeLocations(lang), lang);
+    const choices = manageChoices(await activeLocations(lang, "manage"), lang);
     return (
       <>
         <section className="hero-min">

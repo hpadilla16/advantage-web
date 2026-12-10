@@ -63,6 +63,14 @@ Around it:
   the info request sent to Advantage. Each counter charge must name its TSD code, or `null` if TSD doesn't carry it.
   Entries marked `"sample": true` hold placeholder values and are ignored in live mode.
 
+In live mode the website checks each otherwise eligible office with a read-only TSD rate request using
+the website company number (default `ADWEB`). Removing or deactivating that number in TSD takes
+the office off the website when TSD rejects it. Restoring the number relists an office that still
+meets the website’s active-list and opening-hours rules. The site checks on demand and caches
+the answer for five minutes. A sold-out search alone does not close the office. Checkout checks
+again before submitting a booking. Existing reservation lookup and cancellation use the office’s
+own account independently of website eligibility.
+
 API: `GET /api/locations`, `GET /api/rates?location=MCO&pickupDate=2026-10-17&pickupTime=10:00&dropoffDate=2026-10-20&dropoffTime=10:00`.
 
 Tests: `npm test` (vitest). CI runs lint, typecheck, tests and build.

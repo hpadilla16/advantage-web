@@ -56,10 +56,10 @@ async function underageCodes(tsd: Tsd, req: BookingRequest): Promise<string[] | 
  */
 export async function createBooking(tsd: Tsd, req: BookingRequest, context?: RequestContext): Promise<BookingOutcome> {
   const q = req.search;
-  // Resolve the account and the offered-location check first (both cached), so a network
+  // Resolve the account and fresh website eligibility first, so a network
   // failure inside the try below can only be ADDREZ itself: "unconfirmed" means exactly that.
-  for (const id of [q.location, q.returnLocation]) {
-    if (id && !(await tsd.directory.allows(id))) throw new TsdError("DIRECTORY", `LOCATION NOT OFFERED: ${id}`);
+  for (const id of new Set([q.location, q.returnLocation])) {
+    if (id && !(await tsd.directory.allows(id, true))) throw new TsdError("DIRECTORY", `LOCATION NOT OFFERED: ${id}`);
   }
   await tsd.directory.forLocation(q.location);
   const extraCodes = await underageCodes(tsd, req);

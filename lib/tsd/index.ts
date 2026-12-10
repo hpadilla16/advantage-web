@@ -13,6 +13,7 @@ import { createDirectory, type CredentialDirectory } from "./directory";
 import { MOCK_CHAIN_CODE, MOCK_MASTER } from "./mock/data";
 import { createMockTsd, MOCK_PREFIXES } from "./mock/server";
 import { httpTransport, type TsdTransport } from "./transport";
+import { webCompanyDirectory } from "./web-company";
 
 export interface Tsd {
   client: TsdClient;
@@ -20,6 +21,8 @@ export interface Tsd {
   mode: "mock" | "live";
   /** Reference data, cached in memory (mapped values only, never credentials). */
   locations(): Promise<Location[]>;
+  /** Includes offices taken offline through their website company number. */
+  locationsForManage(): Promise<Location[]>;
   classes(locationId: string): Promise<VehicleClass[]>;
   policies(locationId: string): Promise<Policy[]>;
   cards(locationId: string): Promise<{ code: string; name: string }[]>;
@@ -66,10 +69,6 @@ export function createTsd(
   const transport: TsdTransport = overrides.transport ?? (live
     ? httpTransport({ endpoint: c.TSD_ENDPOINT, timeoutMs: c.TSD_TIMEOUT_MS })
     : createMockTsd());
-  if (live && !c.TSD_COMPANY_NUMBER) {
-    // Not fatal: searches still work, but TSD may price them differently than Advantage expects.
-    console.warn(JSON.stringify({ at: "tsd", warning: "company_number_not_set" }));
-  }
   const master = live ? { customerNumber: c.TSD_CUSTOMER_NUMBER!, passcode: c.TSD_PASSCODE! } : MOCK_MASTER;
   const chainCode = live ? c.TSD_CHAIN_CODE : MOCK_CHAIN_CODE;
   const base = {
@@ -77,22 +76,26 @@ export function createTsd(
     senderId: live ? c.TSD_SENDER_ID! : "MOCK1",
     tradingPartner: c.TSD_TRADING_PARTNER,
     chainCode,
-    companyNumber: live ? c.TSD_COMPANY_NUMBER : undefined,
+    companyNumber: live ? c.TSD_COMPANY_NUMBER?.trim() || "ADWEB" : undefined,
     log: logEvent,
   };
   // The chain listing is fetched with the master account; the directory then serves
   // each location's own account to the real client.
   const bootstrap = new TsdClient({ ...base, directory: createDirectory({ master }) });
-  const directory = createDirectory({
+  const directory: CredentialDirectory = createDirectory({
     master,
     loadChain: chainCode ? () => bootstrap.chainCredentials() : undefined,
     prefixes: { ...confirmationPrefixes({ includeSample: !live }), ...(live ? {} : MOCK_PREFIXES) },
-    // Only locations open in TSD's hours take new business; see offeredLocations.
-    allow: async (id) => (await tsdLocations()).some((l) => l.id === id),
+    // The live website needs both open hours and an accepted website company number.
+    allow: async (id, fresh) => {
+      const location = (await locations("all")).find((l) => l.id === id);
+      return !!location && (!live || await webCompany.allows(location, fresh));
+    },
     onStale: (err) =>
       console.warn(JSON.stringify({ at: "tsd", warning: "chain_refresh_failed_serving_stale", detail: String(err) })),
   });
-  const client = new TsdClient({ ...base, directory });
+  const webCompany = webCompanyDirectory((query) => client.acceptsWebCompany(query), LOCATIONS_TTL_MS);
+  const client: TsdClient = new TsdClient({ ...base, directory, onWebCompanyRejected: webCompany.rejected });
 
   const staleWarning = (what: string) => (key: string, err: unknown) =>
     console.warn(JSON.stringify({ at: "tsd", warning: `${what}_refresh_failed_serving_stale`, key, detail: String(err) }));
@@ -117,9 +120,6 @@ export function createTsd(
     },
     { ttlMs: LOCATIONS_TTL_MS, onStaleError: staleWarning("locations") },
   );
-  function tsdLocations() {
-    return locations("all");
-  }
   const classes = ttlCache((id) => client.getClasses(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("classes") });
   const policies = ttlCache((id) => client.getPolicies(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("policies") });
   const cards = ttlCache((id) => client.getAcceptedCards(id), { ttlMs: REFERENCE_TTL_MS, onStaleError: staleWarning("cards") });
@@ -129,7 +129,11 @@ export function createTsd(
     client,
     directory,
     mode: live ? "live" : "mock",
-    locations: () => locations("all"),
+    locations: async () => {
+      const open = await locations("all");
+      return live ? webCompany.listed(open) : open;
+    },
+    locationsForManage: () => locations("all"),
     classes: (id) => classes(id.toUpperCase()),
     policies: (id) => policies(id.toUpperCase()),
     cards: (id) => cards(id.toUpperCase()),

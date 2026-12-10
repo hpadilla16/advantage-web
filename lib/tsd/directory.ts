@@ -14,7 +14,7 @@ export interface CredentialDirectory {
   /** The location that issued a confirmation number, from its prefix. */
   locationForConfirmation(confirmation: string): string | undefined;
   /** Whether the site offers the location for new business (search, quote, booking). */
-  allows(locationId: string): Promise<boolean>;
+  allows(locationId: string, fresh?: boolean): Promise<boolean>;
 }
 
 export interface ChainLocationCredential {
@@ -34,7 +34,7 @@ export interface DirectoryOptions {
    * Advantage offers. Existing reservations still resolve through the chain, so a booking at
    * a location that later closes can be looked up and cancelled.
    */
-  allow?: (locationId: string) => boolean | Promise<boolean>;
+  allow?: (locationId: string, fresh?: boolean) => boolean | Promise<boolean>;
   ttlMs?: number;
   /** Minimum gap between refreshes triggered by an unknown location. */
   missRefreshMs?: number;
@@ -96,7 +96,7 @@ export function createDirectory(opts: DirectoryOptions): CredentialDirectory {
       if (!found) throw new TsdError("DIRECTORY", "CAR COMPANY NOT AT LOCATION");
       return found;
     },
-    allows: async (locationId) => !opts.allow || (await opts.allow(locationId.toUpperCase())),
+    allows: async (locationId, fresh) => !opts.allow || (await opts.allow(locationId.toUpperCase(), fresh)),
     locationForConfirmation(confirmation) {
       const c = confirmation.trim().toUpperCase();
       return prefixes.find(([p]) => c.startsWith(p))?.[1];

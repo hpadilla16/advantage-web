@@ -46,11 +46,9 @@ export interface TsdClientOptions {
    * carry a company number the caller passes: on ADDREZ it may mark a split-bill reservation.
    */
   companyNumber?: string;
+  onWebCompanyRejected?: (locationId: string) => void;
   log?: (e: TsdLogEvent) => void;
 }
-
-/** How long to remember that a location doesn't have Advantage's company number. */
-const NO_COMPANY_TTL_MS = 60 * 60 * 1000;
 
 /** A failed read is retried only if it failed within this time. */
 const RETRY_WITHIN_MS = 5000;
@@ -133,6 +131,14 @@ export class TsdClient {
       if (res.messageId === "RSPERR") {
         const error = new TsdError(messageId, res.description);
         this.log({ messageId, locationId: meta.locationId, ms: Date.now() - started, attempt, outcome: "rejected", errorKind: error.kind });
+        const reason = rejectText(res.description);
+        const companyRejected = /^COMPANY NOT (FOUND|ACTIVE)\b/.test(reason) ||
+          (!payload.DiscountCode && !payload.ExtraCode && /^CID (IS NOT VALID|NOT ACTIVE)\b/.test(reason));
+        if (companyRejected && meta.locationId && this.opts.companyNumber &&
+            payload.CompanyNumber === this.opts.companyNumber && (messageId === "REQRAT" || messageId === "REQBIL")) {
+          this.opts.onWebCompanyRejected?.(meta.locationId);
+          throw new TsdError(messageId, `LOCATION NOT OFFERED: ${meta.locationId}`);
+        }
         throw error;
       }
       this.log({ messageId, locationId: meta.locationId, ms: Date.now() - started, attempt, outcome: "ok" });
@@ -149,40 +155,11 @@ export class TsdClient {
   }
 
   /** New business (search, quote, booking) only at offered locations: pickup and return. */
-  private async offered(...locationIds: (string | undefined)[]) {
-    for (const id of locationIds) {
-      if (id && !(await this.opts.directory.allows(id))) throw new TsdError("DIRECTORY", `LOCATION NOT OFFERED: ${id}`);
+  private async offered(pickup: string, dropoff?: string, fresh = false) {
+    for (const id of new Set([pickup, dropoff])) {
+      if (id && !(await this.opts.directory.allows(id, fresh))) throw new TsdError("DIRECTORY", `LOCATION NOT OFFERED: ${id}`);
     }
   }
-
-  /**
-   * Runs a search or quote with Advantage's default company number, and once more without it
-   * if the location doesn't have that company set up (live TSD: "Company Not Found"). A code
-   * the customer typed is never dropped: its rejection is theirs to see.
-   */
-  private async withCompany<T>(
-    locationId: string,
-    customerCode: string | undefined,
-    run: (company: string | undefined) => Promise<T>,
-  ): Promise<T> {
-    const id = locationId.toUpperCase();
-    const known = this.noCompanyUntil.get(id);
-    const fallback = customerCode || (known && known > Date.now()) ? undefined : this.opts.companyNumber;
-    try {
-      return await run(customerCode || fallback);
-    } catch (err) {
-      // Only TSD's company-number rejection: a bad discount code must not cost a second call.
-      if (fallback && err instanceof TsdError && /^COMPANY NOT (FOUND|ACTIVE)/.test(rejectText(err.description))) {
-        this.noCompanyUntil.set(id, Date.now() + NO_COMPANY_TTL_MS);
-        console.warn(JSON.stringify({ at: "tsd", warning: "company_number_not_set_up", locationId: id }));
-        return run(undefined);
-      }
-      throw err;
-    }
-  }
-
-  /** Locations where Advantage's company number isn't set up, so searches skip it for a while. */
-  private readonly noCompanyUntil = new Map<string, number>();
 
   // ---- locations ---------------------------------------------------------------------
 
@@ -219,30 +196,42 @@ export class TsdClient {
 
   // ---- rates -------------------------------------------------------------------------
 
+  private rateRequest(q: RateQuery, customer: TsdCustomer, context?: RequestContext) {
+    return this.call("REQRAT", customer, {
+      RentalLocationID: q.locationId,
+      ReturnLocationID: q.returnLocationId ?? q.locationId,
+      PickupDateTime: toTsdDateTime(q.pickup),
+      ReturnDateTime: toTsdDateTime(q.dropoff),
+      ClassCode: q.classCodes?.length ? q.classCodes.join("|") : undefined,
+      DiscountCode: fit(q.discountCode, 10, "DiscountCode"),
+      CompanyNumber: fit(q.companyNumber, 20, "CompanyNumber") ?? this.opts.companyNumber,
+      TotalPricing: 1,
+      ExtraCode: q.extraCodes,
+    }, { locationId: q.locationId, context });
+  }
+
+  /** Our chain listing supplies hours and location status. Check REQRAT in this office's own account,
+   * without going through offered(), which itself depends on this check. */
+  async acceptsWebCompany(q: Pick<RateQuery, "locationId" | "pickup" | "dropoff">): Promise<boolean> {
+    try {
+      const res = await this.rateRequest(q, await this.customerFor(q.locationId));
+      if (res.messageId !== "RSPRAT") throw new TsdProtocolError("Expected RSPRAT for website company check");
+      return true;
+    } catch (err) {
+      if (err instanceof TsdError && err.kind === "location_unavailable") return false;
+      if (err instanceof TsdError && err.kind === "no_rates") return true;
+      throw err;
+    }
+  }
+
   /** Available rates with TSD's estimated bill. "No rates" is an empty result, not an error. */
   async searchRates(q: RateQuery, context?: RequestContext): Promise<RateSearchResult> {
-    await this.offered(q.locationId, q.returnLocationId);
+    const customCompany = !!q.companyNumber && q.companyNumber !== this.opts.companyNumber;
+    await this.offered(q.locationId, q.returnLocationId, customCompany);
     const customer = await this.customerFor(q.locationId);
     let res: TsdResponse;
     try {
-      res = await this.withCompany(q.locationId, q.companyNumber, (company) =>
-        this.call(
-          "REQRAT",
-          customer,
-          {
-            RentalLocationID: q.locationId,
-            ReturnLocationID: q.returnLocationId ?? q.locationId,
-            PickupDateTime: toTsdDateTime(q.pickup),
-            ReturnDateTime: toTsdDateTime(q.dropoff),
-            ClassCode: q.classCodes?.length ? q.classCodes.join("|") : undefined,
-            DiscountCode: fit(q.discountCode, 10, "DiscountCode"),
-            CompanyNumber: fit(company, 20, "CompanyNumber"),
-            TotalPricing: 1,
-            ExtraCode: q.extraCodes,
-          },
-          { locationId: q.locationId, context },
-        ),
-      );
+      res = await this.rateRequest(q, customer, context);
     } catch (err) {
       if (err instanceof TsdError && err.kind === "no_rates") return { offers: [], pickupHours: [], returnHours: [] };
       throw err;
@@ -259,26 +248,25 @@ export class TsdClient {
     q: RateQuery & { rateId: string; classCode: string; confirmation?: string },
     context?: RequestContext,
   ): Promise<TsdPricing | undefined> {
-    await this.offered(q.locationId, q.returnLocationId);
+    const customCompany = !!q.companyNumber && q.companyNumber !== this.opts.companyNumber;
+    await this.offered(q.locationId, q.returnLocationId, customCompany);
     const customer = await this.customerFor(q.locationId);
-    const res = await this.withCompany(q.locationId, q.companyNumber, (company) =>
-      this.call(
-        "REQBIL",
-        customer,
-        {
-          RentalLocationID: q.locationId,
-          ReturnLocationID: q.returnLocationId ?? q.locationId,
-          PickupDateTime: toTsdDateTime(q.pickup),
-          ReturnDateTime: toTsdDateTime(q.dropoff),
-          RateID: q.rateId,
-          ClassCode: q.classCode,
-          ExtraCode: q.extraCodes,
-          DiscountCode: fit(q.discountCode, 50, "DiscountCode"),
-          CompanyNumber: fit(company, 20, "CompanyNumber"),
-          ConfirmNum: q.confirmation,
-        },
-        { locationId: q.locationId, context },
-      ),
+    const res = await this.call(
+      "REQBIL",
+      customer,
+      {
+        RentalLocationID: q.locationId,
+        ReturnLocationID: q.returnLocationId ?? q.locationId,
+        PickupDateTime: toTsdDateTime(q.pickup),
+        ReturnDateTime: toTsdDateTime(q.dropoff),
+        RateID: q.rateId,
+        ClassCode: q.classCode,
+        ExtraCode: q.extraCodes,
+        DiscountCode: fit(q.discountCode, 50, "DiscountCode"),
+        CompanyNumber: fit(q.companyNumber, 20, "CompanyNumber") ?? this.opts.companyNumber,
+        ConfirmNum: q.confirmation,
+      },
+      { locationId: q.locationId, context },
     );
     // RSPBIL carries the pricing fields directly in the payload.
     return mapPricing(res.payload);

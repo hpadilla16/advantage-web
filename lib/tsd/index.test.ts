@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createTsd, offeredLocations } from "./index";
+import { bookingRequestSchema, createBooking } from "@/lib/booking/create";
 import { MOCK_CHAIN_CODE, MOCK_MASTER } from "./mock/data";
 import { createMockTsd } from "./mock/server";
 
@@ -26,11 +27,11 @@ describe("createTsd", () => {
     const mock = createMockTsd({ record: true });
     const tsd = createTsd(liveEnv, { transport: mock });
     await tsd.client.searchRates({
-      locationId: "CUN",
+      locationId: "MCO",
       pickup: { date: "2026-10-17", time: "10:00" },
       dropoff: { date: "2026-10-20", time: "10:00" },
     });
-    expect(mock.requests.find((r) => r.messageId === "REQRAT")!.customerNumber).toBe("41003");
+    expect(mock.requests.find((r) => r.messageId === "REQRAT")!.customerNumber).toBe("41001");
   });
 
   it("offers only locations open in TSD's hours", async () => {
@@ -38,7 +39,7 @@ describe("createTsd", () => {
     const tsd = createTsd(liveEnv, { transport: mock });
     // The mock chain lists TPA as Active but with no business hours, like live TPAADV.
     const ids = (await tsd.locations()).map((l) => l.id);
-    expect(ids).toEqual(expect.arrayContaining(["MCO", "CUN"]));
+    expect(ids).toContain("MCO");
     expect(ids).not.toContain("TPA");
     const q = { locationId: "TPA", pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } } as const;
     await expect(tsd.client.searchRates(q)).rejects.toMatchObject({ kind: "location_unavailable" });
@@ -46,7 +47,7 @@ describe("createTsd", () => {
     await expect(tsd.client.searchRates({ ...q, locationId: "MCO", returnLocationId: "TPA" })).rejects.toMatchObject({
       kind: "location_unavailable",
     });
-    expect(mock.requests.some((r) => r.messageId === "REQRAT")).toBe(false);
+    expect(mock.requests.some((r) => r.messageId === "REQRAT" && r.payload.ReturnLocationID === "TPA")).toBe(false);
   });
 
   it("live: offers only Advantage's active list, even for an open location TSD lists", async () => {
@@ -57,21 +58,17 @@ describe("createTsd", () => {
     expect((await createTsd({}, { transport: createMockTsd() }).locations()).map((l) => l.id)).toContain("MIA");
   });
 
-  it("remembers where the company number isn't set up, and never retries a bad rate code", async () => {
+  it("hides an office that rejects ADWEB even when a renter supplies another company number", async () => {
     const mock = createMockTsd({ record: true });
-    const tsd = createTsd(liveEnv, { transport: mock });
-    const trip = { pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } } as const;
-    await tsd.client.searchRates({ locationId: "CUN", ...trip });
-    await tsd.client.searchRates({ locationId: "cun", ...trip });
-    await tsd.client.searchRates({ locationId: "MCO", ...trip });
-    const sent = mock.requests.filter((r) => r.messageId === "REQRAT").map((r) => r.payload.CompanyNumber);
-    // CUN: tried once with ADWEB, then skipped for the hour; MCO still gets it.
-    expect(sent).toEqual(["ADWEB", undefined, undefined, "ADWEB"]);
-    // RATE CODE INVALID is the rate's fault, not the company number's: one call, no retry.
-    await expect(tsd.client.estimateBill({ locationId: "MCO", ...trip, rateId: "999", classCode: "ECAR" })).rejects.toMatchObject({
-      kind: "invalid_code",
-    });
-    expect(mock.requests.filter((r) => r.messageId === "REQBIL")).toHaveLength(1);
+    const tsd = createTsd({ ...liveEnv, TSD_COMPANY_NUMBER: "" }, { transport: mock });
+    const trip = { locationId: "CUN", pickup: { date: "2027-02-01", time: "10:00" }, dropoff: { date: "2027-02-04", time: "10:00" } };
+    expect((await tsd.locations()).map(l => l.id)).toEqual(["MCO"]);
+    expect((await tsd.locationsForManage()).map(l => l.id)).toContain("CUN");
+    await expect(tsd.client.searchRates({ ...trip, companyNumber: "ACME01" })).rejects.toMatchObject({ kind: "location_unavailable" });
+    await expect(tsd.client.searchRates({ ...trip, locationId: "MCO", returnLocationId: "CUN" })).rejects.toMatchObject({ kind: "location_unavailable" });
+    await expect(tsd.client.estimateBill({ ...trip, rateId: "1", classCode: "ECAR" })).rejects.toMatchObject({ kind: "location_unavailable" });
+    expect(mock.requests.filter(r => r.payload.RentalLocationID === "CUN" && r.messageId === "REQRAT").map(r => r.payload.CompanyNumber)).toEqual(["ADWEB", "ADWEB"]);
+    expect(mock.requests.some(r => r.messageId === "REQBIL")).toBe(false);
   });
 
   it("fails the refresh instead of offering nothing when no location looks open", async () => {
@@ -88,16 +85,52 @@ describe("createTsd", () => {
     expect(await tsd.directory.allows("CUN")).toBe(false);
   });
 
-  it("falls back from Advantage's company number where a location doesn't have it, never from the customer's", async () => {
+  it("rechecks a previously quoted office before booking, and relists it after ADWEB is restored", async () => {
     const mock = createMockTsd({ record: true });
+    let rejectCompany = false;
+    const original = mock.send.bind(mock);
+    vi.spyOn(mock, "send").mockImplementation(async (xml, meta) => {
+      if (rejectCompany && meta.messageId === "REQRAT" && meta.locationId === "MCO") {
+        return "<TRNXML><Message><MessageID>RSPERR</MessageID><MessageDescription>ERROR: Company Not Active</MessageDescription></Message></TRNXML>";
+      }
+      return original(xml, meta);
+    });
     const tsd = createTsd(liveEnv, { transport: mock });
-    const q = { locationId: "CUN", pickup: { date: "2026-10-17", time: "10:00" }, dropoff: { date: "2026-10-20", time: "10:00" } } as const;
-    // CUN has no ADWEB set up: TSD says "Company Not Found", so the search is retried without it.
-    expect((await tsd.client.searchRates(q)).offers.length).toBeGreaterThan(0);
-    const sent = mock.requests.filter((r) => r.messageId === "REQRAT").map((r) => r.payload.CompanyNumber);
-    expect(sent).toEqual(["ADWEB", undefined]);
-    // A code the customer typed is never dropped.
-    await expect(tsd.client.searchRates({ ...q, locationId: "MCO", companyNumber: "NOPE" })).rejects.toMatchObject({ kind: "invalid_code" });
+    const req = bookingRequestSchema.parse({
+      search: { location: "MCO", pickupDate: "2027-02-01", pickupTime: "10:00", dropoffDate: "2027-02-04", dropoffTime: "10:00" },
+      rateId: "100001", classCode: "CCAR", renter: { firstName: "Test", lastName: "Renter", email: "test@example.com", phone: "5555550100" },
+      termsAccepted: true,
+    });
+    expect((await tsd.locations()).map(l => l.id)).toEqual(["MCO"]);
+    rejectCompany = true;
+    await expect(createBooking(tsd, req)).rejects.toMatchObject({ kind: "location_unavailable" });
+    expect(mock.requests.some(r => r.messageId === "ADDREZ")).toBe(false);
+    expect(await tsd.locations()).toEqual([]);
+    rejectCompany = false;
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(Date.now() + 301_000);
+      expect((await tsd.locations()).map(l => l.id)).toEqual(["MCO"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps an office listed when a website rate check is sold out", async () => {
+    const mock = createMockTsd();
+    const original = mock.send.bind(mock);
+    vi.spyOn(mock, "send").mockImplementation((xml, meta) => meta.messageId === "REQRAT" && meta.locationId === "MCO"
+      ? Promise.resolve("<TRNXML><Message><MessageID>RSPERR</MessageID><MessageDescription>REQRAT - No rates found.</MessageDescription></Message></TRNXML>")
+      : original(xml, meta));
+    const tsd = createTsd(liveEnv, { transport: mock });
+    expect((await tsd.locations()).map(l => l.id)).toEqual(["MCO"]);
+  });
+
+  it("keeps bad customer codes separate from an office's website eligibility", async () => {
+    const tsd = createTsd(liveEnv, { transport: createMockTsd() });
+    const q = { locationId: "MCO", pickup: { date: "2027-02-01", time: "10:00" }, dropoff: { date: "2027-02-04", time: "10:00" } };
+    await expect(tsd.client.searchRates({ ...q, companyNumber: "NOPE" })).rejects.toMatchObject({ kind: "invalid_code" });
+    expect(await tsd.directory.allows("MCO")).toBe(true);
   });
 
   it("sends Advantage's company number on searches unless the customer gave one, never on its own on a booking", async () => {
@@ -107,7 +140,7 @@ describe("createTsd", () => {
     await tsd.client.searchRates(q);
     await tsd.client.searchRates({ ...q, companyNumber: "ACME01" });
     const sent = mock.requests.filter((r) => r.messageId === "REQRAT").map((r) => r.payload.CompanyNumber);
-    expect(sent).toEqual(["ADWEB", "ACME01"]);
+    expect(sent).toEqual(["ADWEB", "ADWEB", "ADWEB", "ACME01"]);
     const { offers } = await tsd.client.searchRates(q);
     await tsd.client.createReservation({
       ...q,

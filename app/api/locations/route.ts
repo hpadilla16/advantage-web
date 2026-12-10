@@ -20,7 +20,7 @@ export async function GET() {
     const locations = await getTsd().locations();
     return NextResponse.json(
       { locations: locations.filter((l) => l.status === "active").map(publicLocation) },
-      { headers: { "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600" } },
+      { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
     return failure(err);
