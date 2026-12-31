@@ -7,7 +7,7 @@ const schema = z.object({
   TSD_ENDPOINT: z
     .url()
     .refine((u) => u.startsWith("https://"), "must be https")
-    .default("https://advantage-rates-production.up.railway.app/requests/service.svc/"),
+    .default("https://weblink.tsdasp.net/requests/service.svc/"),
   TSD_SENDER_ID: z.string().optional(),
   TSD_TRADING_PARTNER: z.string().default("WEB01"),
   TSD_CUSTOMER_NUMBER: z.string().optional(),
